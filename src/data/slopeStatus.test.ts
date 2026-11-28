@@ -286,10 +286,19 @@ test('resort with no collected entry shows the official course list as 0 / N all
     ],
     hours: [],
   })
-  // 수집값이라도 지난 시즌 값이면 '개방 전 → 전부 미개방'으로 본다(강촌 개장 전과 같은 표시).
-  const emptyFeed = make({ status: 'partial', sourceDate: TODAY, slopes: [] })
-  expect(buildSlopeBoard(emptyFeed, TODAY, undefined, catalog)?.preseason).toBe(true)
-  expect(buildSlopeBoard(emptyFeed, TODAY, undefined, catalog)?.openCount).toBe(0)
+  // 수집값이라도 지난 시즌 값이면 '개방 전 → 전부 미개방'으로 본다.
+  const lastSeason = make({ status: 'partial', sourceDate: '2026-03-01', slopes: [] })
+  expect(buildSlopeBoard(lastSeason, TODAY, undefined, catalog)?.preseason).toBe(true)
+})
+
+test('today\'s collection with an empty list (강촌 26/27) is 정보 미확인, not 개방 전', () => {
+  const catalog = [{ name: '래빗', level: '초급' }, { name: '재규어', level: '최상급' }]
+  const board = buildSlopeBoard(make({ status: 'partial', sourceDate: TODAY, slopes: [] }), TODAY, undefined, catalog)
+
+  expect(board?.preseason).toBe(false) // 개장일이 지났으니 '올 시즌 오픈 전'이 아니다
+  expect(board?.openCount).toBe(0)
+  expect(board?.total).toBe(2)
+  expect(board?.groups.flatMap((g) => g.chips).map((c) => c.status)).toEqual(['unknown', 'unknown'])
 })
 
 test('slopes listed without any state value stay 정보 미확인, not 미개방 (missing keys / old file)', () => {
@@ -327,12 +336,13 @@ test('catalog levels fill live rows that have no level of their own (jisan)', ()
   ])
 })
 
-test('official slope catalog fills in when the live feed has no list yet (gangchon pre-season)', () => {
+test('official slope catalog fills in when the live feed has no list yet (gangchon before opening)', () => {
   const catalog = [
     { name: '래빗', level: '초급' },
     { name: '재규어', level: '최상급' },
   ]
-  const empty = make({ status: 'partial', sourceDate: TODAY, slopes: [] })
+  // 개장 전(수집값이 지난 시즌)에는 공식 코스 목록을 '전부 미개방'으로 보여 준다.
+  const empty = make({ status: 'partial', sourceDate: '2026-03-01', slopes: [] })
   expect(buildSlopeBoard(empty, TODAY, undefined, catalog)).toEqual({
     openCount: 0,
     total: 2,

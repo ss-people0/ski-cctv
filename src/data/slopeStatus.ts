@@ -182,7 +182,10 @@ export function buildSlopeBoard(
     row.level || !catalogLevel.has(row.name) ? row : { ...row, level: catalogLevel.get(row.name) }
   const slopes: readonly SlopeRow[] = live?.slopes.map(fillLevel) ?? catalog!.map(({ name, level }) => ({ name, level }))
   const badge = live ? formatSlopeBadge(live, today) : null
-  const preseason = badge === null
+  // 개장일이 된 뒤에도 공식 현황 목록이 비어 있는 곳(강촌: 26/27 API가 빈 배열)은 '오픈 전'이 아니다.
+  // 그날 수집된 자료인데 목록만 비었으면 '전부 미개방'이 아니라 '정보 미확인(?)'으로 보여 준다.
+  const openedWithoutRows = !!usable && !live && usable.status === 'partial' && usable.sourceDate === today
+  const preseason = badge === null && !openedWithoutRows
   const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>): SlopeChip =>
     preseason
       ? { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
