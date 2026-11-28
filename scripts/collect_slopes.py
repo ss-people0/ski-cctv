@@ -509,6 +509,7 @@ def elysian() -> dict[str, Any]:
 
 # ------------------------------------------------------------------ 6. 알펜시아
 SLOT_KEY = {"주간": "day", "야간": "night"}  # 화면 공통 필드명
+ALPENSIA_DATE = re.compile(r"\d{4}-\d{2}-\d{2}$")  # 기간 종료일(YYYY-MM-DD)만 인정
 
 
 def parse_alpensia_records(records: list[dict[str, Any]], today: str) -> list[dict[str, Any]]:
@@ -541,11 +542,27 @@ def parse_alpensia_records(records: list[dict[str, Any]], today: str) -> list[di
     return slopes
 
 
+def alpensia_current_season(slopes: list[dict[str, Any]], today: str) -> bool:
+    """슬로프 기간(오픈일~종료일)에 오늘 이후 종료일이 있으면 이번 시즌 값으로 본다.
+
+    사이트의 갱신일(lastUpdusrPnttm)은 관리자가 값을 고친 날이라, 개장 뒤 며칠 지나면 오늘보다 이전이다.
+    그것만으로 '지난 시즌'이라 단정하면 26/27 값(알파 주간 2026-11-28~12-07)까지 숨는다(2026-11-29 확인).
+    지난 시즌 값은 모든 종료일이 이미 지나 있어 이 검사에 걸리지 않는다.
+    """
+    for s in slopes:
+        for slot in ("주간", "야간"):
+            _, sep, end = (s.get(f"{slot}Range") or "").partition("~")
+            end = end.strip()
+            if sep and ALPENSIA_DATE.fullmatch(end) and end >= today:
+                return True
+    return False
+
+
 def alpensia() -> dict[str, Any]:
     """HTML에 박힌 JSON(슬로프별 오픈일~종료일). 오늘 상태는 우리가 계산한다.
 
-    현재 값이 지난 시즌(2026-03-03 갱신)에 멈춰 있어 전부 CLOSE로 계산된다.
-    관리자가 26/27로 갱신하기 전까지는 sourceDate를 화면에 크게 표시할 것.
+    갱신일이 오늘 이전이어도 슬로프 기간이 이번 시즌이면(종료일이 오늘 이후) 현재 값으로 쓴다.
+    지난 시즌 기간만 남아 있으면 stale로 두어 화면이 '지난 시즌'으로 숨긴다.
     """
     url = "https://www.alpensia.com/ski/slope-now.do"
     out = base("alpensia", "알펜시아", url)
@@ -577,8 +594,12 @@ def alpensia() -> dict[str, Any]:
     out["slopes"] = parse_alpensia_records(records, today)
 
     if updates and updates[-1][:10] < today:
-        out["status"] = "stale"
-        out["note"] = f"사이트 값이 {out['sourceDate']} 갱신 이후 그대로 — 지난 시즌 값일 수 있음"
+        if alpensia_current_season(out["slopes"], today):
+            # 갱신일은 지났어도 기간이 이번 시즌이다 → 지난 시즌으로 숨기지 않는다.
+            out["note"] = f"갱신일 {out['sourceDate']} · 슬로프별 기간으로 오늘 운영 여부를 계산"
+        else:
+            out["status"] = "stale"
+            out["note"] = f"사이트 값이 {out['sourceDate']} 갱신 이후 그대로 — 지난 시즌 값일 수 있음"
     return out
 
 

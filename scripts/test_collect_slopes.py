@@ -7,6 +7,7 @@ import unittest
 import datetime as dt
 
 from collect_slopes import (
+    alpensia_current_season,
     apply_yongpyong_lifts,
     keep_uncollected,
     konjiam_slope_name,
@@ -46,6 +47,14 @@ class ParseAlpensiaRecordsTest(unittest.TestCase):
             "야간": "CLOSE", "야간Range": "2026-12-20~2027-02-17",
             "day": "OPEN", "night": "CLOSE",
         }])
+
+    def test_current_season_is_recognised_even_when_the_update_date_is_older(self):
+        # 2026-11-29: 갱신일은 11/27인데 알파 주간 기간이 11/28~12/07이라 26/27 값이다.
+        slopes = [{"주간Range": "2026-11-28~2026-12-07", "야간Range": "2025-12-20~2026-02-17"}]
+        self.assertTrue(alpensia_current_season(slopes, "2026-11-29"))
+        # 지난 시즌 기간만 남아 있으면(모두 이미 끝났다) 현재 시즌이 아니다.
+        last_season = [{"주간Range": "2026-02-24~2026-03-02", "야간Range": "None~None"}]
+        self.assertFalse(alpensia_current_season(last_season, "2026-11-29"))
 
 # 용평 공식 표 구조(2026-11-26) 축약: 난이도는 rowspan th에만 있고, 그룹 첫 행은 class에 lineBold가 붙는다.
 YONGPYONG_TABLE = """
