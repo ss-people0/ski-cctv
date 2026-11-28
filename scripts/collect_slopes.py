@@ -601,6 +601,12 @@ VIVALDI_PAGE = "https://sonolc.sonohotelsresorts.com/daemyung.vp.skiworld.04_02_
 VIVALDI_API = "https://sonolc.sonohotelsresorts.com/front.subMainAjax.getSlopeConditionAjax.dp/dmparse.dm"
 
 
+# 공식 '26/27 스키장/스노위랜드 오픈 안내'(2026-11-24)에 적힌 오픈 슬로프. 사이트가 슬로프별 개방 값을
+# 비워 두는 동안 화면에 보여 줄 근거로만 쓴다(공지에 없는 코스는 넣지 않는다).
+# 공지의 '테크노'는 우리 목록의 테크노Ⅰ·테크노Ⅱ 중 어느 쪽인지 구분이 없어 넣지 않는다(추측 금지).
+VIVALDI_NOTICE_OPEN = ("발라드", "재즈")
+
+
 def parse_vivaldi_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
     """스키장 상황 JSON → [{name, level, day, night}].
 
@@ -654,11 +660,21 @@ def vivaldi() -> dict[str, Any]:
         return out
 
     out["slopes"] = parse_vivaldi_rows(data)
-    out["nightOpen"] = any(s.get("night") == "OPEN" for s in out["slopes"])
     listed = data.get("list") or []
-    # 오늘 값이 통째로 비어 있는 날: 화면은 공식과 같이 전부 미개방으로 보여 주되, 자료에는 그 사실을 남긴다.
+    # 오늘 값이 통째로 비어 있는 날(구 시스템이 슬로프별 값을 안 주는 상태)에는 공식 '오픈 안내'에 적힌
+    # 코스만 개방으로 적는다. 지어내지 않는다 — 비발디 공지(2026-11-24) "슬로프 3면 운영: 발라드(09시), 재즈·테크노(12시)".
+    # 공지가 바뀌어 코스가 늘면 이 목록도 함께 고친다.
     if listed and all(d.get(k) is None for d in listed for k in ("daytimeYn", "nightYn", "dawnYn")):
-        out["note"] = "오늘 슬로프별 개방 값이 비어 있어 공식 화면처럼 전부 미개방으로 표시"
+        for row in out["slopes"]:
+            if (row.get("name") or "") in VIVALDI_NOTICE_OPEN:
+                row["day"] = "OPEN"
+                row["night"] = "CLOSE"
+                row["byNotice"] = True
+        out["note"] = (
+            "슬로프별 개방 값이 비어 있어 공식 오픈 안내(2026-11-24)의 "
+            f"{len(VIVALDI_NOTICE_OPEN)}면(발라드·재즈)만 개방으로 표시 — 공지의 '테크노'는 Ⅰ·Ⅱ 구분이 없어 제외"
+        )
+    out["nightOpen"] = any(s.get("night") == "OPEN" for s in out["slopes"])
     if not out["slopes"]:
         out["status"] = "partial"
         out["note"] = "슬로프 목록이 비어 있음(개편 의심)"

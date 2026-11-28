@@ -102,14 +102,14 @@ test('yongpyong: the hero plays continuously (live) and stops when the screen is
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
 })
 
-test('high1: the hero stops after the 30s preview instead of looping (relay traffic)', async () => {
+test('high1: the hero stops after the 15s preview instead of looping (relay traffic)', async () => {
   const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
   await app.findAll('.resort-row').find((r) => r.text().includes('하이원'))!.trigger('click')
   await app.findAll('.pick')[0].trigger('click')
 
   const player = app.getComponent({ name: 'HlsPlayer' })
   expect(player.props('continuous')).toBe(false)
-  expect(player.props('playLimitSec')).toBe(30)
+  expect(player.props('playLimitSec')).toBe(15)
   expect(player.props('url')).toMatch(/^https:\/\/.*\/api\/high1\?ch=1&f=playlist\.m3u8$/)
 
   player.vm.$emit('end')
@@ -167,14 +167,16 @@ test('the detail symbol links to the official page in a new tab', async () => {
   expect(link.find('img.symbol').exists()).toBe(true)
 })
 
-test('a resort without a symbol shows no symbol link', async () => {
-  const app = mount(App)
+test('every resort now has a symbol, and a newly added one links its official page', async () => {
+  resorts.forEach((resort) => expect(resort.symbol, `symbol ${resort.id}`).toBeTruthy())
 
+  const app = mount(App)
   const index = resorts.findIndex((r) => r.id === 'konjiam')
   await app.findAll('.resort-row')[index].trigger('click')
 
-  expect(app.find('.topbar a.bar-symbol').exists()).toBe(false)
-  expect(app.find('.resort-detail a.symbol-link').exists()).toBe(false)
+  const link = app.get('.topbar a.bar-symbol')
+  expect(link.attributes('href')).toBe(resorts[index].officialPage)
+  expect(link.find('img.symbol').attributes('src')).toBe(resorts[index].symbol)
 })
 
 test('a resort with no cam yet shows the 준비 중 notice instead of an empty cam list', async () => {

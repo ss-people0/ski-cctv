@@ -31,8 +31,8 @@ export interface Resort {
 
 // 용평 공식 플레이어가 트래픽 절감을 위해 15초 뒤 스트림을 끊으므로 웰리힐리에도 같은 제한을 쓴다.
 const PLAY_LIMIT_SEC = 15;
-// 하이원 공식 팝업은 30초 뒤 닫힌다.
-const HIGH1_PLAY_LIMIT_SEC = 30;
+// 하이원도 Vercel 중계(relay/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
+const HIGH1_PLAY_LIMIT_SEC = 15;
 // 하이원 원본(http :1935)을 https로 넘겨주는 Vercel 중계(relay/). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
 const RELAY = 'https://relay-rho-pearl.vercel.app/api';
 const HIGH1_RELAY = `${RELAY}/high1`;
@@ -40,8 +40,9 @@ const HIGH1_RELAY = `${RELAY}/high1`;
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;
 const O2_RELAY = `${RELAY}/o2`;
-// 중계를 거치는 캠은 Vercel 무료 대역폭을 아끼려고 미리보기 시간 뒤 멈춘다(공식 팝업도 25~30초에서 끊는다).
-const RELAY_PLAY_LIMIT_SEC = 30;
+// 중계를 거치는 캠은 Vercel 무료 대역폭을 아끼려고 미리보기 시간 뒤 멈춘다.
+// 2026-11-28 사용자 요청으로 30초 → 15초(하이원·곤지암·무주·오투). 비발디(WESP)·직접 재생 캠은 그대로.
+const RELAY_PLAY_LIMIT_SEC = 15;
 // 비발디파크 공식 온라인캠은 20초 뒤 스스로 끊는다. 우리도 비슷한 길이(30초)만 보여 준다.
 const VIVALDI_PLAY_LIMIT_SEC = 30;
 // 비발디파크 온라인캠은 소노호텔리조트 페이지에 평문으로 박힌 고정 라이선스 문자열을 그대로 쓴다(WESP SDK용).
@@ -68,7 +69,6 @@ export const resorts: readonly Resort[] = [
       { label: '레인보우', tels: ['033-330-7195'] },
     ],
     upcoming: [
-      { name: '옐로우', date: '2026-11-27', time: '08:30' }, // 홈페이지 메인 이미지로만 공지(2026-11-26 사용자 전달)
       { name: '레드', date: '2026-12-02', time: '08:30' }, // 모나용평 인스타그램 공지 "2026.12.2.Wed. 08:30AM RED, OPEN"(2026-11-27 확인)
     ],
     // 운영시간: 공식 26/27시즌 리프트&렌탈요금 안내(rentCharge.do) 기준, 2026-11-28 확인.
@@ -138,6 +138,8 @@ export const resorts: readonly Resort[] = [
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
     note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 파비콘(P 마크).',
     nightStart: { date: '2026-12-04' }, // 공식 공지 14515(2026-11-26): 야간 운영 12/4~ 주중·주말, 정설 16:00~18:00
+    // 같은 공지의 슬로프/리프트 오픈 일정: 11/22 도도·호크1 → 11/27 스패로우 → 12/11 챔피언 …
+    season: '26/27 시즌 11월 22일 개장 · 도도·호크1부터 순차 개방',
     cams: [
       { id: 'phoenix-bulsae', name: '불새마루', type: 'hls', status: 'active', url: 'https://streaming.phoenixhnr.co.kr/hls/ht_01_01.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'phoenix-penguin', name: '펭귄', type: 'hls', status: 'active', url: 'https://streaming.phoenixhnr.co.kr/hls/bc_01.m3u8', playLimitSec: PLAY_LIMIT_SEC },
@@ -158,6 +160,8 @@ export const resorts: readonly Resort[] = [
     coord: { lat: 37.2096, lon: 128.8257 }, // 정선 고한읍
     symbol: 'symbols/high1.png',
     emergency: [{ label: '패트롤', tels: ['033-590-7119'] }],
+    // 인스타그램(@high1_resort) 2026-11-24 "26/27시즌 하이원 스키장 OPEN" · 공식 슬로프 오픈 안내(11/26)는 차수별 개방 일정.
+    season: '26/27 시즌 11월 24일 개장 · 슬로프 순차 개방',
     note: '원본 HLS가 http+IP(:1935)라 https에서 막혀, Vercel 중계(relay/)를 거쳐 https로 받는다. 중계가 죽으면 원본 url로 되돌리면 popupUrl 새 창으로 돌아간다.',
     cams: [
       { id: 'high1-ch1',  name: '제우스 2번 슬로프 입구', type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=1&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=1' },
@@ -239,6 +243,8 @@ export const resorts: readonly Resort[] = [
     // 공식 공지 10734(2026-11-27) "26/27 동계시즌 스키장 운영 일정 안내": 스키장 2026.11.28(토)~2027.3.7(일).
     // 인스타그램(@alpensia_official)도 같은 날 "드디어 내일 개장" 공지. 시각은 어디에도 없음.
     upcoming: [{ name: '스키장', date: '2026-11-28' }],
+    // 2026-11-28 개장. 인스타그램(@alpensia_official) 11/27 게시물도 "11월 28일 개장", 다음은 브라보 슬로프(날짜 미정).
+    season: '26/27 시즌 11월 28일 개장 · 알파 슬로프부터 개방',
     note: '방송이 새로 시작되면 videoId가 바뀔 수 있다. 채널: UCrmFQpznvkrLQSjJG1wGdGg',
     cams: [
       { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'hU6FtSnVEyw' }, // 2026-11-24 11:11 UTC 시작한 방송(이전 IBGo-_Y3-g4는 종료)
@@ -256,6 +262,7 @@ export const resorts: readonly Resort[] = [
     emergency: [{ label: '패트롤', tels: ['033-260-2000'] }],
     // 공식 스키장 소개 '슬로프 운영안내' 운영 기간 "2026년 11월 28일 ~"(2026-11-26 확인, 시각은 공지에 없음).
     upcoming: [{ name: '스키장', date: '2026-11-28' }],
+    season: '26/27 시즌 11월 28일 개장',
     // 공식 스키장 소개 > 슬로프 맵의 난이도 필터(초급/중급/최상급)에서 옮김(2026-11-26). "전체 10면, 초·중급 8면"과 일치.
     // 슬로프 현황 API가 26/27 시즌 값을 아직 비워 둬서, 값이 들어오기 전까지 이 목록을 전부 미개방으로 보여준다.
     slopeCatalog: [
@@ -289,6 +296,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 홍천',
     officialPage: 'https://www.sonohotelsresorts.com/skiboard/info',
     coord: { lat: 37.6481, lon: 127.6841 }, // 홍천 서면 팔봉리
+    symbol: 'symbols/vivaldi.png',
     // 공식 스키&보드 이용안내(2026-11-27 확인): 운영기간 2026.11.27~2027.3.1, 정설 17:30~19:00,
     // 심야 23:00~다음 날 03:00은 12/18~2/13(월요일 미운영).
     hours: [
@@ -297,7 +305,7 @@ export const resorts: readonly Resort[] = [
       { label: '야간', value: '19:00~23:00' },
       { label: '심야', value: '23:00~03:00' },
     ],
-    season: '26/27 시즌 11월 27일 09:00 개장 · 3월 1일까지',
+    season: '26/27 시즌 11월 27일 09:00 개장 · 3월 1일까지 · 발라드·재즈·테크노 3면부터 운영(2026-11-24 공식 오픈 안내)',
     // 공식 '스키&보드 소개 > 슬로프 안내' 표에서 옮김(2026-11-27 확인). 난이도는 공식 표기 그대로.
     // 블루스는 공식 표기가 '초심'이라 그대로 두고, 락은 24/25 시즌부터 미운영이라 이름에 붙여 둔다.
     slopeCatalog: [
@@ -348,6 +356,7 @@ export const resorts: readonly Resort[] = [
     region: '전북 무주',
     officialPage: 'https://www.mdysresort.com/',
     coord: { lat: 35.8931, lon: 127.7435 }, // 무주 설천면 심곡리
+    symbol: 'symbols/muju.png',
     // 공식 홈페이지 공지(2026-11-25 17:30): 11/27(금) 09:00 오픈, 오픈 슬로프 '설천 스피츠 하단', 09:00~22:00.
     // 정설 16:00~18:00, 주간 09:00~16:00 / 야간 18:00~22:00.
     // 공식 '슬로프 오픈일정' popup(convert_main_slope_221207.asp)의 시간표가 주간 09:00~16:00·야간 18:00~22:00,
@@ -421,6 +430,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 태백',
     officialPage: 'https://o2resort.com/SKI/slopeOpen.jsp',
     coord: { lat: 37.1706, lon: 128.9475 }, // 태백 서학로
+    symbol: 'symbols/o2.png',
     // 공식 슬로프 오픈현황: 주간(오전) 09:00~13:00 / (오후) 13:00~16:30 / 야간 18:00~21:30.
     // 11/26 09:00 개장(드림1부터), 11/28 글로리2 추가. 26/27 시즌 슬로프 10면(신설 챌린지2·3).
     hours: [
@@ -472,6 +482,7 @@ export const resorts: readonly Resort[] = [
     region: '경기 광주',
     officialPage: 'https://m.konjiamresort.co.kr/ski/skiLift.dev',
     coord: { lat: 37.3372, lon: 127.2953 }, // 광주 도척면
+    symbol: 'symbols/konjiam.png',
     // 공식 공지(2026-11-19): 개장 일정은 제설·기상·안전 점검 후 공지 → 11-27 기준 날짜 미공지.
     // 공식 스키장 안내: 개장일~12/27 08:00~24:00, 12/28~ 주중 08:00·주말/공휴일 07:00에 열어 다음 날 01:00까지, 정설 18:00~19:00.
     hours: [
@@ -517,6 +528,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 원주',
     officialPage: 'https://www.oakvalley.co.kr/',
     coord: { lat: 37.4343, lon: 127.8175 }, // 원주 지정면 오크밸리1길 66
+    symbol: 'symbols/oakvalley.png',
     // 공식 26/27 시즌권 공지: 스키장 2026.12.11~2027.2.20, 일반 활주 I·F·G + I-1 퍼니런파크·D 게이트, 리프트 2기.
     upcoming: [{ name: '스키장', date: '2026-12-11' }],
     // 26/27 운영시간은 아직 공지 전 → 지난 시즌 시간(주간 09:00~17:00 / 정설 17:00~18:30 / 야간 18:30~22:00).
@@ -543,6 +555,7 @@ export const resorts: readonly Resort[] = [
     region: '경남 양산',
     officialPage: 'https://www.edenvalley.co.kr/',
     coord: { lat: 35.4291, lon: 128.9845 }, // 양산 원동면 어실로
+    symbol: 'symbols/edenvalley.png',
     // 공식 26/27 시즌권 안내: 12월 중순 개장 예정, 첫 개방은 베이직(초급)·우라누스(중급), 운영 13:30~23:00(정설 17:30~19:00).
     hours: [
       { label: '운영', value: '13:30~23:00' },

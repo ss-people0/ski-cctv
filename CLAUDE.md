@@ -24,7 +24,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - **2026-11-27 추가한 6곳도 기존 7곳과 같은 형식**(`N / M개 개방` + 진행률 바 + ✓–◷? 칩 + 범례). 수집값이 없는 곳은 `slopeCatalog`로 `0 / N개 개방`(전부 미개방)을 보여 준다(`listed` 모드는 없앴다). 공식 현황이 코스 이름만 주고 개방 값을 비워 둔 곳(비발디파크)은 수집기가 공식 화면처럼 CLOSE로 적어 `–` 미개방으로 나온다(2026-11-28 사용자 요청, 그전엔 `?` 정보 미확인 + "공식 사이트에 오늘 슬로프별 개방 값이 아직 없어요." 한 줄이었다). 상태 칸 자체가 없는 자료(옛 slopes.json·사이트 개편)만 `?`로 남는다.
   - 기준일이 1~7일 지난 값(새벽·아침 수집 전·수집 누락)은 그대로 보여주고 "N월 N일 기준이에요. 오늘 현황은 아침 8시쯤 바뀌어요." 안내(`board.asOf`). 2026-11-27 새벽 용평이 "오픈 전 + 전부 미개방"으로 보인 버그(전엔 오늘 날짜가 아니면 전부 지난 시즌 취급)를 고친 것.
   - 오픈 예정(`upcoming`) 칩은 **오픈 당일까지 주황 "개방 예정"** 유지(실제 OPEN이 잡히면 개방), 다음 날부터 실제 상태. 🎿 문구는 당일에 빠짐.
-- **헤더(2026-11-28):** 메인 = 흰 둥근 바(로고·스키장 CCTV·영상 개수). 상세 = 같은 바에 **← · 스키장 이름 · 스키장 로고**(`.detail-bar`), **모든 상세에서 스크롤해도 맨 위에 고정**. 일러스트는 스크롤하면 그냥 올라간다(접히는 바 방식은 사용자 요청으로 없앰). **라이브 캠(2026-11-28 전 스키장 통일)**: ▶재생 버튼 카드 대신 이름 목록(`CamPickList`, `cam.group` 있으면 묶음 — 지금은 용평만)을 누르면 상단 일러스트 자리(`HeroPlayer`)에서 재생. 하이원은 Vercel 중계로 같은 자리에서 재생(30초 미리보기), pending/investigate는 회색 안내. 영상을 켜면 **헤더 바로 아래에 영상도 고정**(`.detail-hero.playing`, 15초 이어 붙여 LIVE), 끄면 원래 자리로. 헤더 뒤 가림막(`::before`, `--page-bg`)이 둥근 모서리·틈으로 글이 비치는 걸 막는다. 모양 값은 `style.css` `--bar-*`.
+- **헤더(2026-11-28):** 메인 = 흰 둥근 바(로고·스키장 CCTV·영상 개수). 상세 = 같은 바에 **← · 스키장 이름 · 스키장 로고**(`.detail-bar`), **모든 상세에서 스크롤해도 맨 위에 고정**. 일러스트는 스크롤하면 그냥 올라간다(접히는 바 방식은 사용자 요청으로 없앰). **라이브 캠(2026-11-28 전 스키장 통일)**: ▶재생 버튼 카드 대신 이름 목록(`CamPickList`, `cam.group` 있으면 묶음 — 지금은 용평만)을 누르면 상단 일러스트 자리(`HeroPlayer`)에서 재생. 하이원은 Vercel 중계로 같은 자리에서 재생(15초 미리보기, 2026-11-28 사용자 요청), pending/investigate는 회색 안내. 영상을 켜면 **헤더 바로 아래에 영상도 고정**(`.detail-hero.playing`, 15초 이어 붙여 LIVE), 끄면 원래 자리로. 헤더 뒤 가림막(`::before`, `--page-bg`)이 둥근 모서리·틈으로 글이 비치는 걸 막는다. 모양 값은 `style.css` `--bar-*`.
 - 테마: 파스텔 라이트(라벤더), 글꼴은 시스템 산세리프(`--sans`). 색 토큰은 `style.css` `:root`. **다크 테마는 없음**(라이트 전용) — 헤더 심볼만 OS 다크 설정에서 채움형으로 바뀐다.
 
 ## 파일 구조
@@ -36,7 +36,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `symbol` — 상세 상단 공식 페이지 링크의 심볼(`symbols/{id}.png`). 파일이 없는 리조트는 이 링크를 숨긴다(로고를 새로 그리지 않는다).
   - `hours`/`season` — 자동 수집(slopes.json)이 없는 리조트의 **공식 공지 운영시간·시즌 안내 한 줄**. 수집값(board.hours)이 있으면 그쪽이 우선.
   - **캠이 0개인 리조트**는 상세 '라이브 캠' 자리에 “최대한 빨리 작업중입니다!!” 안내(`.cams-soon`)와 공식 페이지 링크가 뜨고, 목록 카드 아래에는 `· 라이브 캠 준비 중`이 붙는다(2026-11-27 추가한 6곳).
-  - `RELAY`(중계 주소 `https://relay-rho-pearl.vercel.app/api`) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=30`(중계 캠 미리보기), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
+  - `RELAY`(중계 주소 `https://relay-rho-pearl.vercel.app/api`) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
 - `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `todayKst`.
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`. 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
@@ -112,7 +112,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 ## 지킬 것 (규칙)
 
 - **사용자가 "배포해"(또는 "ㄱㄱ...배포까지")라고 할 때까지 push 하지 않는다.** `main` push = 사이트 즉시 변경. 이전 허락은 다음 push에 적용 안 됨. 로컬에서 확인시켜 주고 승인받는다.
-- 막힌 스트림은 프록시 우회 X, 링크로 둠. **예외: 사용자 요청(2026-11-28)으로 http 원본을 Vercel 중계(`relay/`, `https://relay-rho-pearl.vercel.app/api/...`, 서울 icn1)로 넘긴다 — 하이원(`/high1`, ch1~18)·곤지암(`/konjiam`, cam01~05)·무주(`/muju`, cam01~11)·오투(`/o2`, ch0~7).** 리조트별로 정해진 채널·파일 이름만 통과시키고 CORS는 우리 사이트만(`lib.js` `ALLOWED_ORIGINS`). 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계를 거치는 캠은 상단 플레이어에서도 30초 뒤 멈춘다(`previewOnly` + `RELAY_PLAY_LIMIT_SEC`). 중계 재배포: `cd relay && npx vercel deploy --prod`(Vercel 프로젝트가 저장소에 연결돼 있지 않으면 push로는 안 올라간다). 중계를 접으려면 `cams.ts`의 url을 원본 http로 되돌리면 https에서 다시 popupUrl 새 창으로 열린다. 강촌은 공개 토큰 그대로 쓰기로 사용자가 정함(2026-11-24). 막히면 링크로 되돌림.
+- 막힌 스트림은 프록시 우회 X, 링크로 둠. **예외: 사용자 요청(2026-11-28)으로 http 원본을 Vercel 중계(`relay/`, `https://relay-rho-pearl.vercel.app/api/...`, 서울 icn1)로 넘긴다 — 하이원(`/high1`, ch1~18)·곤지암(`/konjiam`, cam01~05)·무주(`/muju`, cam01~11)·오투(`/o2`, ch0~7).** 리조트별로 정해진 채널·파일 이름만 통과시키고 CORS는 우리 사이트만(`lib.js` `ALLOWED_ORIGINS`). 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계를 거치는 캠은 상단 플레이어에서도 미리보기 뒤 멈춘다(`previewOnly` + `RELAY_PLAY_LIMIT_SEC`). **2026-11-28 사용자 요청으로 30초 → 15초**(하이원·곤지암·무주·오투, `HIGH1_PLAY_LIMIT_SEC`도 15초). 비발디(WESP `VIVALDI_PLAY_LIMIT_SEC`)와 직접 재생 캠은 그대로 15초/30초다. 중계 재배포: `cd relay && npx vercel deploy --prod`(Vercel 프로젝트가 저장소에 연결돼 있지 않으면 push로는 안 올라간다). 중계를 접으려면 `cams.ts`의 url을 원본 http로 되돌리면 https에서 다시 popupUrl 새 창으로 열린다. 강촌은 공개 토큰 그대로 쓰기로 사용자가 정함(2026-11-24). 막히면 링크로 되돌림.
 - `playLimitSec`(미리보기 시간) 없애지 않는다. 자동재생 X, 동시 1개만 재생. **예외: 용평 상단 플레이어(`HeroPlayer`)는 15초 구간을 계속 이어 붙여 라이브처럼 재생**(`HlsPlayer` `continuous`, 사용자 요청 2026-11-28). 대신 화면을 끄거나 다른 앱·탭으로 가면 멈춘다(`visibilitychange`). 15초는 원래 용평 공식 플레이어가 트래픽 절감용으로 끊는 시간이었다 — 스트림이 막히면 15초 미리보기로 되돌린다.
 - 날씨: 공식 기상청이 필요하면 키+Actions 수집 방식이어야 함(CORS·키노출 때문). 지금은 Open-Meteo 실시간.
 - 공개 홍보 전 각 리조트 임베드 허락·약관 재확인(개인용이라 보류). 휘팍 API는 robots.txt가 `/api/` 금지 → 저빈도(하루 3회)로만.
@@ -130,6 +130,14 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **중계 배포(2026-11-28 21:30)**: 사용자가 `git pull && cd relay && npx vercel deploy --prod`로 직접 올렸다. **푸시만으로는 안 올라간다**(Vercel 프로젝트가 저장소에 연결돼 있지 않다). 배포 뒤 `/api/konjiam`·`/api/muju`·`/api/o2` 200, 조각(.ts) 200 확인 — **오투 원본 8080 포트도 Vercel에서 나간다**. `relay/vercel.json`에 `functions.api/*.js.maxDuration=30`(기본 10초로는 1~3MB 조각을 흘려보내기 빠듯하다).
 - 화면에서 확인(2026-11-28 21:33~21:34): 곤지암 정상 휴게소 · 무주 설천봉 정상 · 오투 글로리3(ch7) · 비발디 블루스 모두 실제 영상이 나온다.
 - 전체 캠 `cams.ts` 95개(활성 92개).
+
+### 2026-11-28 전체 13곳 공홈·SNS 슬로프 현황 점검
+- **중계 미리보기 15초**(사용자 요청): `RELAY_PLAY_LIMIT_SEC`·`HIGH1_PLAY_LIMIT_SEC` 30 → 15. 비발디 WESP(`VIVALDI_PLAY_LIMIT_SEC`)·직접 재생 캠은 그대로. `App.test.ts`의 하이원 미리보기 테스트도 15로 바꿈.
+- **6곳 심볼 추가**(`public/symbols/{id}.png`, 모두 각 리조트 공식 로고에서 가져옴 — 새로 그리지 않음): 비발디 `VIVALDI PARK` 워드마크(공식 공지 이미지에서 추출) / 무주 사각 마크(`images/main/logo.png`에서 마크만) / 오투 원형 마크(`common/images2018/logo.png`에서 마크만) / 곤지암 `KONJIAM RESORT`(헤더 로고 jpg) / 오크밸리 `favicon-oak.ico` 마크 / 에덴밸리 엠블럼(공식 로고 시트 `logos.png`에서 엠블럼만). 이제 13곳 모두 `symbol`이 있어 상세 헤더에 로고 링크가 뜬다(예전 '심볼 없으면 숨김' 테스트는 '모두 있음' 확인으로 교체).
+- **비발디**: 구 '스키장 상황' AJAX가 슬로프별 개방 값을 비워 두는 날(2026-11-28 현재 null)에는 공식 오픈 안내(2026-11-24)의 발라드·재즈만 개방으로 적는다(`VIVALDI_NOTICE_OPEN`). 공지의 '테크노'는 우리 목록의 Ⅰ·Ⅱ 구분이 없어 제외. 화면은 `2 / 11개 개방`.
+- **개장일 확정분(공식 공지·인스타)**: 용평 11/22 10:00(핑크, 리프트 핑크·옐로우) → 뉴레드 11/25 · 옐로우 11/27 / 휘닉스 11/22(도도·호크1) → 11/27 스패로우 / 하이원 11/24(인스타 'OPEN', 11/26 공지에 차수별 일정) / 알펜시아 11/28(알파) / 엘리시안강촌 11/28(공식 운영기간, 현황 API는 아직 빈 배열) / 비발디 11/27 / 무주 11/27 / 오투 11/26. `cams.ts` `season`에 한 줄씩 넣었다.
+- **아직 개장일 미공지**: 지산(공지 없음, 지난 시즌 3/1 값) · 곤지암(11/19 '제설·점검 후 공지', 인스타도 제설 영상) · 오크밸리 12/11 · 에덴밸리 12월 중순 · 웰리힐리 12/4.
+- 인스타그램 확인 계정: @yongpyongresort_official · @alpensia_official · @high1_resort · @konjiam_resort (+ 이전 확인 @wellihillipark, 무주·곤지암). 비발디 자체 계정은 찾지 못했고(소노 통합 @sonohotels만), 지산·오크밸리·에덴밸리·무주·오투·엘리시안은 계정 확인·열람을 못 했다 → 다음에 이어서 볼 것.
 - **오크밸리·에덴밸리 제외**(사용자 지시): 오크밸리는 502/멈춘 목록, 에덴밸리는 rtsp.me 미납. 둘 다 `cams: []`(준비 중 안내) 유지.
 
 ## 함정 / 메모
