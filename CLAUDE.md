@@ -10,7 +10,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 90개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`.
+- `npm test` — Vitest(jsdom). 현재 114개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`.
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
 - `npm run dev -- --host --port 5199` — 휴대폰 확인용(같은 와이파이에서 `http://<맥 IP>:5199`).
 
@@ -52,7 +52,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `apple-touch-icon`·`icon-192/512/1024`·`*-maskable`은 OS가 직접 마스킹하므로 **투명 모서리 없이** 불투명하게 유지한다(iOS 홈 화면에서 검은 모서리가 생긴다).
   - 파비콘 링크에는 `?v=2` 캐시 버스트가 붙어 있다. 이미지를 다시 바꾸면 `index.html`의 버전을 올린다.
 - `public/og-image-v2.jpg` — 1200×630 공유 이미지(아이스 블루·흑백 스노보더·WATCH YOUR RIDE·LIVE CAM). 로고를 여기에 얹지 않는다. 메타 태그는 이 파일을 가리킨다. `public/og-image.jpg`는 같은 이미지의 사본으로, 예전 URL로 들어오는 크롤러·이미 공유된 링크가 404가 되지 않게 남겨 둔다(파일명을 바꾼 이유는 카카오톡·사파리 등 메신저 크롤러 캐시 우회다 — 이미지를 다시 바꾸면 새 파일명으로 올린다).
-- `src/components/CamCard.vue` — type·status별 카드. ▶재생(미리보기) 버튼, 재생 중 카운트다운/이름 유지, 끝나면 "다시 보기", ✕ 닫기. 하이원은 https에서 `.popup` 새 창 링크.
+- `src/components/CamCard.vue` — **지금은 안 쓴다**(2026-11-28부터 모든 스키장이 `CamPickList`+`HeroPlayer`; 삭제 대기, 사용자가 `!`로 직접 지움). 예전 설명: type·status별 카드. ▶재생(미리보기) 버튼, 재생 중 카운트다운/이름 유지, 끝나면 "다시 보기", ✕ 닫기. 하이원은 https에서 `.popup` 새 창 링크.
 - `src/components/HlsPlayer.vue` — hls.js 재생, `playLimitSec` 카운트다운 + 종료/오류 emit, 정리.
 - `src/playingCam.ts` — 재생 중 카드 id(전역, 한 번에 하나만).
 - `src/App.vue` — 목록/상세 전환(`selectedId`), 슬로프/날씨 로드, 스크롤 헤더.
@@ -164,3 +164,15 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **메인 문구**: `지금 슬로프는 어떨까` → 브랜드 슬로건 **`Watch Your Ride`**(로고 락업과 같은 표기, `.lead`).
 - **휘닉스 심볼 교체**: 어두운 앱 아이콘 사진(540×540 불투명, 텍스처 배경) → 공식 사이트 헤더 로고 `logo_ph_wh.svg`의 벡터를 사이트 글자색(#24263C)으로 바꿔 `public/symbols/phoenix.svg`로 씀. 투명 배경이라 라이트 화면·흰 심볼 박스에 맞는다. 공식 파비콘은 어두운 사각 P 마크라 톤이 같아 후보에서 뺐다. 예전 `phoenix.png`는 저장소에 남아 있지만 쓰지 않는다(안전 훅 때문에 삭제는 사용자가).
 - **지산 숫자에 리프트 이름**: 위 지산 항목 참고.
+
+## 다음 세션 메모 (2026-11-29)
+
+- **로컬 = 서버 동기화 완료**: `main`이 `origin/main`(7e4f679)과 같다. 새 세션을 열면 먼저 `git fetch` 후 뒤처졌는지 확인(로봇 수집 커밋과 다른 세션 작업이 자주 먼저 올라가 있다).
+- **중계(Vercel) 운영**
+  - 계정 `ss-people0`로 로그인돼 있다(CLI 토큰은 맥에 저장). 만료됐으면 사용자가 `! npx vercel login`. 사용자에게 2단계 인증(2FA) 켜기를 권했다.
+  - 배포: `cd relay && npx vercel deploy --prod --yes`. `relay/vercel.json`이 서울(`icn1`)을 고정한다 — 미국(iad1)이면 10초짜리 조각이 8초 넘게 걸렸다.
+  - **고친 버그(2026-11-28):** `relay/lib.js` `FETCH_OPTS.signal`을 모듈에서 한 번만 만들면 함수가 켜진 지 10초 뒤부터 무주·오투 요청이 전부 502로 즉시 실패한다 → `get signal()`로 요청마다 새 타이머를 만든다(테스트 있음). 중계 캠이 한꺼번에 502면 이 부분부터 본다.
+  - 로그: `cd relay && npx vercel logs --since 10m -n 20 --json`.
+  - 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계 캠은 `previewOnly`로 미리보기 시간 뒤 멈춘다(지금 `RELAY_PLAY_LIMIT_SEC=15`). 용평·지산 등 중계 안 거치는 캠만 상단에서 `continuous`로 이어 붙인다.
+- **미확인:** 실제 휴대폰·아이폰 Safari에서 중계 캠 재생(맥 Chrome에서는 하이원 재생·30초 정지 확인). 무주·오투는 목록(m3u8) 응답 200까지만 확인.
+- **사용자 환경 설정(프로젝트 밖):** 모델은 `opusplan`(계획은 Opus, 실행은 Sonnet), 조언자(advisor)는 Opus로 설정했다(`/model`, `/advisor`, 사용자 설정에 저장됨). 코드와 무관한 개인 설정.
