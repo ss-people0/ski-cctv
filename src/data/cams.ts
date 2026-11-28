@@ -305,7 +305,7 @@ export const resorts: readonly Resort[] = [
     hours: [
       { label: '주간', value: '09:00~17:00' },
       { label: '정설', value: '17:00~18:30' },
-      { label: '야간', value: '18:30~22:00', off: true, note: '개장 초기 미운영' },
+      { label: '야간', value: '18:30~22:00', off: true, note: '개장 초기' },
     ],
     // 공식 슬로프 현황 API(api.elysian.co.kr …slope-list)가 26/27 값을 비워 둔 날(data: [])에는
     // 위 개장 공지에 적힌 3면만 개방으로 보여 준다(비발디파크와 같은 방식). 공지의 '제브라 하단'은
