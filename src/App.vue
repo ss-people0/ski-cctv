@@ -5,7 +5,7 @@ import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
 import { resorts } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
-import { buildSlopeBoard, formatNightStart, formatUpcoming, loadSlopeStatus, todayKst, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, todayKst, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
 import { fetchWeather, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
@@ -45,7 +45,7 @@ const currentSlopes = computed(() => {
   if (!resort) return null
   const today = todayKst()
   const entry = slopeStatus.value.get(resort.id)
-  const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog)
+  const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog, resort.noticeOpen)
   return {
     board,
     // 자동 수집이 없는 스키장(지산·알펜시아·웰리힐리와 11/27 추가한 6곳)은 공식 공지에서 옮긴 운영시간을 그대로 쓴다.
@@ -54,6 +54,8 @@ const currentSlopes = computed(() => {
     // 운영시간의 기준 안내(전시즌 기준 등). 수집값이 있으면 그쪽이 우선이라 손으로 쓴 안내는 뺀다.
     hoursNote: board?.hours.length ? null : (resort.hoursNote ?? null),
     season: resort.season ?? null,
+    // 기간이 정해진 할인·이벤트 안내. 끝나는 조건(드래곤 개장 등)이 오면 저절로 빠진다.
+    promo: formatPromo(resort.promo, board),
     upcomingLines: formatUpcoming(resort.upcoming, today, board),
     nightLine: formatNightStart(resort.nightStart, today, entry?.nightOpen),
   }
@@ -117,7 +119,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
     </header>
 
     <nav v-if="!currentResort" class="resort-list" aria-label="스키장 목록">
-      <p class="lead">지금 슬로프는 어떨까</p>
+      <p class="lead">Watch Your Ride</p>
       <button
         v-for="resort in sortedResorts"
         :key="resort.id"
@@ -156,6 +158,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           :hours="currentSlopes.hours"
           :hours-note="currentSlopes.hoursNote"
           :season="currentSlopes.season"
+          :promo="currentSlopes.promo"
           :upcoming-lines="currentSlopes.upcomingLines"
           :night-line="currentSlopes.nightLine"
         />

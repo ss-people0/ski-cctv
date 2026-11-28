@@ -1,7 +1,7 @@
 // 스키장 웹캠 데이터
 // - 시즌마다 주소가 바뀌므로 코드가 아니라 이 파일만 고치면 되게 관리한다.
 // - status: 'active'(사용 중) | 'pending'(주소 미공개/오픈 전) | 'investigate'(방식 확인 필요)
-import type { CatalogSlope, NightStart, SlopeHour, UpcomingOpening } from './slopeStatus';
+import type { CatalogSlope, NightStart, NoticeOpen, PromoNotice, SlopeHour, UpcomingOpening } from './slopeStatus';
 
 export type CamStatus = 'active' | 'pending' | 'investigate';
 
@@ -26,6 +26,8 @@ export interface Resort {
   season?: string; // 시즌 안내 한 줄(개장일·첫 개방 슬로프 등 공식 공지 사실). 자동 수집이 없는 리조트에만 쓴다
   upcoming?: UpcomingOpening[]; // 공지된 슬로프 오픈 예정(손으로 입력, 날짜 지나면 화면에서 자동으로 빠짐)
   nightStart?: NightStart; // 공지된 야간 운영 시작일(손으로 입력, 시작일이 되면 화면에서 자동으로 빠짐)
+  noticeOpen?: NoticeOpen; // 공식 현황이 비어 있는 동안 공지 기준으로 보여 줄 개방 슬로프(강촌). 공식 값이 들어오면 자동으로 안 씀
+  promo?: PromoNotice; // 기간이 정해진 할인·이벤트 안내(끝나는 조건이 오면 자동으로 빠짐)
   slopeCatalog?: CatalogSlope[]; // 공식 슬로프 안내에서 옮긴 전체 목록. 실시간 목록이 비어 있을 때만 화면에 쓴다
   cams: Cam[];
 }
@@ -108,15 +110,18 @@ export const resorts: readonly Resort[] = [
     // 공식 '슬로프 오픈 현황' 표의 난이도 줄 + '슬로프 맵' 코스 소개에서 옮김(2026-11-27 확인).
     // 자동 수집이 같은 표를 읽으므로 실시간 목록이 있으면 그쪽을 쓰고, 없을 때만 이 목록을 쓴다.
     // 코스 이름의 하이픈은 코스 구분처럼 보여 화면에서는 가운뎃점으로 쓴다(1-1 → 1·1). 수집기도 같은 이름으로 맞춘다.
+    // 숫자만으로는 어느 구역인지 알기 어려워 공식 표 아래 문구
+    // "슬로프(레몬-1, 1-1 / 오렌지-2 / 뉴오렌지-3 / 블루-5 / 실버-6, 7)"를 근거로 리프트 이름을 함께 적는다.
+    // 리프트 안내 표로는 오렌지·뉴오렌지 리프트가 2·3번, 블루·실버 리프트가 5·6·7번을 함께 오른다.
     slopeCatalog: [
-      { name: '1·1', level: '초급' },
-      { name: '1', level: '초급' },
-      { name: '2', level: '중급' },
+      { name: '1·1 (레몬)', level: '초급' },
+      { name: '1 (레몬)', level: '초급' },
+      { name: '2 (오렌지)', level: '중급' },
       { name: '뉴 오렌지', level: '중급' },
-      { name: '3(어린이 전용)', level: '중급' },
-      { name: '5', level: '상급' },
-      { name: '6', level: '최상급' },
-      { name: '7', level: '중상급' },
+      { name: '3 (뉴오렌지·어린이 전용)', level: '중급' },
+      { name: '5 (블루)', level: '상급' },
+      { name: '6 (실버)', level: '최상급' },
+      { name: '7 (실버)', level: '중상급' },
     ],
     // 운영시간: 26/27 시즌 운영시간 공지가 아직 없다. 공식 '슬로프 오픈 현황'에 남아 있는 25/26 기준 표
     // (2026년 3월 1일 슬로프 운영안내: 주간 09:00~17:00 / 정설 17:00~18:30 / 야간 18:30~24:00 / 심야 24:00~02:00)를
@@ -133,7 +138,7 @@ export const resorts: readonly Resort[] = [
     cams: [
       { id: 'jisan-lemon',  name: '레몬 탑승장',            type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan1.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'jisan-orange', name: '오렌지/뉴오렌지 탑승장', type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan2.m3u8', playLimitSec: PLAY_LIMIT_SEC },
-      { id: 'jisan-5-6',    name: '5번/6번 슬로프',         type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan3.m3u8', playLimitSec: PLAY_LIMIT_SEC },
+      { id: 'jisan-5-6',    name: '5·6번 슬로프 (블루·실버)', type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan3.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'jisan-blue',   name: '블루 탑승장',            type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan4.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'jisan-silver', name: '실버 탑승장',            type: 'hls',  status: 'active',  url: 'https://ant.livecity.co.kr:5443/jisancam/streams/jisan5.m3u8', playLimitSec: PLAY_LIMIT_SEC },
     ],
@@ -146,9 +151,9 @@ export const resorts: readonly Resort[] = [
     region: '강원 평창',
     officialPage: 'https://phoenixhnr.co.kr/page/pyeongchang/guide/operation/sketchMovie',
     coord: { lat: 37.5847, lon: 128.3233 }, // 평창 봉평면
-    symbol: 'symbols/phoenix.png',
+    symbol: 'symbols/phoenix.svg',
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
-    note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 파비콘(P 마크).',
+    note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 사이트 헤더 로고(logo_ph_wh.svg)의 벡터를 사이트 글자색으로 바꿔 쓴다(2026-11-29) — 어두운 앱 아이콘 사진 대신 투명 배경이라 라이트 화면에 맞는다.',
     nightStart: { date: '2026-12-04' }, // 공식 공지 14515(2026-11-26): 야간 운영 12/4~ 주중·주말, 정설 16:00~18:00
     // 같은 공지의 슬로프/리프트 오픈 일정: 11/22 도도·호크1 → 11/27 스패로우 → 12/11 챔피언 …
     season: '26/27 시즌 11월 22일 개장 · 도도·호크1부터 순차 개방',
@@ -288,11 +293,26 @@ export const resorts: readonly Resort[] = [
     coord: { lat: 37.8139, lon: 127.6386 }, // 춘천 남산면
     symbol: 'symbols/gangchon.png',
     emergency: [{ label: '패트롤', tels: ['033-260-2000'] }],
-    // 공식 스키장 소개 '슬로프 운영안내' 운영 기간 "2026년 11월 28일 ~"(2026-11-26 확인, 시각은 공지에 없음).
-    upcoming: [{ name: '스키장', date: '2026-11-28' }],
-    season: '26/27 시즌 11월 28일 개장',
+    // 26/27 시즌은 당초 12/4 개장 예정이던 것을 6일 앞당겨 11/28에 조기 개장했다.
+    // 개장 초기에는 팬더·래빗·제브라 하단 3면만 09:00~17:00에 운영한다(공식 개장 안내, 2026-11-26 보도자료·공식 슬로프 오픈 현황).
+    season: '26/27 시즌 11월 28일 조기 개장(12월 4일 예정) · 팬더·래빗·제브라 하단 3면 운영',
+    // 11/29부터 드래곤 슬로프 개장 전까지 리프트·장비 대여 50% 할인(공식 보도자료 2026-11-26).
+    // 드래곤이 공식 현황에서 개방으로 잡히면 이 줄은 화면에서 저절로 빠진다.
+    promo: { text: '11월 29일~드래곤 슬로프 개장 전까지 리프트·장비 대여 50% 할인', untilSlope: '드래곤' },
+    // 공식 슬로프 오픈 현황 표(09:00~17:00 / 정설 17:00~18:30 / 야간 18:30~22:00)와 개장 공지의 '09:00~17:00'을 옮김.
+    // 개장 초기에는 야간을 운영하지 않아 미운영으로 둔다(야간 운영 공지가 오면 off를 뺀다).
+    // 표에는 심야(22:00~00:00)·새벽(00:00~03:00) 칸도 있지만 공지된 시간이 없어 넣지 않는다.
+    hours: [
+      { label: '주간', value: '09:00~17:00' },
+      { label: '정설', value: '17:00~18:30' },
+      { label: '야간', value: '18:30~22:00', off: true, note: '개장 초기 미운영' },
+    ],
+    // 공식 슬로프 현황 API(api.elysian.co.kr …slope-list)가 26/27 값을 비워 둔 날(data: [])에는
+    // 위 개장 공지에 적힌 3면만 개방으로 보여 준다(비발디파크와 같은 방식). 공지의 '제브라 하단'은
+    // 카탈로그가 '제브라' 한 면이라 그 이름으로 적는다. 공식 API에 값이 들어오면 자동으로 그쪽을 쓴다.
+    noticeOpen: { from: '2026-11-28', slopes: ['팬더', '래빗', '제브라'] },
     // 공식 스키장 소개 > 슬로프 맵의 난이도 필터(초급/중급/최상급)에서 옮김(2026-11-26). "전체 10면, 초·중급 8면"과 일치.
-    // 슬로프 현황 API가 26/27 시즌 값을 아직 비워 둬서, 값이 들어오기 전까지 이 목록을 전부 미개방으로 보여준다.
+    // 26/27 슬로프 현황 API가 값을 비워 두므로, 값이 들어오기 전까지 이 목록으로 '3 / 10개 개방'을 보여준다.
     slopeCatalog: [
       { name: '래빗', level: '초급' },
       { name: '팬더', level: '초급' },

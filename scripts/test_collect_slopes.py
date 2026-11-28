@@ -240,12 +240,12 @@ class ParseJisanSlopesTest(unittest.TestCase):
     def test_reads_level_per_slope_and_uses_the_middle_dot_in_1_1(self):
         rows = parse_jisan_slopes(self.TABLE)
         self.assertEqual(rows, [
-            {"name": "1·1", "slot": "주간", "state": "OPEN", "level": "초급"},
-            {"name": "2", "slot": "주간", "state": "CLOSE", "level": "중급"},
-            {"name": "3(어린이 전용)", "slot": "주간", "state": "CLOSE", "level": "중급"},
-            {"name": "1·1", "slot": "야간", "state": "CLOSE", "level": "초급"},
-            {"name": "2", "slot": "야간", "state": "CLOSE", "level": "중급"},
-            {"name": "3(어린이 전용)", "slot": "야간", "state": "CLOSE", "level": "중급"},
+            {"name": "1·1 (레몬)", "slot": "주간", "state": "OPEN", "level": "초급"},
+            {"name": "2 (오렌지)", "slot": "주간", "state": "CLOSE", "level": "중급"},
+            {"name": "3 (뉴오렌지·어린이 전용)", "slot": "주간", "state": "CLOSE", "level": "중급"},
+            {"name": "1·1 (레몬)", "slot": "야간", "state": "CLOSE", "level": "초급"},
+            {"name": "2 (오렌지)", "slot": "야간", "state": "CLOSE", "level": "중급"},
+            {"name": "3 (뉴오렌지·어린이 전용)", "slot": "야간", "state": "CLOSE", "level": "중급"},
         ])
 
     def test_keeps_going_when_the_level_row_is_missing(self):
@@ -253,7 +253,7 @@ class ParseJisanSlopesTest(unittest.TestCase):
             self.TABLE.split("<thead>")[1].split("<tr class=\"bg_white\">")[0] + "</tr></thead>" + \
             self.TABLE.split("</thead>")[1]
         rows = parse_jisan_slopes(table)
-        self.assertEqual([r["name"] for r in rows], ["1·1", "2", "3(어린이 전용)"] * 2)
+        self.assertEqual([r["name"] for r in rows], ["1·1 (레몬)", "2 (오렌지)", "3 (뉴오렌지·어린이 전용)"] * 2)
         self.assertNotIn("level", rows[0])
 
 

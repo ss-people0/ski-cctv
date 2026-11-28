@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29T07:29:04+09:00",
+ "generatedAt": "2026-11-29T08:06:05+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -434,7 +434,7 @@
    "id": "jisan",
    "name": "지산리조트",
    "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-   "fetchedAt": "2026-11-29T07:29:07+09:00",
+   "fetchedAt": "2026-11-29T08:06:05+09:00",
    "sourceDate": "2026-03-01",
    "status": "ok",
    "hours": [
@@ -453,19 +453,19 @@
    ],
    "slopes": [
     {
-     "name": "1·1",
+     "name": "1·1 (레몬)",
      "slot": "주간",
      "state": "OPEN",
      "level": "초급"
     },
     {
-     "name": "1",
+     "name": "1 (레몬)",
      "slot": "주간",
      "state": "OPEN",
      "level": "초급"
     },
     {
-     "name": "2",
+     "name": "2 (오렌지)",
      "slot": "주간",
      "state": "OPEN",
      "level": "중급"
@@ -477,43 +477,43 @@
      "level": "중급"
     },
     {
-     "name": "3(어린이 전용)",
+     "name": "3 (뉴오렌지·어린이 전용)",
      "slot": "주간",
      "state": "CLOSE",
      "level": "중급"
     },
     {
-     "name": "5",
+     "name": "5 (블루)",
      "slot": "주간",
      "state": "OPEN",
      "level": "상급"
     },
     {
-     "name": "6",
+     "name": "6 (실버)",
      "slot": "주간",
      "state": "CLOSE",
      "level": "최상급"
     },
     {
-     "name": "7",
+     "name": "7 (실버)",
      "slot": "주간",
      "state": "OPEN",
      "level": "중상급"
     },
     {
-     "name": "1·1",
+     "name": "1·1 (레몬)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "초급"
     },
     {
-     "name": "1",
+     "name": "1 (레몬)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "초급"
     },
     {
-     "name": "2",
+     "name": "2 (오렌지)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "중급"
@@ -525,43 +525,43 @@
      "level": "중급"
     },
     {
-     "name": "3(어린이 전용)",
+     "name": "3 (뉴오렌지·어린이 전용)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "중급"
     },
     {
-     "name": "5",
+     "name": "5 (블루)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "상급"
     },
     {
-     "name": "6",
+     "name": "6 (실버)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "최상급"
     },
     {
-     "name": "7",
+     "name": "7 (실버)",
      "slot": "야간",
      "state": "CLOSE",
      "level": "중상급"
     },
     {
-     "name": "1·1",
+     "name": "1·1 (레몬)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "초급"
     },
     {
-     "name": "1",
+     "name": "1 (레몬)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "초급"
     },
     {
-     "name": "2",
+     "name": "2 (오렌지)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "중급"
@@ -573,25 +573,25 @@
      "level": "중급"
     },
     {
-     "name": "3(어린이 전용)",
+     "name": "3 (뉴오렌지·어린이 전용)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "중급"
     },
     {
-     "name": "5",
+     "name": "5 (블루)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "상급"
     },
     {
-     "name": "6",
+     "name": "6 (실버)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "최상급"
     },
     {
-     "name": "7",
+     "name": "7 (실버)",
      "slot": "심야",
      "state": "CLOSE",
      "level": "중상급"

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildSlopeBoard, formatNightStart, formatSlopeBadge, formatUpcoming, levelColor, withOffLines, type ResortSlopeStatus } from './slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, withOffLines, type ResortSlopeStatus } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -379,4 +379,54 @@ test('manual hours: a run whose start date has not come is shown as off, and tur
   expect(withOffLines(hours, '2026-12-04').map((h) => h.off)).toEqual([false, false, true])
   expect(withOffLines(hours, '2026-12-04')[2].note).toBe('월요일 제외') // 안내 문구는 그대로 남는다
   expect(withOffLines(undefined, '2026-11-29')).toEqual([])
+})
+
+test('an empty official list with a notice (강촌) shows the notice slopes open and the rest closed', () => {
+  const catalog = [
+    { name: '래빗', level: '초급' },
+    { name: '팬더', level: '초급' },
+    { name: '드래곤', level: '중급' },
+    { name: '제브라', level: '중급' },
+  ]
+  const notice = { from: '2026-11-28', slopes: ['팬더', '래빗', '제브라'] }
+  const day = '2026-11-29' // 개장(11/28) 다음 날
+  const board = buildSlopeBoard(make({ status: 'partial', sourceDate: day, slopes: [] }), day, undefined, catalog, notice)
+
+  expect(board?.preseason).toBe(false) // 개장일이 지났으니 '올 시즌 오픈 전'이 아니다
+  expect(board?.byNotice).toBe(true)
+  expect(board?.openCount).toBe(3)
+  expect(board?.total).toBe(4)
+  expect(board?.groups.flatMap((g) => g.chips).map((c) => [c.name, c.status])).toEqual([
+    ['래빗', 'open'],
+    ['팬더', 'open'],
+    ['드래곤', 'closed'],
+    ['제브라', 'open'],
+  ])
+  // 개장일 전에는 공지 기준을 쓰지 않는다(그때는 '오픈 전').
+  const before = buildSlopeBoard(make({ status: 'partial', sourceDate: TODAY, slopes: [] }), '2026-11-27', undefined, catalog, notice)
+  expect(before?.byNotice).toBeUndefined()
+  expect(before?.preseason).toBe(true)
+})
+
+test('the notice list is ignored as soon as the official site reports slopes of its own', () => {
+  const catalog = [{ name: '팬더', level: '초급' }, { name: '래빗', level: '초급' }, { name: '드래곤', level: '중급' }]
+  const notice = { from: '2026-11-28', slopes: ['팬더', '래빗'] }
+  const live = make({ sourceDate: TODAY, slopes: [{ name: '드래곤', day: 'OPEN' }] })
+  const board = buildSlopeBoard(live, TODAY, undefined, catalog, notice)
+  expect(board?.byNotice).toBeUndefined()
+  expect(board?.groups.flatMap((g) => g.chips).map((c) => [c.name, c.status])).toEqual([
+    ['드래곤', 'open'],
+  ])
+})
+
+test('a promo line disappears once the slope that ends it opens', () => {
+  const catalog = [{ name: '드래곤', level: '중급' }, { name: '래빗', level: '초급' }]
+  const promo = { text: '11월 29일~드래곤 슬로프 개장 전까지 리프트·장비 대여 50% 할인', untilSlope: '드래곤' }
+  const notice = { from: '2026-11-28', slopes: ['래빗'] }
+  const open = buildSlopeBoard(make({ status: 'partial', sourceDate: TODAY, slopes: [] }), TODAY, undefined, catalog, notice)
+  expect(formatPromo(promo, open)).toBe(promo.text)
+
+  const live = make({ sourceDate: TODAY, slopes: [{ name: '드래곤', day: 'OPEN' }, { name: '래빗', day: 'OPEN' }] })
+  expect(formatPromo(promo, buildSlopeBoard(live, TODAY))).toBeNull()
+  expect(formatPromo(undefined, open)).toBeNull()
 })

@@ -9,6 +9,7 @@ const props = defineProps<{
   hours?: SlopeHourLine[]
   hoursNote?: string | null
   season?: string | null
+  promo?: string | null
   upcomingLines: string[]
   nightLine?: string | null
 }>()
@@ -65,6 +66,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <div class="progress" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
       <p v-if="board.preseason" class="preseason">올 시즌 오픈 전이에요. 공식 현황이 올라오면 자동으로 바뀌어요.</p>
       <p v-else-if="unverified" class="preseason">공식 사이트에 오늘 슬로프별 개방 값이 아직 없어요.</p>
+      <p v-else-if="board.byNotice" class="preseason">공식 현황이 비어 있어 개장 공지 기준으로 보여 드려요.</p>
       <p v-else-if="board.asOf" class="preseason">{{ asOfText }} 기준이에요. 오늘 현황은 아침 8시쯤 바뀌어요.</p>
 
       <div v-show="!collapsed" id="slope-list" class="slope-list">
@@ -90,6 +92,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <span v-if="!season">아직 오픈 현황 정보가 없어요.</span>
     </template>
     <p v-if="season" class="season-note">{{ season }}</p>
+    <p v-if="promo" class="promo">🎟️ {{ promo }}</p>
     <dl v-if="hourRows.length" class="hours">
       <div v-for="hour in hourRows" :key="hour.label" :class="{ off: hour.off }">
         <dt>{{ hour.label }}</dt>
@@ -135,6 +138,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .hours-note { margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; word-break: keep-all; }
 .preseason { margin: -4px 0 8px; color: var(--muted); font-size: 0.8rem; }
 .season-note { margin: 8px 0 0; color: var(--text); font-size: 0.85rem; font-weight: 600; word-break: keep-all; }
+.promo { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: #FFF3DC; color: #8A5A16; font-size: 0.86rem; font-weight: 800; line-height: 1.35; word-break: keep-all; }
 .slope-title.static { display: block; margin: 0 0 4px; }
 .slope-upcoming { margin: 8px 0 0; color: var(--blue-dark); font-size: 0.9rem; font-weight: 700; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

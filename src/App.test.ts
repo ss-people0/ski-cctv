@@ -27,6 +27,11 @@ const ORDER = [
   '에덴밸리',
 ]
 
+test('the main screen opens with the brand slogan instead of the old question', () => {
+  const app = mount(App)
+  expect(app.get('.lead').text()).toBe('Watch Your Ride')
+})
+
 test('the main screen lists every resort as a symbol + name row, in the chosen order', () => {
   const app = mount(App)
   const rows = app.findAll('.resort-row')

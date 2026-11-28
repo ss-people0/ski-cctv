@@ -151,6 +151,29 @@ export interface SlopeBoard {
   hours: SlopeHourLine[]
   preseason: boolean // 사이트에 지난 시즌 값만 있거나 수집값이 없음 → 올 시즌 오픈 전으로 보고 전부 미개방
   asOf?: string // 오늘 값이 아니면 그 기준일(YYYY-MM-DD) → 화면에 "N월 N일 기준" 표시
+  byNotice?: boolean // 공식 현황이 비어 있어 개장 공지에 적힌 슬로프로 대신 채웠다(강촌)
+}
+
+// 공식 슬로프 현황이 비어 있는 동안(강촌 26/27) 공지에 적힌 슬로프만 개방으로 보여 주기 위한 값.
+// 공식 API에 실제 값이 들어오면 그쪽이 우선이라 이 목록은 쓰이지 않는다.
+export interface NoticeOpen {
+  from: string // 이 날(개장일)부터 공지 기준으로 본다(YYYY-MM-DD)
+  slopes: readonly string[] // 공지에 적힌 개방 슬로프 이름 — cams.ts slopeCatalog와 똑같이 적는다
+}
+
+// 할인·이벤트처럼 기간이 정해진 안내. 끝나는 조건(예: 드래곤 슬로프 개장)이 오면 화면에서 저절로 빠진다.
+export interface PromoNotice {
+  text: string
+  untilSlope?: string // 이 슬로프가 개방으로 잡히면 안내를 뺀다
+}
+
+export function formatPromo(promo: PromoNotice | undefined, board?: SlopeBoard | null): string | null {
+  if (!promo) return null
+  const open = new Set(
+    (board?.groups ?? []).flatMap((g) => g.chips).filter((c) => c.status === 'open').map((c) => c.name),
+  )
+  if (promo.untilSlope && open.has(promo.untilSlope)) return null
+  return promo.text
 }
 
 const LEVEL_ORDER = ['초심', '초급', '초중급', '중급', '중상급', '상급', '최상급']
@@ -183,11 +206,15 @@ export function buildSlopeBoard(
   today: string,
   upcoming?: readonly UpcomingOpening[],
   catalog?: readonly CatalogSlope[],
+  noticeOpen?: NoticeOpen,
 ): SlopeBoard | null {
   // 수집 실패는 '미개방'으로 보이면 안 되지만, 공식 코스 목록(catalog)이 있으면 그 목록으로 형식을 갖춰 보여준다.
   const usable = entry && entry.status !== 'error' && entry.status !== 'skipped' ? entry : undefined
   const live = usable && usable.slopes.length > 0 ? usable : undefined
   if (!live && !catalog?.length) return null
+  // 공식 현황 목록 자체가 비어 있는 곳(강촌 26/27 API `data: []`)은 개장 공지에 적힌 슬로프만 개방으로 본다.
+  // 공식 값이 하나라도 들어오면 live가 생기므로 이 목록은 자동으로 쓰이지 않는다.
+  const notice = !live && noticeOpen && noticeOpen.from <= today ? new Set(noticeOpen.slopes) : null
   // 수집값에 난이도가 비어 있으면 공식 안내 목록에서 이름으로 채운다(지산: 수집 표에 난이도가 없던 시절 값·강촌).
   const catalogLevel = new Map((catalog ?? []).map(({ name, level }) => [name, level]))
   const fillLevel = (row: SlopeRow): SlopeRow =>
@@ -196,12 +223,14 @@ export function buildSlopeBoard(
   const badge = live ? formatSlopeBadge(live, today) : null
   // 개장일이 된 뒤에도 공식 현황 목록이 비어 있는 곳(강촌: 26/27 API가 빈 배열)은 '오픈 전'이 아니다.
   // 그날 수집된 자료인데 목록만 비었으면 '전부 미개방'이 아니라 '정보 미확인(?)'으로 보여 준다.
-  const openedWithoutRows = !!usable && !live && usable.status === 'partial' && usable.sourceDate === today
-  const preseason = badge === null && !openedWithoutRows
-  const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>): SlopeChip =>
-    preseason
-      ? { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
-      : toChip(name, rows, upcomingNames)
+  const openedWithoutRows = !!usable && !live && usable.status === 'partial' && usable.sourceDate === today && !notice
+  const preseason = badge === null && !openedWithoutRows && !notice
+  const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>): SlopeChip => {
+    if (preseason) return { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
+    // 공지에 있는 3면만 개방, 나머지는 미개방. 공지에 없는 코스를 '정보 미확인(?)'으로 남기지 않는다.
+    if (notice) return { name, status: notice.has(name) ? 'open' : 'closed', nightOnly: false }
+    return toChip(name, rows, upcomingNames)
+  }
 
   const byName = new Map<string, SlopeRow[]>()
   for (const row of slopes) byName.set(row.name, [...(byName.get(row.name) ?? []), row])
@@ -226,6 +255,7 @@ export function buildSlopeBoard(
     hours: badge?.hours ?? [],
     preseason,
     ...(!preseason && live?.sourceDate && live.sourceDate !== today ? { asOf: live.sourceDate } : {}),
+    ...(notice ? { byNotice: true } : {}),
   }
 }
 

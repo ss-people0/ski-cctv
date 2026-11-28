@@ -137,3 +137,21 @@ test('without a basis note there is no note line', () => {
   const card = mount(SlopeStatusCard, { props: { board, upcomingLines: [] } })
   expect(card.find('.hours-note').exists()).toBe(false)
 })
+
+test('a board filled from the opening notice says so, and the promo line is highlighted', () => {
+  const card = mount(SlopeStatusCard, {
+    props: {
+      board: { ...board, openCount: 3, byNotice: true },
+      promo: '11월 29일~드래곤 슬로프 개장 전까지 리프트·장비 대여 50% 할인',
+      upcomingLines: [],
+    },
+  })
+  expect(card.get('.preseason').text()).toContain('개장 공지 기준')
+  expect(card.get('.promo').text()).toContain('50% 할인')
+  expect(card.find('.promo').exists()).toBe(true)
+})
+
+test('without a promo there is no promo line', () => {
+  const card = mount(SlopeStatusCard, { props: { board, upcomingLines: [] } })
+  expect(card.find('.promo').exists()).toBe(false)
+})
