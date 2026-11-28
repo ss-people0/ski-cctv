@@ -116,3 +116,24 @@ test('pre-season board says the season has not opened and has no hours', () => {
   expect(card.get('.preseason').text()).toContain('시즌 오픈 전')
   expect(card.find('.hours').exists()).toBe(false)
 })
+
+test('hours show a smaller note (why it is off) and the timetable basis under the grid', () => {
+  const card = mount(SlopeStatusCard, {
+    props: {
+      board: null,
+      hours: [{ label: '야간', value: '18:30~22:00', off: true, note: '개장 후' }],
+      hoursNote: '전시즌(25/26) 공식 운영시간 기준 · 26/27 운영시간은 아직 공지 전이에요',
+      season: '12월 중 개장 예정',
+      upcomingLines: [],
+    },
+  })
+  expect(card.get('.hours > div').text()).toContain('야간')
+  expect(card.get('.hours > div').text()).toContain('미운영 · 개장 후')
+  expect(card.get('.hours > div').classes()).toContain('off')
+  expect(card.get('.hours-note').text()).toContain('전시즌(25/26)')
+})
+
+test('without a basis note there is no note line', () => {
+  const card = mount(SlopeStatusCard, { props: { board, upcomingLines: [] } })
+  expect(card.find('.hours-note').exists()).toBe(false)
+})

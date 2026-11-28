@@ -245,6 +245,21 @@ test('a resort without collected slope data still shows its official hours and s
   expect(hours).toContain('주간09:00~17:30')
 })
 
+test('jisan: the timetable it has is last season\'s, so it says so and greys the night runs of a resort not open yet', async () => {
+  const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
+
+  const index = resorts.findIndex((r) => r.id === 'jisan')
+  await app.findAll('.resort-row')[index].trigger('click')
+
+  const info = app.get('.slope-info')
+  expect(info.get('.hours-note').text()).toContain('전시즌(25/26)')
+  const rows = info.findAll('.hours > div')
+  expect(rows.map((row) => row.text())).toContain('주간09:00~17:00')
+  const night = rows.find((row) => row.text().startsWith('야간'))!
+  expect(night.classes()).toContain('off')
+  expect(night.text()).toContain('미운영')
+})
+
 test('detail shows the resort emergency contact as a tap-to-call link', async () => {
   const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
 

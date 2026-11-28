@@ -15,6 +15,9 @@ export interface SlopeRow {
 export interface SlopeHour {
   label: string
   value: string
+  off?: boolean // 지금 그 시간대가 미운영(개장 전·야간 운영 전)
+  from?: string // 이 시간대 운영 시작일(YYYY-MM-DD). 오늘보다 뒤면 미운영으로 표시한다
+  note?: string // 값 아래 작은 안내(예: '12월 18일 시작')
 }
 
 export type SlopeStatusCode = 'ok' | 'partial' | 'stale' | 'error' | 'skipped'
@@ -44,6 +47,15 @@ const openNamesOf = (slopes: SlopeRow[]): string[] =>
 
 export interface SlopeHourLine extends SlopeHour {
   off?: boolean // 지금 그 시간대가 미운영(예: 평일 야간)
+}
+
+// 손으로 넣은 공식 운영시간(cams.ts)에서 'from'(운영 시작일)이 아직 안 된 줄을 미운영으로 내려 준다.
+// 자동 수집이 없는 스키장도 용평 야간처럼 '미운영'으로 보이게 하되, 시작일이 지나면 손대지 않아도 저절로 켜진다.
+export function withOffLines(hours: readonly SlopeHour[] | undefined, today: string): SlopeHourLine[] {
+  return (hours ?? []).map((hour) => ({
+    ...hour,
+    off: hour.off === true || (hour.from !== undefined && hour.from > today),
+  }))
 }
 
 export interface SlopeSummary {

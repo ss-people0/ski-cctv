@@ -5,7 +5,7 @@ import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
 import { resorts } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
-import { buildSlopeBoard, formatNightStart, formatUpcoming, loadSlopeStatus, todayKst, type ResortSlopeStatus } from './data/slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatUpcoming, loadSlopeStatus, todayKst, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
 import { fetchWeather, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
@@ -48,8 +48,11 @@ const currentSlopes = computed(() => {
   const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog)
   return {
     board,
-    // 자동 수집이 없는 스키장(2026-11-27 추가한 6곳)은 공식 공지에서 옮긴 운영시간을 그대로 쓴다.
-    hours: board?.hours.length ? board.hours : (resort.hours ?? []),
+    // 자동 수집이 없는 스키장(지산·알펜시아·웰리힐리와 11/27 추가한 6곳)은 공식 공지에서 옮긴 운영시간을 그대로 쓴다.
+    // 'from'(운영 시작일)이 아직 안 된 야간·심야 줄은 미운영으로 내려 준다.
+    hours: board?.hours.length ? board.hours : withOffLines(resort.hours, today),
+    // 운영시간의 기준 안내(전시즌 기준 등). 수집값이 있으면 그쪽이 우선이라 손으로 쓴 안내는 뺀다.
+    hoursNote: board?.hours.length ? null : (resort.hoursNote ?? null),
     season: resort.season ?? null,
     upcomingLines: formatUpcoming(resort.upcoming, today, board),
     nightLine: formatNightStart(resort.nightStart, today, entry?.nightOpen),
@@ -151,6 +154,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           v-if="currentSlopes"
           :board="currentSlopes.board"
           :hours="currentSlopes.hours"
+          :hours-note="currentSlopes.hoursNote"
           :season="currentSlopes.season"
           :upcoming-lines="currentSlopes.upcomingLines"
           :night-line="currentSlopes.nightLine"

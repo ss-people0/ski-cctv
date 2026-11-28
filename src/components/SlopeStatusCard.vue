@@ -7,6 +7,7 @@ import { levelColor, type ChipStatus, type SlopeBoard, type SlopeHourLine } from
 const props = defineProps<{
   board: SlopeBoard | null
   hours?: SlopeHourLine[]
+  hoursNote?: string | null
   season?: string | null
   upcomingLines: string[]
   nightLine?: string | null
@@ -92,9 +93,13 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
     <dl v-if="hourRows.length" class="hours">
       <div v-for="hour in hourRows" :key="hour.label" :class="{ off: hour.off }">
         <dt>{{ hour.label }}</dt>
-        <dd>{{ hour.value }}<small v-if="hour.off">미운영</small></dd>
+        <dd>
+          {{ hour.value }}<small v-if="hour.off || hour.note">{{ hour.off ? '미운영' : ''
+          }}{{ hour.off && hour.note ? ' · ' : '' }}{{ hour.note }}</small>
+        </dd>
       </div>
     </dl>
+    <p v-if="hoursNote" class="hours-note">{{ hoursNote }}</p>
     <p v-if="nightLine" class="slope-upcoming night">🌙 {{ nightLine }}</p>
     <p v-for="line in upcomingLines" :key="line" class="slope-upcoming">🎿 {{ line }}</p>
   </div>
@@ -127,6 +132,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .hours dd { margin: 0; font-size: 0.85rem; font-weight: 700; }
 .hours .off dd { color: #b0b4c6; }
 .hours small { display: block; font-size: 0.7rem; font-weight: 600; }
+.hours-note { margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; word-break: keep-all; }
 .preseason { margin: -4px 0 8px; color: var(--muted); font-size: 0.8rem; }
 .season-note { margin: 8px 0 0; color: var(--text); font-size: 0.85rem; font-weight: 600; word-break: keep-all; }
 .slope-title.static { display: block; margin: 0 0 4px; }

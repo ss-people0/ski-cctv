@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildSlopeBoard, formatNightStart, formatSlopeBadge, formatUpcoming, levelColor, type ResortSlopeStatus } from './slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatSlopeBadge, formatUpcoming, levelColor, withOffLines, type ResortSlopeStatus } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -367,4 +367,16 @@ test('yesterday data (before the morning collection) keeps the real state and sh
   expect(board?.openCount).toBe(1)
   expect(board?.asOf).toBe('2026-11-24')
   expect(buildSlopeBoard(make({ sourceDate: TODAY, slopes: [{ name: 'a', day: 'OPEN' }] }), TODAY)?.asOf).toBeUndefined()
+})
+
+test('manual hours: a run whose start date has not come is shown as off, and turns on by itself on that day', () => {
+  const hours = [
+    { label: '주간', value: '09:00~17:00' },
+    { label: '야간', value: '18:30~22:00', from: '2026-12-04' },
+    { label: '심야', value: '23:00~03:00', off: true, note: '월요일 제외' },
+  ]
+  expect(withOffLines(hours, '2026-11-29').map((h) => h.off)).toEqual([false, true, true])
+  expect(withOffLines(hours, '2026-12-04').map((h) => h.off)).toEqual([false, false, true])
+  expect(withOffLines(hours, '2026-12-04')[2].note).toBe('월요일 제외') // 안내 문구는 그대로 남는다
+  expect(withOffLines(undefined, '2026-11-29')).toEqual([])
 })
