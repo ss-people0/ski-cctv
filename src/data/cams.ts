@@ -570,7 +570,6 @@ export const resorts: readonly Resort[] = [
       { label: '정설', value: '17:00~18:30' },
       { label: '야간', value: '18:30~22:00', off: true, note: '개장 후' },
     ],
-    hoursNote: '지난 시즌(25/26) 기준 · 26/27 운영시간은 아직 공지 전이에요',
     season: '개장일은 12월 11일 예정 · 26/27 운영시간은 아직 공지 전이에요(지난 시즌 기준)',
     // 공식 '슬로프 / 리프트' 표에서 옮김(2026-11-27 확인). 슬로프는 I·F·G 3면(+I-1 퍼니런파크는 파크라 뺀다).
     slopeCatalog: [
