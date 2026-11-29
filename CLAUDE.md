@@ -35,14 +35,14 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `Cam` status: `active | pending | investigate`, type: `hls | youtube | link`
   - 순서: 용평 · 지산 · 휘팍 · 하이원 · 웰리힐리 · 알펜시아 · 강촌 · 비발디 · 무주 · 오투 · 곤지암 · 오크밸리 · 에덴밸리
   - `symbol` — 상세 상단 공식 페이지 링크의 심볼(`symbols/{id}.png`, 휘닉스만 `phoenix.svg` — 공식 헤더 로고 벡터를 사이트 글자색으로 바꿔 씀). 파일이 없는 리조트는 이 링크를 숨긴다(로고를 새로 그리지 않는다).
-  - `hours`/`season` — 자동 수집(slopes.json)이 없는 리조트의 **공식 공지 운영시간·시즌 안내 한 줄**. 수집값(board.hours)이 있으면 그쪽이 우선.
+  - `hours`/`season` — `hours`는 자동 수집(slopes.json)이 없는 리조트의 **공식 공지 운영시간·시즌 안내 한 줄**. 수집값(board.hours)이 있으면 그쪽(시간 값)이 우선이지만, **야간 운영 시작일(`from`)·미운영 안내(`offNote`)는 수집값이 있어도 cams.ts가 우선**이다(`withManualHours`, 2026-11-29 — 용평 야간 12/4).
   - `preopen` — **이번 시즌 개장 전이고 개장일이 아직 공지되지 않은 곳**(지산·곤지암·에덴밸리). 화면은 주간·정설·야간·심야를 모두 `미운영`으로 내리고, **공식 현황에 개방 슬로프가 하나라도 잡히면 이 값을 지우지 않아도 저절로 운영 중으로 바뀐다**(2026-11-29). 개장일이 공지된 곳은 `upcoming`의 `'스키장'` 한 줄로 같은 일을 한다(웰리힐리 12/4·오크밸리 12/11).
   - `noticeOpen` — 공식 슬로프 현황이 **빈 목록**일 때만 쓰는 공지 기준 개방 슬로프(`from`=개장일, `slopes`=카탈로그와 같은 이름). 공식 API에 값이 들어오면 자동으로 안 쓴다(강촌).
   - `promo` — 기간이 정해진 할인·이벤트 한 줄(`untilSlope`가 개방으로 잡히면 화면에서 저절로 빠짐). 슬로프 카드에 노란 박스로 뜬다(강촌 50% 할인).
   - **캠이 0개인 리조트**는 상세 '라이브 캠' 자리에 “최대한 빨리 작업중입니다!!” 안내(`.cams-soon`)와 공식 페이지 링크가 뜨고, 목록 카드 아래에는 `· 라이브 캠 준비 중`이 붙는다(2026-11-27 추가한 6곳).
   - `RELAY`(중계 주소 `https://relay-rho-pearl.vercel.app/api`) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
-- `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `operatingSignals`(오늘 운영 중인지 + 당일 주·야간 슬로프 개방 여부), `withOffLines`(운영시간 줄의 `미운영` 표시), `todayKst`.
+- `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `operatingSignals`(오늘 운영 중인지 + 당일 주·야간 슬로프 개방 여부), `withManualHours`(수집된 운영시간 줄에 손입력의 시작일·미운영 안내를 덮어쓰기), `withOffLines`(운영시간 줄의 `미운영` 표시), `todayKst`.
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`. 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
 - `src/components/SlopeStatusCard.vue` — 상세 슬로프 운영 현황: 개방 수/전체·진행률 바·난이도별 칩(개방/미개방/개방 예정/정보 미확인)·범례·운영시간 3칸·오픈 예정 안내. **들어올 때마다 접힌 상태**(상태 기억 안 함).
 - `src/data/slopeStatus.ts` `buildSlopeBoard`(칩 데이터, 지난 시즌 값·수집값 없음이면 preseason=전부 미개방, 목록이 없으면 `slopeCatalog` 사용 — 수집값에 난이도가 비면 카탈로그에서 이름으로 채운다. 수집이 error/skipped여도 카탈로그가 있으면 그 목록으로 형식을 갖춘다) · `formatUpcoming`(날짜만 표기, 당일·공식 현황 개방 시 자동 삭제) · `formatNightStart`(야간 운영 시작일, 시작일·야간 개방 시 자동 삭제) · `levelColor`(등급 순서: 초심·초급·초중급·중급·중상급·상급·최상급).
@@ -169,6 +169,13 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **메인 문구**: `지금 슬로프는 어떨까` → 브랜드 슬로건 **`Watch Your Ride`**(로고 락업과 같은 표기, `.lead`).
 - **휘닉스 심볼 교체**: 어두운 앱 아이콘 사진(540×540 불투명, 텍스처 배경) → 공식 사이트 헤더 로고 `logo_ph_wh.svg`의 벡터를 사이트 글자색(#24263C)으로 바꿔 `public/symbols/phoenix.svg`로 씀. 투명 배경이라 라이트 화면·흰 심볼 박스에 맞는다. 공식 파비콘은 어두운 사각 P 마크라 톤이 같아 후보에서 뺐다. 예전 `phoenix.png`는 저장소에 남아 있지만 쓰지 않는다(안전 훅 때문에 삭제는 사용자가).
 - **지산 숫자에 리프트 이름**: 위 지산 항목 참고.
+
+### 2026-11-29 사용자 요청 — 모나용평 야간 칸에 '12월 4일부터'
+사용자: "용평 야간칸에 적용해줘" (개장 보도에서 야간 운영 12/4부터로 확인).
+- **`SlopeHour.offNote`**: 미운영일 때만 붙는 안내(예: `12월 4일부터`). 그 시간대가 켜지면 저절로 사라진다(`note`는 운영 중에도 남는다 — 비발디 심야 운영 기간처럼).
+- **`withManualHours(수집값, cams.ts hours)`**: 라벨이 같은 줄에 `from`·`offNote`만 덮어쓴다(시간 값은 수집값 우선). 용평처럼 slopes.json에 hours가 수집되는 곳도 공지에서만 아는 시작일을 손입력으로 붙일 수 있다. `App.vue`의 `withOffLines(withManualHours(board?.hours, resort.hours), …)`.
+- **모나용평** `hours` 야간 `{ value: '18:00~22:00', from: '2026-12-04', offNote: '12월 4일부터' }` → 지금은 `미운영 · 12월 4일부터`, 12/4 이후 당일 야간 슬로프가 열리면 켜지고 안내는 사라진다. **`nightStart`는 넣지 않았다**(칸 안에 이미 시작일이 있어 🌙 줄이 겹친다, 휘닉스·웰리힐리는 여전히 🌙 줄 방식).
+- 테스트: `npm test` 123개(`withManualHours`·offNote 렌더·용평 칸).
 
 ### 2026-11-29 사용자 요청 4번째 — 미개장 스키장은 주간·정설도 미운영, 개장하면 저절로 켜기
 사용자: "아직 미운영중인 스키장은 주간 정설도 다 꺼버리고 운영중으로 바뀌면 그때 켜줘 당일 주간 야간 운영하는지 확인하고 정설은 운영중일때 같이 켜주면 될꺼같음".

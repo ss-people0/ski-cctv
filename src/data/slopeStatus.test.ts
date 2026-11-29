@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withManualHours, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -367,6 +367,28 @@ test('yesterday data (before the morning collection) keeps the real state and sh
   expect(board?.openCount).toBe(1)
   expect(board?.asOf).toBe('2026-11-24')
   expect(buildSlopeBoard(make({ sourceDate: TODAY, slopes: [{ name: 'a', day: 'OPEN' }] }), TODAY)?.asOf).toBeUndefined()
+})
+
+test('manual notes merge into a collected timetable: the 야간 run stays off until its notice date and turns on by itself', () => {
+  // 모나용평: 수집값(slopes.json)에 야간 18:00~22:00 줄이 오고, 시작일은 개장 공지(12/4)로만 안다(2026-11-29).
+  const collected = [
+    { label: '주간', value: '08:30~16:30' },
+    { label: '정설', value: '16:30~18:00' },
+    { label: '야간', value: '18:00~22:00' },
+  ]
+  const manual = [{ label: '야간', value: '18:00~22:00', from: '2026-12-04', offNote: '12월 4일부터' }]
+  const merged = withManualHours(collected, manual)
+  expect(merged.map((h) => h.value)).toEqual(['08:30~16:30', '16:30~18:00', '18:00~22:00']) // 시간 값은 수집값 그대로
+  expect(merged[2]).toMatchObject({ from: '2026-12-04', offNote: '12월 4일부터' })
+  expect(merged[0].from).toBeUndefined() // 라벨이 맞는 줄에만 붙는다
+  // 시작일 전에는 미운영, 그날부터는 당일 야간 슬로프가 열렸는지로 정해진다.
+  expect(withOffLines(merged, '2026-11-29', { closed: false, nightOpen: false })[2]).toMatchObject({ off: true, offNote: '12월 4일부터' })
+  expect(withOffLines(merged, '2026-12-04', { closed: false, nightOpen: false })[2].off).toBe(true)
+  expect(withOffLines(merged, '2026-12-04', { closed: false, nightOpen: true })[2].off).toBe(false)
+  // 수집값이 없으면 손입력 시간표를, 손입력이 없으면 수집값을 그대로 쓴다.
+  expect(withManualHours(undefined, manual)).toEqual(manual)
+  const kept = withManualHours(collected, [{ label: '주간', value: '09:00~17:00' }])
+  expect(kept.map((h) => h.value)).toEqual(['08:30~16:30', '16:30~18:00', '18:00~22:00']) // 수집값이 있으면 시간 값은 수집값
 })
 
 test('manual hours: a run whose start date has not come is shown as off, and turns on by itself on that day', () => {

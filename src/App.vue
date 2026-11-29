@@ -5,7 +5,7 @@ import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
 import { resorts } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
-import { buildSlopeBoard, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
 import { fetchWeather, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
@@ -51,8 +51,9 @@ const currentSlopes = computed(() => {
   return {
     board,
     // 자동 수집이 없는 스키장(지산·알펜시아·웰리힐리와 11/27 추가한 6곳)은 공식 공지에서 옮긴 운영시간을 그대로 쓴다.
+    // 수집값이 있는 스키장(용평 등)도 시작일·미운영 안내처럼 공지에서만 아는 부분은 cams.ts에서 덮어쓴다(withManualHours).
     // 개장 전이면 주간·정설까지 모두 미운영, 운영 중이면 당일 그 시간대 슬로프가 열렸는지에 맞춰 켜고 끈다.
-    hours: withOffLines(board?.hours.length ? board.hours : resort.hours, today, signals),
+    hours: withOffLines(withManualHours(board?.hours, resort.hours), today, signals),
     // 운영시간의 기준 안내(전시즌 기준 등). 수집값이 있으면 그쪽이 우선이라 손으로 쓴 안내는 뺀다.
     hoursNote: board?.hours.length ? null : (resort.hoursNote ?? null),
     season: resort.season ?? null,

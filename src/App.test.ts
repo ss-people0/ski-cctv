@@ -4,6 +4,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import App from './App.vue'
 import { resorts } from './data/cams'
+import { todayKst } from './data/slopeStatus'
 import { playingCamId } from './playingCam'
 
 enableAutoUnmount(afterEach)
@@ -248,6 +249,19 @@ test('a resort without collected slope data still shows its official hours and s
   expect(info.get('.season-note').text()).toContain('11월 27일')
   const hours = info.findAll('.hours > div').map((row) => row.text())
   expect(hours).toContain('주간09:00~17:30')
+})
+
+test('yongpyong: the night band says it starts on 12월 4일 until that day', async () => {
+  const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
+
+  const index = resorts.findIndex((r) => r.id === 'yongpyong')
+  await app.findAll('.resort-row')[index].trigger('click')
+
+  const night = app.get('.slope-info').findAll('.hours > div').find((row) => row.text().startsWith('야간'))!
+  expect(night.text()).toContain('18:00~22:00')
+  // 수집값이 없을 때(jsdom) 손입력 시간표로 보는 경로. 12/4 전에는 시작 안내와 함께 미운영, 그날부터는 안내가 사라진다.
+  if (todayKst() < '2026-12-04') expect(night.text()).toBe('야간18:00~22:00미운영 · 12월 4일부터')
+  else expect(night.text()).not.toContain('12월 4일부터')
 })
 
 test('jisan: the timetable it has is last season\'s, so it says so and greys every time band until it opens', async () => {

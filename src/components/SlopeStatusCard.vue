@@ -32,6 +32,14 @@ const toggle = () => {
 // 운영시간: 넘겨받은 값(자동 수집이 없는 스키장의 공식 시간)이 있으면 그걸, 없으면 수집값(board.hours).
 const hourRows = computed<SlopeHourLine[]>(() => (props.hours?.length ? props.hours : (props.board?.hours ?? [])))
 
+// 운영시간 값 아래 작은 줄: 미운영이면 '미운영' + 안내(offNote 우선), 운영 중이면 note만.
+// offNote는 그 시간대가 켜지면 사라진다('12월 4일부터' → 12/4 이후 야간이 열리면 안내 없이 시간만).
+const hourSmall = (hour: SlopeHourLine): string | null => {
+  const note = hour.off ? (hour.offNote ?? hour.note) : hour.note
+  if (hour.off) return note ? `미운영 · ${note}` : '미운영'
+  return note ?? null
+}
+
 const countText = computed(() => {
   const b = props.board
   if (!b) return ''
@@ -97,8 +105,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <div v-for="hour in hourRows" :key="hour.label" :class="{ off: hour.off }">
         <dt>{{ hour.label }}</dt>
         <dd>
-          {{ hour.value }}<small v-if="hour.off || hour.note">{{ hour.off ? '미운영' : ''
-          }}{{ hour.off && hour.note ? ' · ' : '' }}{{ hour.note }}</small>
+          {{ hour.value }}<small v-if="hourSmall(hour)">{{ hourSmall(hour) }}</small>
         </dd>
       </div>
     </dl>

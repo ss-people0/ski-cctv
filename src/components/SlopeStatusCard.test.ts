@@ -133,6 +133,24 @@ test('hours show a smaller note (why it is off) and the timetable basis under th
   expect(card.get('.hours-note').text()).toContain('전시즌(25/26)')
 })
 
+test('an off line carries when it starts (offNote), and that note goes away once the band is on', () => {
+  const off = mount(SlopeStatusCard, {
+    props: {
+      board: null,
+      hours: [
+        { label: '주간', value: '08:30~16:30', off: false },
+        { label: '야간', value: '18:00~22:00', off: true, from: '2026-12-04', offNote: '12월 4일부터' },
+      ],
+      upcomingLines: [],
+    },
+  })
+  expect(off.findAll('.hours > div').map((row) => row.text())).toEqual(['주간08:30~16:30', '야간18:00~22:00미운영 · 12월 4일부터'])
+  const on = mount(SlopeStatusCard, {
+    props: { board: null, hours: [{ label: '야간', value: '18:00~22:00', off: false, from: '2026-12-04', offNote: '12월 4일부터' }], upcomingLines: [] },
+  })
+  expect(on.get('.hours > div').text()).toBe('야간18:00~22:00') // 켜지면 미운영·시작 안내가 모두 사라진다
+})
+
 test('without a basis note there is no note line', () => {
   const card = mount(SlopeStatusCard, { props: { board, upcomingLines: [] } })
   expect(card.find('.hours-note').exists()).toBe(false)

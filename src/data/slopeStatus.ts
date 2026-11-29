@@ -18,6 +18,7 @@ export interface SlopeHour {
   off?: boolean // 지금 그 시간대가 미운영(개장 전·야간 운영 전)
   from?: string // 이 시간대 운영 시작일(YYYY-MM-DD). 오늘보다 뒤면 미운영으로 표시한다
   note?: string // 값 아래 작은 안내(예: '12월 18일 시작')
+  offNote?: string // 미운영일 때만 붙는 안내(예: '12월 4일부터'). 그 시간대가 켜지면 저절로 사라진다
 }
 
 export type SlopeStatusCode = 'ok' | 'partial' | 'stale' | 'error' | 'skipped'
@@ -99,6 +100,28 @@ export function operatingSignals(
   // 이번 시즌 값인데 개방 슬로프가 하나도 없고 상태 칸이 다 채워져 있으면(곤지암) 미운영이다.
   if (chips.length && chips.every((c) => c.status === 'closed' || c.status === 'upcoming')) return { closed: true }
   return { closed: false }
+}
+
+// 수집값(slopes.json) 시간표에 손입력(cams.ts) hours의 '공지에서만 아는' 부분만 라벨로 덮어쓴다.
+// - 시간 값(value)은 공식 페이지의 오늘 값(수집값)이 우선이다.
+// - 야간 운영 시작일(from)·미운영 안내(offNote)처럼 공식 표에 없는 공지는 손입력이 우선이다(모나용평 야간 12/4, 2026-11-29).
+// 라벨이 맞는 줄에만 붙고, 수집값에 없는 시간대(심야 등)를 새로 만들지는 않는다.
+export function withManualHours(
+  collected: readonly SlopeHour[] | undefined,
+  manual: readonly SlopeHour[] | undefined,
+): SlopeHour[] {
+  if (!collected?.length) return [...(manual ?? [])]
+  if (!manual?.length) return [...collected]
+  const byLabel = new Map(manual.map((hour) => [hour.label, hour]))
+  return collected.map((hour) => {
+    const m = byLabel.get(hour.label)
+    if (!m) return hour
+    return {
+      ...hour,
+      ...(m.from ? { from: m.from } : {}),
+      ...(m.offNote ? { offNote: m.offNote } : {}),
+    }
+  })
 }
 
 // 운영시간 표시: 수집값(slopes.json)·손으로 넣은 값(cams.ts) 모두 이 함수를 거쳐 '미운영'을 정한다.
