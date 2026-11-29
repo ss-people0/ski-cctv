@@ -72,7 +72,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 **슬로프 현황 = 자동 수집.** 직접 입력하는 게 아니라 로봇이 각 스키장 공식 페이지에서 긁어온다.
 
-- `collect-slopes.yml`: 휘팍 뺀 나머지 **매시 08:17~17:17 KST**(`17 23,0-8 * * *`, `--exclude phoenix`) + 휘팍만 **09:47/12:47/16:47**(`47 0,3,7 * * *`) + 수동(전체). `scripts/collect_slopes.py` 실행 → `public/data/slopes.json` 갱신 → 바뀌면 커밋(push 전 `pull --rebase`).
+- `collect-slopes.yml`: 휘팍 뺀 나머지 **매시 08:17~17:17 KST**(`17 23,0-8 * * *`, `--exclude phoenix`) + 휘팍만 **09:47/12:47/16:47**(`47 0,3,7 * * *`) + 수동(전체). `scripts/collect_slopes.py` 실행 → `public/data/slopes.json` 갱신 → 바뀌면 커밋(2026-11-30부터 push 전 `pull --rebase` 대신 최신 `main`으로 맞춘 뒤 재수집, 아래 "2026-11-30 정리").
   - **시즌 중(11~2월) 개방 고정**(`stick_open`, 2026-11-27): 지난 수집에서 연 주간 슬로프는 사이트가 CLOSE를 띄워도 OPEN 유지, 수집 실패(error/빈 목록)면 지난 값 그대로. 야간·3월 이후는 실시간. 지난 시즌 값(기준일 7일 넘음, `SAME_SEASON_DAYS`)은 안 물려받음. 사용자 의견: "한 번 열리면 시즌 끝날 때까지 열려 있다". 위험: 시즌 중 실제 폐쇄(눈 부족 등)는 화면에 안 나옴.
   - 이번에 안 모은 리조트는 `keep_uncollected`가 **기존 값을 유지**(안 하면 휘팍이 파일에서 지워져 숨김됨).
   - 정각 cron은 GitHub가 밀리거나 빠뜨림(2026-11-26 09/10시 수집 누락 → 용평 하루 종일 숨김) → 정각 피하고 매시로 둠.
@@ -255,3 +255,12 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **출처 표기(2026-11-29)**: 하단 크레딧(`footer.credit`)에 `특보: 기상청`(apihub.kma.go.kr 링크)을 추가했다. 기상청 자료는 **특보뿐**이고 기온·예보 수치는 모두 Open-Meteo다(사용자가 화면에서 기상청 표기를 못 찾아 물어봤다). 크레딧은 공통 영역이라 13곳 모두 보인다.
 - **재생 중 특보 배지(2026-11-29, 13곳)**: 위 `AlertBanner` 항목 참고. 미확인: 영상 컨트롤과 겹치는지, 실제 브라우저·휴대폰 화면.
 - 사용자 환경(프로젝트 밖): Claude Code 하단 상태줄에 5시간 세션·7일 주간 사용량 잔여 %를 `~/.claude/usage-statusline.sh`로 표시(`settings.json`의 `statusLine`). 코드와 무관.
+
+## 2026-11-30 정리: 수집 워크플로 커밋 충돌 방지
+
+- **무슨 일**: `Collect weather alerts` `46287800678`이 `Commit if changed`에서 `CONFLICT (content): Merge conflict in public/data/alerts.json`로 실패. 큐에 있는 사이 다른 실행이 같은 파일을 올려 `git pull --rebase`가 충돌했다.
+- **바꾼 것**(`efe5bb0`): 두 수집 워크플로 모두 `git commit && git pull --rebase && git push` → **`git fetch origin main` → `git reset --hard origin/main` → 결과를 다시 놓기 → 커밋 → `git push origin HEAD:main`**, 거절되면 처음부터 다시(최대 3회, 5초·10초 대기). 실패하면 `::error::`로 실패 처리.
+  - `collect-alerts.yml`: 만든 `alerts.json`을 `$RUNNER_TEMP`에 두고 맞춘 뒤 다시 놓는다. 이 파일은 기상청 응답으로 통째로 새로 만들므로 덮어써도 안전.
+  - `collect-slopes.yml`: `Pick resorts` 단계가 `SCHEDULE`로 `SLOPE_ARGS`(수동=전체 / `phoenix` / `--exclude phoenix`)를 정하고, 한 단계에서 맞추기→수집→커밋→push를 반복한다. `collect_slopes.py`가 기존 `slopes.json`을 읽어 안 긁는 리조트 값을 지키므로 **push가 거절되면 최신 `main`에서 다시 수집**한다(임시 파일 덮어쓰기 금지 — 그사이 바뀐 값이 낡은 값으로 돌아간다). 단계 타임아웃 10분.
+- **확인**: 수동 실행 `46312039228` success(변경 없음 경로) → `Deploy to GitHub Pages` `46312060033` success. 커밋 경로는 shallow 클론에서 경쟁 push를 인위로 만들어 재시도 성공까지 로컬로 검증했다.
+- **주의**: Pickle의 GitHub 연결에는 워크플로 파일 쓰기(`workflows`) 권한이 없어 `.github/workflows/*`는 Pickle이 못 올린다(코드·데이터는 된다). 워크플로를 고칠 일이 있으면 사용자나 맥북 클로드가 올린다.
