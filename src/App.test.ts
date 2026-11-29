@@ -250,7 +250,7 @@ test('a resort without collected slope data still shows its official hours and s
   expect(hours).toContain('주간09:00~17:30')
 })
 
-test('jisan: the timetable it has is last season\'s, so it says so and greys the night runs of a resort not open yet', async () => {
+test('jisan: the timetable it has is last season\'s, so it says so and greys every time band until it opens', async () => {
   const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
 
   const index = resorts.findIndex((r) => r.id === 'jisan')
@@ -259,10 +259,13 @@ test('jisan: the timetable it has is last season\'s, so it says so and greys the
   const info = app.get('.slope-info')
   expect(info.get('.hours-note').text()).toContain('전시즌(25/26)')
   const rows = info.findAll('.hours > div')
-  expect(rows.map((row) => row.text())).toContain('주간09:00~17:00')
-  const night = rows.find((row) => row.text().startsWith('야간'))!
-  expect(night.classes()).toContain('off')
-  expect(night.text()).toContain('미운영')
+  // 개장 전이라 주간·정설까지 모두 미운영으로 내려간다(2026-11-29 사용자 요청: "미운영중인 스키장은 주간 정설도 다 꺼버리고").
+  expect(rows.map((row) => row.text())).toContain('주간09:00~17:00미운영')
+  for (const row of rows) {
+    expect(row.classes(), row.text()).toContain('off')
+    expect(row.text()).toContain('미운영')
+  }
+  expect(rows.find((row) => row.text().startsWith('심야'))!.text()).toContain('12월 20일 전후~2월 중순')
 })
 
 test('detail shows the resort emergency contact as a tap-to-call link', async () => {

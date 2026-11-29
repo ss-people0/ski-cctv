@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29T11:06:57+09:00",
+ "generatedAt": "2026-11-29T11:24:00+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -919,7 +919,7 @@
    "id": "vivaldi",
    "name": "비발디파크",
    "sourceUrl": "https://sonolc.sonohotelsresorts.com/daemyung.vp.skiworld.04_02_04.ds/dmparse.dm",
-   "fetchedAt": "2026-11-29T11:07:07+09:00",
+   "fetchedAt": "2026-11-29T11:24:00+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -997,7 +997,7 @@
    "note": "슬로프별 개방 값이 비어 있어 공식 오픈 안내(2026-11-24)의 2면(발라드·재즈)만 개방으로 표시 — 공지의 '테크노'는 Ⅰ·Ⅱ 구분이 없어 제외",
    "error": null,
    "httpStatus": 200,
-   "nightOpen": false
+   "nightOpen": null
   },
   {
    "id": "muju",

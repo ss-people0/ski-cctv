@@ -394,6 +394,43 @@ def parse_jisan_slopes(table: str) -> list[dict[str, Any]]:
     return rows
 
 
+# 슬로프 오픈 현황의 시간대 이름 → 화면 라벨. 표 위의 '개장시간/정설시간'과 표 안 행 이름
+# '주간/야간/심야'를 함께 읽는다. 순서가 화면 표시 순서다.
+JISAN_HOURS = (("개장시간", "주간"), ("정설시간", "정설"), ("주간", "주간"), ("야간", "야간"), ("심야", "심야"))
+
+
+def parse_jisan_hours(html: str, table: str) -> list[dict[str, str]]:
+    """지산 운영시간 → [{label, value}].
+
+    표 위에 '개장시간 09:00 ~ 17:00 / 정설시간 17:00 ~ 18:30', 표 안 행 이름에
+    '주간 (09:00~17:00) / 야간 (18:30~24:00) / 심야 (24:00~02:00)'이 있다.
+    예전엔 표 안 숫자만 긁어 라벨이 모두 '운영시간'이라 화면에 같은 이름이 세 줄 떴다
+    (2026-11-29 수정 — 라벨이 있어야 개장 전 '미운영' 표시·야간 판단이 줄마다 맞는다).
+    """
+    start = html.find('<table class="slope_table')
+    head = strip_tags(strip_comments(html[:start] if start >= 0 else ""))[-1500:]
+    body = strip_tags(strip_comments(table))
+    found: dict[str, str] = {}
+    for text in (head, body):
+        for name, label in JISAN_HOURS:
+            if label in found:
+                continue
+            m = re.search(name + r"\s*[\((（]?\s*(\d{2}:\d{2})\s*~\s*(\d{2}:\d{2})", text)
+            if m:
+                found[label] = f"{m.group(1)}~{m.group(2)}"
+    if not found:
+        # 시간대 이름을 못 찾은 날(마크업 개편)에는 예전처럼 숫자만 담는다.
+        return [
+            {"label": "운영시간", "value": v.replace(" ", "")}
+            for v in dict.fromkeys(re.findall(r"(\d{2}:\d{2}\s*~\s*\d{2}:\d{2})", table))
+        ]
+    labels: list[str] = []
+    for _, label in JISAN_HOURS:
+        if label in found and label not in labels:
+            labels.append(label)
+    return [{"label": label, "value": found[label]} for label in labels]
+
+
 def jisan() -> dict[str, Any]:
     """SSR이지만 상태가 이미지 파일명. WAF가 UA를 본다(브라우저 UA 필수).
 
@@ -422,12 +459,9 @@ def jisan() -> dict[str, Any]:
     start = html.find('<table class="slope_table')
     table = html[start : html.find("</table>", start)] if start >= 0 else ""
     out["slopes"] = parse_jisan_slopes(table)
-
-    # 운영시간 고정 문구(예: 주중 09:00~17:00)
-    for value in re.findall(r"(\d{2}:\d{2}\s*~\s*\d{2}:\d{2})", table):
-        item = {"label": "운영시간", "value": value.replace(" ", "")}
-        if item not in out["hours"]:
-            out["hours"].append(item)
+    out["hours"] = parse_jisan_hours(html, table)
+    # 표의 야간 줄(state)에서 야간 슬로프가 열렸는지 본다 → 화면이 야간 운영일인지 판단한다.
+    out["nightOpen"] = any("야간" in (s.get("slot") or "") and s.get("state") == "OPEN" for s in out["slopes"])
     return out
 
 
@@ -526,6 +560,9 @@ def elysian() -> dict[str, Any]:
     if not rows:
         out["status"] = "partial"
         out["note"] = "응답 data가 빈 배열 — '전부 CLOSE'가 아니라 '26/27 정보 미입력'"
+    else:
+        # 오늘 야간 슬로프(NIGHT_TIME)가 하나라도 열렸는지 → 화면이 야간 운영일인지 판단한다.
+        out["nightOpen"] = any(s.get("night") == "OPEN" for s in out["slopes"])
     return out
 
 
@@ -707,7 +744,8 @@ def vivaldi() -> dict[str, Any]:
     # 오늘 값이 통째로 비어 있는 날(구 시스템이 슬로프별 값을 안 주는 상태)에는 공식 '오픈 안내'에 적힌
     # 코스만 개방으로 적는다. 지어내지 않는다 — 비발디 공지(2026-11-24) "슬로프 3면 운영: 발라드(09시), 재즈·테크노(12시)".
     # 공지가 바뀌어 코스가 늘면 이 목록도 함께 고친다.
-    if listed and all(d.get(k) is None for d in listed for k in ("daytimeYn", "nightYn", "dawnYn")):
+    blank = bool(listed) and all(d.get(k) is None for d in listed for k in ("daytimeYn", "nightYn", "dawnYn"))
+    if blank:
         for row in out["slopes"]:
             if (row.get("name") or "") in VIVALDI_NOTICE_OPEN:
                 row["day"] = "OPEN"
@@ -717,7 +755,8 @@ def vivaldi() -> dict[str, Any]:
             "슬로프별 개방 값이 비어 있어 공식 오픈 안내(2026-11-24)의 "
             f"{len(VIVALDI_NOTICE_OPEN)}면(발라드·재즈)만 개방으로 표시 — 공지의 '테크노'는 Ⅰ·Ⅱ 구분이 없어 제외"
         )
-    out["nightOpen"] = any(s.get("night") == "OPEN" for s in out["slopes"])
+    # 값이 아예 비어 있던 날은 야간 운영 여부도 알 수 없다(null). 화면은 그때 공식 운영시간(19:00~23:00)을 그대로 쓴다.
+    out["nightOpen"] = None if blank else any(s.get("night") == "OPEN" for s in out["slopes"])
     if not out["slopes"]:
         out["status"] = "partial"
         out["note"] = "슬로프 목록이 비어 있음(개편 의심)"

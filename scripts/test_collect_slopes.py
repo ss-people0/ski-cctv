@@ -17,6 +17,7 @@ from collect_slopes import (
     muju_slope_name,
     o2_slope_name,
     parse_alpensia_records,
+    parse_jisan_hours,
     parse_jisan_slopes,
     parse_konjiam_rows,
     parse_muju_courses,
@@ -65,6 +66,47 @@ class ElysianTest(unittest.TestCase):
         out = self.collect({"data": []})
         self.assertEqual(out["status"], "partial")
         self.assertEqual(out["slopes"], [])
+
+    def test_night_open_follows_the_night_slots(self):
+        # 야간(NIGHT_TIME) 슬로프가 하나라도 열렸으면 화면이 야간 줄을 켠다.
+        self.assertFalse(self.collect()["nightOpen"])
+        night = json.loads(json.dumps(self.RESPONSE))
+        night["data"][0]["NIGHT_TIME"] = "1"
+        self.assertTrue(self.collect(night)["nightOpen"])
+
+
+class ParseJisanHoursTest(unittest.TestCase):
+    """지산 운영시간: 표 위 '개장시간/정설시간'과 표 안 '주간/야간/심야' 줄 이름을 라벨로 쓴다."""
+
+    HEAD = """
+    <div class="time_box">
+      <dl><dt>개장시간</dt><dd>09:00 ~ 17:00</dd></dl>
+      <dl><dt>정설시간</dt><dd>17:00 ~ 18:30</dd></dl>
+    </div>
+    """
+    TABLE = """
+<table class="slope_table">
+<tbody>
+<tr><td class="tit">주간<br/>(09:00~17:00)</td><td></td></tr>
+<tr><td class="tit">야간<br/>(18:30~24:00)</td><td></td></tr>
+<tr><td class="tit">심야<br/>(24:00~02:00)</td><td></td></tr>
+</tbody>
+</table>
+"""
+
+    def test_labels_each_time_band_once(self):
+        # 예전엔 라벨이 모두 '운영시간'이라 같은 이름 세 줄이 떴다(2026-11-29 수정).
+        self.assertEqual(parse_jisan_hours(self.HEAD + self.TABLE, self.TABLE), [
+            {"label": "주간", "value": "09:00~17:00"},
+            {"label": "정설", "value": "17:00~18:30"},
+            {"label": "야간", "value": "18:30~24:00"},
+            {"label": "심야", "value": "24:00~02:00"},
+        ])
+
+    def test_falls_back_to_unnamed_ranges_when_the_labels_are_gone(self):
+        out = parse_jisan_hours("", "<table class='slope_table'>09:00~17:00 / 18:30~24:00</table>")
+        self.assertEqual([h["label"] for h in out], ["운영시간", "운영시간"])
+        self.assertEqual([h["value"] for h in out], ["09:00~17:00", "18:30~24:00"])
 
 
 class ParseAlpensiaRecordsTest(unittest.TestCase):
@@ -322,6 +364,26 @@ class ParseVivaldiRowsTest(unittest.TestCase):
     def test_dawn_only_slope_counts_as_open(self):
         rows = parse_vivaldi_rows({"list": [{"slopeNm": "블루스", "daytimeYn": "N", "nightYn": "N", "dawnYn": "Y"}]})
         self.assertEqual(rows, [{"name": "블루스", "day": "CLOSE", "night": "CLOSE", "state": "OPEN"}])
+
+
+class VivaldiNightTest(unittest.TestCase):
+    """오늘 값이 통째로 비어 있던 날은 야간 운영 여부도 모른다(null) → 화면은 공식 시간표(19:00~23:00)를 그대로 쓴다."""
+
+    BLANK = {"list": [{"slopeNm": "발라드", "slopeGrade": "초급", "daytimeYn": None, "nightYn": None, "dawnYn": None}]}
+
+    def collect(self, body):
+        with mock.patch.object(collect_slopes, "get", return_value=(200, json.dumps(body))):
+            return collect_slopes.vivaldi()
+
+    def test_blank_values_leave_night_unknown(self):
+        out = self.collect(self.BLANK)
+        self.assertIsNone(out["nightOpen"])
+        self.assertEqual(out["slopes"][0]["byNotice"], True)  # 공지 기준 2면으로 채운다
+
+    def test_real_values_decide_night(self):
+        self.assertFalse(self.collect(VIVALDI_JSON)["nightOpen"])
+        night = {"list": [{"slopeNm": "발라드", "slopeGrade": "초급", "daytimeYn": "N", "nightYn": "Y", "dawnYn": "N"}]}
+        self.assertTrue(self.collect(night)["nightOpen"])
 
 
 # 무주 오픈슬로프 popup: 코스마다 5칸(새벽·오전·오후·야간·자정), 열린 칸에만 class="on". 난이도는 앞 주석.

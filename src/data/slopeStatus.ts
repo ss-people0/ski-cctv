@@ -49,13 +49,79 @@ export interface SlopeHourLine extends SlopeHour {
   off?: boolean // 지금 그 시간대가 미운영(예: 평일 야간)
 }
 
-// 손으로 넣은 공식 운영시간(cams.ts)에서 'from'(운영 시작일)이 아직 안 된 줄을 미운영으로 내려 준다.
-// 자동 수집이 없는 스키장도 용평 야간처럼 '미운영'으로 보이게 하되, 시작일이 지나면 손대지 않아도 저절로 켜진다.
-export function withOffLines(hours: readonly SlopeHour[] | undefined, today: string): SlopeHourLine[] {
-  return (hours ?? []).map((hour) => ({
-    ...hour,
-    off: hour.off === true || (hour.from !== undefined && hour.from > today),
-  }))
+// ───────── 오늘 그 스키장이 운영 중인지 (운영시간 줄의 '미운영' 표시) ─────────
+
+// 운영시간 줄을 판단할 때 쓰는 오늘의 상태. 값이 없으면(undefined) 모르는 것이라 기존 표시를 그대로 둔다.
+export interface OperatingSignals {
+  closed: boolean // 오늘 이 스키장은 운영하지 않는다 → 주간·정설·야간·심야를 모두 미운영으로 내린다
+  dayOpen?: boolean // 당일 주간 슬로프가 하나라도 개방됐는지
+  nightOpen?: boolean // 당일 야간 슬로프가 하나라도 개방됐는지(야간 운영일인지)
+}
+
+const DAY_LABEL = /주간|오전|오후/ // 주간(오전)·오후처럼 나뉜 곳(오투·에덴밸리)도 주간으로 본다
+const NIGHT_LABEL = /^야간$/ // 심야는 'from'(시작일)으로만 판단한다
+
+// 오늘 그 스키장이 실제로 운영 중인지 판단한다(2026-11-29 사용자 요청).
+// - 개방 슬로프가 하나라도 잡히면 운영 중 → 주간은 당일 주간 슬로프가, 야간은 당일 야간 슬로프가 열렸는지로 줄을 켜고 끈다.
+//   지난 시즌 값(기준일 7일 넘음)·stale은 board가 preseason이라 여기서 개방으로 세지 않는다(오크밸리 오판 방지).
+// - 개장 전(공지된 개장일 전이거나, 개장일 미공지 + preopen)이면 미운영 → 주간·정설까지 모두 내린다.
+// - 수집이 실패했거나 그 스키장을 수집하지 않아 판단할 수 없으면 기존 표시를 그대로 둔다.
+export function operatingSignals(
+  board: SlopeBoard | null,
+  entry: ResortSlopeStatus | undefined,
+  today: string,
+  resort?: { preopen?: boolean; upcoming?: readonly UpcomingOpening[] },
+): OperatingSignals {
+  const chips = board && !board.preseason ? board.groups.flatMap((g) => g.chips) : []
+  const openChips = chips.filter((c) => c.status === 'open')
+  if (openChips.length) {
+    const nightBySlope = openChips.some((c) => c.nightOnly)
+    return {
+      closed: false,
+      dayOpen: openChips.some((c) => !c.nightOnly),
+      nightOpen: nightBySlope || entry?.nightOpen === true ? true : entry?.nightOpen === false ? false : undefined,
+    }
+  }
+
+  // 공지된 스키장 개장일('스키장' 오픈 예정)이 아직이면 개장 전이다.
+  const opensOn = resort?.upcoming?.find((u) => u.name === RESORT_OPENING)?.date
+  if (opensOn && opensOn > today) return { closed: true }
+  // 개장일이 아직 공지되지 않은 곳(지산·곤지암·에덴밸리)은 cams.ts preopen으로 표시한다.
+  if (resort?.preopen === true) return { closed: true }
+
+  const usable = entry && entry.status !== 'error' && entry.status !== 'skipped' ? entry : undefined
+  // 지난 시즌 값만 걸려 있는 곳(지산)·stale(오크밸리)은 개장 전이다.
+  if (usable && (usable.status === 'stale' || (usable.sourceDate !== null && isLastSeason(usable.sourceDate, today)))) {
+    return { closed: true }
+  }
+  // 개장일이 지났으면 그날 아침 수집 전이어도 켜 둔다(개장일 9시에 '미운영'으로 보이지 않게).
+  if (opensOn) return { closed: false }
+  // 이번 시즌 값인데 개방 슬로프가 하나도 없고 상태 칸이 다 채워져 있으면(곤지암) 미운영이다.
+  if (chips.length && chips.every((c) => c.status === 'closed' || c.status === 'upcoming')) return { closed: true }
+  return { closed: false }
+}
+
+// 운영시간 표시: 수집값(slopes.json)·손으로 넣은 값(cams.ts) 모두 이 함수를 거쳐 '미운영'을 정한다.
+// - 개장 전이거나 오늘 운영하지 않는 날이면 시간표 전체를 미운영으로 내린다(2026-11-29 사용자 요청).
+// - 'from'(운영 시작일)이 아직 안 된 줄(야간·심야)은 그 전까지 미운영, 시작일이 지나면 저절로 켜진다.
+// - 운영 중인데 당일 그 시간대 슬로프가 하나도 안 열렸으면 미운영(평일 야간 등).
+export function withOffLines(
+  hours: readonly SlopeHour[] | undefined,
+  today: string,
+  signals?: OperatingSignals,
+): SlopeHourLine[] {
+  return (hours ?? []).map((hour) => ({ ...hour, off: hourOff(hour, today, signals) }))
+}
+
+function hourOff(hour: SlopeHour, today: string, signals?: OperatingSignals): boolean {
+  if (signals?.closed) return true
+  if (hour.from !== undefined && hour.from > today) return true
+  if (signals?.dayOpen === false && DAY_LABEL.test(hour.label)) return true
+  if (NIGHT_LABEL.test(hour.label)) {
+    if (signals?.nightOpen === true) return false // 야간 슬로프가 열렸으면 켠다
+    if (signals?.nightOpen === false) return true
+  }
+  return hour.off === true
 }
 
 export interface SlopeSummary {

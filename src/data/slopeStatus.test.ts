@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, withOffLines, type ResortSlopeStatus } from './slopeStatus'
+import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -379,6 +379,70 @@ test('manual hours: a run whose start date has not come is shown as off, and tur
   expect(withOffLines(hours, '2026-12-04').map((h) => h.off)).toEqual([false, false, true])
   expect(withOffLines(hours, '2026-12-04')[2].note).toBe('월요일 제외') // 안내 문구는 그대로 남는다
   expect(withOffLines(undefined, '2026-11-29')).toEqual([])
+})
+
+// ── 개장 전에는 주간·정설까지 미운영, 운영 중이면 당일 주·야간 운영 여부에 맞춘다(2026-11-29 사용자 요청) ──
+
+const HOURS = [
+  { label: '주간', value: '09:00~16:00' },
+  { label: '정설', value: '16:00~18:00' },
+  { label: '야간', value: '18:00~22:00', note: '금·토 운영' },
+]
+
+const offOf = (hours: SlopeHour[], signals: Parameters<typeof withOffLines>[2]) =>
+  withOffLines(hours, TODAY, signals).map((h) => h.off)
+
+test('a resort before its announced opening day greys every time band, and turns them on by itself on that day', () => {
+  // 웰리힐리: 개장 공지 12/4 09:00 → 그 전에는 주간·정설·야간 모두 미운영.
+  const upcoming = [{ name: '스키장', date: '2026-12-04', time: '09:00' }]
+  const hours = [{ label: '주간', value: '09:00~16:30' }, { label: '정설', value: '16:30~18:30' }, ...HOURS.slice(2)]
+  expect(operatingSignals(null, undefined, TODAY, { upcoming })).toEqual({ closed: true })
+  expect(offOf(hours, operatingSignals(null, undefined, TODAY, { upcoming }))).toEqual([true, true, true])
+  // 개장일이 되면 수집이 돌기 전이라도 켜진다.
+  const opening = '2026-12-04'
+  expect(offOf(hours, operatingSignals(null, undefined, opening, { upcoming }))).toEqual([false, false, false])
+})
+
+test('an operating resort keeps 주간·정설 on and greys 야간 on a day without night slopes', () => {
+  const sunday = make({ sourceDate: TODAY, nightOpen: false, slopes: [{ name: '스피츠 하단', day: 'OPEN', night: 'CLOSE' }] })
+  expect(offOf(HOURS, operatingSignals(buildSlopeBoard(sunday, TODAY), sunday, TODAY))).toEqual([false, false, true])
+  // 야간 슬로프가 열린 날은 야간 줄을 켠다.
+  const saturday = make({ sourceDate: TODAY, nightOpen: true, slopes: [{ name: '스피츠 하단', day: 'OPEN', night: 'OPEN' }] })
+  expect(offOf(HOURS, operatingSignals(buildSlopeBoard(saturday, TODAY), saturday, TODAY))).toEqual([false, false, false])
+})
+
+test('when only night slopes are open the 주간 line is off and 야간 is on', () => {
+  const entry = make({ sourceDate: TODAY, slopes: [{ name: '레드', day: 'CLOSE', night: 'OPEN' }] })
+  expect(offOf(HOURS, operatingSignals(buildSlopeBoard(entry, TODAY), entry, TODAY))).toEqual([true, false, false])
+})
+
+test('last season values (지산) and a stale API (오크밸리) are never taken as operating', () => {
+  const jisan = make({ status: 'ok', sourceDate: '2026-03-01', slopes: [{ name: '1 (레몬)', day: 'OPEN', night: 'CLOSE' }] })
+  expect(operatingSignals(buildSlopeBoard(jisan, TODAY), jisan, TODAY)).toEqual({ closed: true })
+  // 개장 전인데 API가 지난 시즌 기본값(전 코스 open)을 주는 곳 — OPEN을 믿으면 안 된다.
+  const oak = make({ status: 'stale', slopes: [{ name: 'I', day: 'OPEN' }] })
+  expect(operatingSignals(buildSlopeBoard(oak, TODAY), oak, TODAY)).toEqual({ closed: true })
+})
+
+test('this season with every slope closed is not operating, but missing state values leave the timetable alone', () => {
+  const konjiam = make({ sourceDate: null, slopes: [{ name: '그램', day: 'CLOSE', night: 'CLOSE' }] })
+  expect(operatingSignals(buildSlopeBoard(konjiam, TODAY), konjiam, TODAY)).toEqual({ closed: true })
+  // 상태 칸 자체가 없는 자료(옛 파일·사이트 개편)는 '전부 미개방'으로 단정하지 않는다.
+  const unknown = make({ status: 'partial', slopes: [{ name: '블루스' }] })
+  expect(operatingSignals(buildSlopeBoard(unknown, TODAY), unknown, TODAY)).toEqual({ closed: false })
+  // 수집이 실패한 날도 시간표를 회색으로 만들지 않는다.
+  expect(operatingSignals(null, make({ status: 'error' }), TODAY)).toEqual({ closed: false })
+})
+
+test('a preopen resort (개장일 미공지) turns operating by itself once a slope shows up open', () => {
+  const resort = { preopen: true }
+  expect(operatingSignals(null, undefined, TODAY, resort)).toEqual({ closed: true })
+  const open = make({ sourceDate: TODAY, slopes: [{ name: '알파', day: 'OPEN', night: 'CLOSE' }] })
+  expect(operatingSignals(buildSlopeBoard(open, TODAY), open, TODAY, resort)).toEqual({
+    closed: false,
+    dayOpen: true,
+    nightOpen: undefined,
+  })
 })
 
 test('an empty official list with a notice (강촌) shows the notice slopes open and the rest closed', () => {
