@@ -212,3 +212,11 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계 캠은 `previewOnly`로 미리보기 시간 뒤 멈춘다(지금 `RELAY_PLAY_LIMIT_SEC=15`). 용평·지산 등 중계 안 거치는 캠만 상단에서 `continuous`로 이어 붙인다.
 - **미확인:** 실제 휴대폰·아이폰 Safari에서 중계 캠 재생(맥 Chrome에서는 하이원 재생·30초 정지 확인). 무주·오투는 목록(m3u8) 응답 200까지만 확인.
 - **사용자 환경 설정(프로젝트 밖):** 모델은 `opusplan`(계획은 Opus, 실행은 Sonnet), 조언자(advisor)는 Opus로 설정했다(`/model`, `/advisor`, 사용자 설정에 저장됨). 코드와 무관한 개인 설정.
+
+### 2026-11-29 상세 화면 이동: 스크롤 복원 · 브라우저 뒤로가기 · 새로고침 유지 (`App.vue`)
+사용자 요청 3건. 커밋 `af82ed0`(스크롤)·`f90e386`(뒤로가기·새로고침), 둘 다 push·배포 완료.
+- **스크롤 복원**: 목록에서 스키장을 열 때 `window.scrollY`를 `listScrollY`에 저장하고, 목록으로 돌아오면(`showList`) `nextTick` 뒤에 그 위치로 스크롤한다(목록이 다시 그려져야 높이가 생긴다).
+- **브라우저 뒤로가기**: 상세를 열 때 `history.pushState({ resortId })`로 한 칸 쌓고, `popstate`(`onPopState`)에서 상태에 맞춰 목록/상세를 바꾼다(앞으로가기는 상세 재오픈). 화면의 ← 버튼(`goBack`)은 화면을 바로 바꾸고 쌓아 둔 히스토리 한 칸도 `history.back()`으로 되돌린다. 스크롤 복원은 직접 하므로 `history.scrollRestoration = 'manual'`.
+- **새로고침 유지**: 히스토리 상태는 새로고침 뒤에도 남는다. 마운트 때 `history.state.resortId`가 실제 스키장 id면 `openResort(id, false)`로 그 상세를 다시 연다(날씨도 새로 받음). 이 경우 목록 스크롤 위치는 사라져 ← 후 맨 위로 간다. 재생 중이던 영상은 멈춘 채 시작.
+- **테스트**: `npm test` 127개. `App.test.ts`의 `beforeEach`가 `history.replaceState(null, '')`로 앞 테스트의 히스토리 상태를 비운다(안 비우면 다음 테스트가 상세로 시작한다). jsdom은 `history.back()`이 비동기라 popstate는 `dispatchEvent`로 직접 보낸다.
+- **미확인**: 실제 브라우저·휴대폰에서 뒤로가기 버튼·스와이프·새로고침을 눌러 본 적은 없다(코드·jsdom 테스트까지만).
