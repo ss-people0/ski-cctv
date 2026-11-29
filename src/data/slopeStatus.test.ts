@@ -391,6 +391,45 @@ test('manual notes merge into a collected timetable: the 야간 run stays off un
   expect(kept.map((h) => h.value)).toEqual(['08:30~16:30', '16:30~18:00', '18:00~22:00']) // 수집값이 있으면 시간 값은 수집값
 })
 
+test('a band only the notice knows (휘닉스 심야) is appended after the collected rows', () => {
+  // 휘닉스: 수집값은 주간·정설·야간 세 줄뿐이고, 심야 22:00~23:40은 공지(12/25~ 금·토)로만 안다(2026-11-29).
+  const collected = [
+    { label: '주간', value: '09:00~16:00' },
+    { label: '정설', value: '16:00~18:00' },
+    { label: '야간', value: '18:00~22:00' },
+  ]
+  const manual = [
+    { label: '주간', value: '09:00~16:00' },
+    { label: '정설', value: '16:00~18:00' },
+    { label: '야간', value: '18:00~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
+    { label: '심야', value: '22:00~23:40', from: '2026-12-25', offNote: '12월 25일부터', note: '금·토 · 12/31 제외' },
+  ]
+  const merged = withManualHours(collected, manual)
+  expect(merged.map((h) => h.label)).toEqual(['주간', '정설', '야간', '심야']) // 같은 라벨은 수집값 줄, 없는 라벨만 뒤에 붙는다
+  expect(merged[3]).toMatchObject({ value: '22:00~23:40', from: '2026-12-25', offNote: '12월 25일부터', note: '금·토 · 12/31 제외' })
+  const lines = withOffLines(merged, '2026-11-29', { closed: false, nightOpen: false })
+  expect(lines.map((h) => h.off)).toEqual([false, false, true, true])
+  expect(lines[3].offNote).toBe('12월 25일부터')
+  const after = withOffLines(merged, '2026-12-26', { closed: false, nightOpen: true })
+  expect(after[3]).toMatchObject({ off: false, note: '금·토 · 12/31 제외' }) // 시작일이 지나면 기간·요일 안내가 남는다
+})
+
+test('a notice note (요일·기간) reaches the cell even when the feed already has that band', () => {
+  // 무주 야간 '개장 초기(12/10까지) 금·토 운영', 지산 심야 '12월 20일 전후~2월 중순'처럼 공지에만 있는 안내.
+  const collected = [
+    { label: '주간', value: '09:00~16:00' },
+    { label: '야간', value: '18:00~22:00' },
+  ]
+  const merged = withManualHours(collected, [
+    { label: '야간', value: '18:00~22:00', note: '개장 초기(12/10까지) 금·토 운영' },
+  ])
+  expect(merged[1].note).toBe('개장 초기(12/10까지) 금·토 운영')
+  expect(withOffLines(merged, '2026-11-29', { closed: false, nightOpen: false })[1]).toMatchObject({
+    off: true,
+    note: '개장 초기(12/10까지) 금·토 운영',
+  })
+})
+
 test('manual hours: a run whose start date has not come is shown as off, and turns on by itself on that day', () => {
   const hours = [
     { label: '주간', value: '09:00~17:00' },

@@ -162,7 +162,16 @@ export const resorts: readonly Resort[] = [
     symbol: 'symbols/phoenix.svg',
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
     note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 사이트 헤더 로고(logo_ph_wh.svg)의 벡터를 사이트 글자색으로 바꿔 쓴다(2026-11-29) — 어두운 앱 아이콘 사진 대신 투명 배경이라 라이트 화면에 맞는다.',
-    nightStart: { date: '2026-12-04' }, // 공식 공지 14515(2026-11-26): 야간 운영 12/4~ 주중·주말, 정설 16:00~18:00
+    // 운영시간: 공식 공지 14515(2026-11-26)의 표 그대로.
+    // 야간 18:00~22:00은 12/4(금)~ 주중·주말, 정설 16:00~18:00.
+    // 심야 22:00~23:40은 12/25(금)~ 예정, 호크1·펭귄 슬로프만 금·토(12/31 목요일은 미운영).
+    // 수집값(slopes.json)은 주간·정설·야간 세 줄만 주므로, 공지로만 아는 시작일과 심야 줄은 이 손입력이 맡는다(2026-11-29).
+    hours: [
+      { label: '주간', value: '09:00~16:00' },
+      { label: '정설', value: '16:00~18:00' },
+      { label: '야간', value: '18:00~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
+      { label: '심야', value: '22:00~23:40', from: '2026-12-25', offNote: '12월 25일부터', note: '금·토 · 12/31 제외' },
+    ],
     // 같은 공지의 슬로프/리프트 오픈 일정: 11/22 도도·호크1 → 11/27 스패로우 → 12/11 챔피언 …
     season: '26/27 시즌 11월 22일 개장 · 도도·호크1부터 순차 개방',
     cams: [
@@ -187,6 +196,14 @@ export const resorts: readonly Resort[] = [
     emergency: [{ label: '패트롤', tels: ['033-590-7119'] }],
     // 인스타그램(@high1_resort) 2026-11-24 "26/27시즌 하이원 스키장 OPEN" · 공식 슬로프 오픈 안내(11/26)는 차수별 개방 일정.
     season: '26/27 시즌 11월 24일 개장 · 슬로프 순차 개방',
+    // 운영시간은 공식 이용요금 안내 기준 고정값(수집기도 같은 값).
+    // 26/27 야간 운영 시작일은 아직 공지가 없다 — 11/26 슬로프 오픈 공지는 주간 개방 차수만, 11/22 보도도 "일반 야간 시작일 미발표".
+    // 그래서 야간 칸은 당일 공식 현황의 야간 개방 여부(nightOpen)로만 켜고, 그 전까지는 미공지임을 적는다(붙으면 저절로 사라짐).
+    hours: [
+      { label: '주간', value: '09:00~16:00' },
+      { label: '정설', value: '16:00~18:00' },
+      { label: '야간', value: '18:00~22:00', offNote: '26/27 야간 운영일 미공지' },
+    ],
     note: '원본 HLS가 http+IP(:1935)라 https에서 막혀, Vercel 중계(relay/)를 거쳐 https로 받는다. 중계가 죽으면 원본 url로 되돌리면 popupUrl 새 창으로 돌아간다.',
     cams: [
       { id: 'high1-ch1',  name: '제우스 2번 슬로프 입구', type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=1&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=1' },
@@ -227,10 +244,9 @@ export const resorts: readonly Resort[] = [
     hours: [
       { label: '주간', value: '09:00~16:30' },
       { label: '정설', value: '16:30~18:30' },
-      { label: '야간', value: '18:30~22:00', from: '2026-12-04' },
+      { label: '야간', value: '18:30~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
     ],
     hoursNote: '26/27 개장 공지 기준 · 심야는 아직 공지 전(지난 시즌 금·토 22:30~24:00)',
-    nightStart: { date: '2026-12-04' },
     // 공식 홈페이지 '슬로프안내' 표에서 옮김(사용자 휴대폰 캡처, 2026-11-26). 사이트가 자동 접근을 막아 수집 대상이 아니다.
     slopeCatalog: [
       { name: 'A1 펀파크', level: '최상급' },
@@ -282,9 +298,9 @@ export const resorts: readonly Resort[] = [
     hours: [
       { label: '주간', value: '09:00~17:00' },
       { label: '정설', value: '17:00~18:30' },
-      { label: '야간', value: '18:30~21:30', from: '2026-12-19' },
+      { label: '야간', value: '18:30~21:30', from: '2026-12-19', offNote: '12월 19일부터', note: '12/19~2/13' },
     ],
-    nightStart: { date: '2026-12-19' }, // 공식 종합이용요금: 야간 운영 2026-12-19~2027-02-13
+    // 야간 운영 기간은 공식 종합이용요금 기준 2026-12-19~2027-02-13. 그 밖의 날은 주간만 운영한다.
     season: '26/27 시즌 11월 28일 개장 · 알파 슬로프부터 개방',
     note: '방송이 새로 시작되면 videoId가 바뀔 수 있다. 채널: UCrmFQpznvkrLQSjJG1wGdGg',
     cams: [
@@ -422,7 +438,7 @@ export const resorts: readonly Resort[] = [
     hours: [
       { label: '주간', value: '09:00~16:00' },
       { label: '정설', value: '16:00~18:00' },
-      { label: '야간', value: '18:00~22:00', note: '금·토 운영' },
+      { label: '야간', value: '18:00~22:00', note: '개장 초기(12/10까지) 금·토 운영' },
     ],
     season: '26/27 시즌 11월 27일 09:00 개장 · 이번 시즌 25면',
     // 공식 '오픈슬로프 현황' popup(convert_main_slope_221207.asp)의 코스 목록에서 옮김(2026-11-27 확인).
@@ -547,7 +563,7 @@ export const resorts: readonly Resort[] = [
       { label: '주간', value: '08:00~18:00' },
       { label: '정설', value: '18:00~19:00' },
       { label: '야간', value: '19:00~24:00' },
-      { label: '심야', value: '24:00~01:00', from: '2026-12-28', note: '12/28부터' },
+      { label: '심야', value: '24:00~01:00', from: '2026-12-28', offNote: '12/28부터' },
     ],
     preopen: true, // 개장일 미공지(12월 중, 2026-11-29) → 개장 전에는 주간·정설도 미운영. 개방 슬로프가 잡히면 저절로 켜진다.
     hoursNote: '26/27 공식 스키장 안내 기준 · 개장일~12/27은 자정까지, 12/28부터 새벽 1시까지',

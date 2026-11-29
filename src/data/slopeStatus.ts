@@ -104,8 +104,10 @@ export function operatingSignals(
 
 // 수집값(slopes.json) 시간표에 손입력(cams.ts) hours의 '공지에서만 아는' 부분만 라벨로 덮어쓴다.
 // - 시간 값(value)은 공식 페이지의 오늘 값(수집값)이 우선이다.
-// - 야간 운영 시작일(from)·미운영 안내(offNote)처럼 공식 표에 없는 공지는 손입력이 우선이다(모나용평 야간 12/4, 2026-11-29).
-// 라벨이 맞는 줄에만 붙고, 수집값에 없는 시간대(심야 등)를 새로 만들지는 않는다.
+// - 야간 운영 시작일(from)·미운영 안내(offNote)·요일/기간 안내(note)처럼 공식 표에 없는 공지는
+//   손입력이 우선이다(모나용평 야간 12/4, 휘닉스 심야 12/25, 무주 야간 금·토 — 2026-11-29).
+// - 수집 표에 없는 시간대(휘닉스 심야처럼 공지로만 아는 줄)는 손입력 줄을 뒤에 붙인다.
+//   같은 라벨이 수집값에 생기면 그때부터는 수집값이 그 줄을 맡는다.
 export function withManualHours(
   collected: readonly SlopeHour[] | undefined,
   manual: readonly SlopeHour[] | undefined,
@@ -113,15 +115,18 @@ export function withManualHours(
   if (!collected?.length) return [...(manual ?? [])]
   if (!manual?.length) return [...collected]
   const byLabel = new Map(manual.map((hour) => [hour.label, hour]))
-  return collected.map((hour) => {
+  const merged = collected.map((hour) => {
     const m = byLabel.get(hour.label)
     if (!m) return hour
     return {
       ...hour,
       ...(m.from ? { from: m.from } : {}),
       ...(m.offNote ? { offNote: m.offNote } : {}),
+      ...(m.note ? { note: m.note } : {}),
     }
   })
+  const labels = new Set(collected.map((hour) => hour.label))
+  return [...merged, ...manual.filter((hour) => !labels.has(hour.label))]
 }
 
 // 운영시간 표시: 수집값(slopes.json)·손으로 넣은 값(cams.ts) 모두 이 함수를 거쳐 '미운영'을 정한다.
