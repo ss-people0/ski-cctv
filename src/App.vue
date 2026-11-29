@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
+import AlertBanner from './components/AlertBanner.vue'
 import CamPickList from './components/CamPickList.vue'
 import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
+import WeeklyWeather from './components/WeeklyWeather.vue'
+import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
 import { resorts } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
 import { buildSlopeBoard, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
-import { fetchWeather, type Weather } from './data/weather'
+import { getForecast } from './data/forecast'
+import { fetchWeather, weatherFrom, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
 
 const sortedResorts = sortResorts(resorts)
@@ -17,6 +21,14 @@ const slopeStatus = shallowRef<Map<string, ResortSlopeStatus>>(new Map())
 onMounted(async () => {
   slopeStatus.value = await loadSlopeStatus(import.meta.env.BASE_URL)
 })
+
+// 기상청 대설특보(수집 파일). 비었거나 낡았으면 띠가 안 뜬다.
+const alertsFile = shallowRef<AlertsFile>({ updatedAt: null, alerts: [] })
+onMounted(async () => {
+  alertsFile.value = await loadAlerts(import.meta.env.BASE_URL)
+})
+// 개발 서버에서만 ?alertDemo=watch|warning|multi 로 띠 모양을 미리 본다(배포 빌드에는 없다).
+const demoLevel = import.meta.env.DEV ? new URLSearchParams(location.search).get('alertDemo') : null
 
 // 목록 카드에 보여줄 스키장별 현재 날씨(한 번에 받아둔다).
 const cardWeather = shallowRef<Map<string, Weather>>(new Map())
@@ -33,6 +45,15 @@ onMounted(async () => {
 // null = 스키장 목록 화면, 값이 있으면 그 스키장 상세 화면
 const selectedId = shallowRef<string | null>(null)
 const currentResort = computed(() => sortedResorts.find((resort) => resort.id === selectedId.value) ?? null)
+
+// 목록 카드와 상세 일러스트 띠가 같은 판정을 쓴다.
+function alertsOf(resortId: string): WeatherAlert[] {
+  const mk = (kind: WeatherAlert['kind'], level: WeatherAlert['level']): WeatherAlert => ({ resortId, kind, level, issuedAt: '2026-12-01T09:30', zone: resorts.find((r) => r.id === resortId)?.region })
+  if (demoLevel === 'watch' || demoLevel === 'warning') return [mk('snow', demoLevel)]
+  if (demoLevel === 'multi') return [mk('snow', 'warning'), mk('cold', 'watch'), mk('wind', 'watch')]
+  return alertsFor(alertsFile.value, resortId)
+}
+const currentAlerts = computed(() => (currentResort.value ? alertsOf(currentResort.value.id) : []))
 
 // 캠이 있는 스키장은 모두: 아래 이름 목록에서 누르면 위 화면(HeroPlayer)에서 재생한다.
 const heroMode = computed(() => !!currentResort.value?.cams.length)
@@ -80,7 +101,10 @@ async function openResort(id: string, pushHistory = true) {
   window.scrollTo({ top: 0 })
   const resort = sortedResorts.find((r) => r.id === id)
   if (!resort?.coord) return
-  const result = await fetchWeather(resort.coord.lat, resort.coord.lon)
+  // 상단 칩과 주간 날씨 카드가 같은 예보 한 번(캐시·진행 중 요청 공유)을 쓴다.
+  const f = await getForecast(id, resort.coord.lat, resort.coord.lon)
+  const c = f?.current
+  const result = c && c.temp !== null && c.code !== null ? weatherFrom(c.code, c.temp, c.isDay) : null
   if (selectedId.value === id) weather.value = result // 늦게 온 응답이 다른 스키장에 안 뜨게
 }
 // ← 버튼: 화면은 바로 바꾸고, 쌓아둔 히스토리 한 칸도 같이 되돌린다.
@@ -158,7 +182,12 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         class="resort-row"
         @click="openResort(resort.id)"
       >
-        <span class="row-art"><img :src="`illustrations/${resort.id}.jpg`" alt="" loading="lazy" decoding="async" /></span>
+        <span class="row-art"
+          ><img :src="`illustrations/${resort.id}.jpg`" alt="" loading="lazy" decoding="async" />
+          <span v-if="alertsOf(resort.id).length" class="row-alert" :class="topLevel(alertsOf(resort.id))"
+            ><span class="row-alert-icon" aria-hidden="true">⚠️</span>{{ alertSummary(alertsOf(resort.id)) }}</span
+          ></span
+        >
         <span class="row-label" :style="themeVars(resort.id)">
           <span class="row-text">
             <span class="resort-name">{{ resort.name }}</span>
@@ -174,6 +203,8 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
     <section v-if="currentResort" class="resort-detail">
       <div class="detail-hero" :class="{ playing: heroPlaying }">
         <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
+        <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다 -->
+        <AlertBanner v-if="currentAlerts.length && !heroPlaying" :alerts="currentAlerts" />
         <span v-if="weather" class="weather-chip" :title="weather.label">{{ weather.icon }} {{ weather.temp }}°</span>
         <HeroPlayer v-if="heroMode" :resort="currentResort" />
       </div>
@@ -192,6 +223,16 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           :promo="currentSlopes.promo"
           :upcoming-lines="currentSlopes.upcomingLines"
           :night-line="currentSlopes.nightLine"
+        />
+
+        <!-- 주간 날씨: 좌표가 있는 모든 스키장 -->
+        <WeeklyWeather
+          v-if="currentResort.coord"
+          :key="currentResort.id"
+          :resort-id="currentResort.id"
+          :name="currentResort.name"
+          :lat="currentResort.coord.lat"
+          :lon="currentResort.coord.lon"
         />
 
         <div v-if="currentResort.emergency?.length" class="emergency">

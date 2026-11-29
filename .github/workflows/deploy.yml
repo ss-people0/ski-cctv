@@ -7,7 +7,7 @@ on:
   # 슬로프 수집 워크플로가 데이터를 커밋해도, 자동 토큰 커밋은 push 트리거를 안 울린다.
   # 그래서 수집이 끝나면 여기서 이어받아 배포한다.
   workflow_run:
-    workflows: ["Collect slope status"]
+    workflows: ["Collect slope status", "Collect weather alerts"]
     types: [completed]
 
 concurrency:

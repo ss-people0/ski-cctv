@@ -42,7 +42,13 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* 사용자가 그린 16:9 일러스트(public/illustrations). 너무 길어지지 않게 높이만 제한하고 아래쪽(건물)을 남긴다. */
 /* width를 명시해야 max-height가 걸려도 폭이 같이 줄지 않는다(aspect-ratio 특성). */
 /* min-height: 0 — 4:3 원본(강촌)이 칸을 늘리지 않고 16:9로 잘리게 한다. */
-.row-art { display: block; flex: none; width: 100%; min-height: 0; overflow: hidden; aspect-ratio: 16 / 9; max-height: 240px; background: var(--theme-bg, var(--ice-light)); }
+.row-art { position: relative; display: block; flex: none; width: 100%; min-height: 0; overflow: hidden; aspect-ratio: 16 / 9; max-height: 240px; background: var(--theme-bg, var(--ice-light)); }
+.row-alert { position: absolute; top: 0; right: 0; left: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
+.row-alert.warning { background: #cf3b40; color: #fff; }
+.row-alert.watch { background: #1f8353; color: #fff; }
+.row-alert-icon { display: inline-block; animation: row-alert-pulse 1s ease-in-out infinite; }
+@keyframes row-alert-pulse { 50% { transform: scale(1.25); opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .row-alert-icon { animation: none; } }
 .row-art img, .hero-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
 /* 이름 영역: 스키장 테마색(App.vue themeVars). 글자색은 배경 대비 4.5:1 이상(themes.test.ts). */
 /* 좁은 카드: 1줄 = 이름 + 날씨, 2줄 = 운영 정보(카드 폭 전체, 줄바꿈 허용해 잘리지 않게). */

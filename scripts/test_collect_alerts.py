@@ -1,0 +1,103 @@
+"""python3 -m unittest discover scripts"""
+import datetime as dt
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from collect_alerts import KST, build_alerts, parse_now_data, write_if_changed, zone_matches
+
+HEAD = "#START7777\n# REG_UP  REG_UP_KO  REG_ID  REG_KO  TM_FC  TM_EF  WRN  LVL  CMD  ED_TM\n"
+# 실제 응답(2026-11-29)에서 옮긴 줄: 평창군산지 강풍 '예비'는 아직 발효 전이라 띄우지 않는다.
+REAL = (
+    "L1022400, 평창군                                  , L1022420, 평창군산지                              , 202611290400, 202611300558, 강풍  , 예비    , 발표,  ,=\n"
+    "L1022600, 정선군                                  , L1022620, 정선군산지                              , 202611290400, 202611300558, 강풍  , 예비    , 발표,  ,=\n"
+    "S1130000, 동해남부전해상                          , S1132220, 동해남부북쪽바깥먼바다                  , 202611290600, 202611290800, 풍랑  , 주의    , 변경, 29일 밤(21시~24시),=\n"
+)
+NOW = dt.datetime(2026, 11, 30, 9, 0, tzinfo=KST)
+
+
+def row(wrn="대설", lvl="주의", zone="평창군산지", fc="202611300600", ef="202611300600", cmd="발표"):
+    # 아래 줄은 형식만 실제와 같고 값은 시험용으로 만든 것이다.
+    return f"L1022400, 평창군, L1022420, {zone}, {fc}, {ef}, {wrn}, {lvl}, {cmd}, ,=\n"
+
+
+class ParseTest(unittest.TestCase):
+    def test_parses_real_rows_and_strips_padding(self):
+        rows = parse_now_data(HEAD + REAL)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["reg_ko"], "평창군산지")
+        self.assertEqual(rows[0]["lvl"], "예비")
+        self.assertEqual(rows[2]["ed_tm"], "29일 밤(21시~24시)")
+
+    def test_rejects_non_response(self):
+        with self.assertRaises(ValueError):
+            parse_now_data("<html>401 Unauthorized</html>")
+
+    def test_empty_current_status_is_valid(self):
+        self.assertEqual(parse_now_data(HEAD), [])
+
+
+class BuildTest(unittest.TestCase):
+    def build(self, *lines):
+        return build_alerts(parse_now_data(HEAD + "".join(lines)), NOW)
+
+    def test_preliminary_and_sea_alerts_are_not_shown(self):
+        self.assertEqual(self.build(REAL), [])
+
+    def test_in_effect_watch_in_zone(self):
+        alerts = self.build(row())
+        self.assertIn({"resortId": "yongpyong", "kind": "snow", "level": "watch", "issuedAt": "2026-11-30T06:00", "zone": "평창군산지"}, alerts)
+        # 같은 평창군산지는 알펜시아·휘닉스에도 해당한다
+        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "phoenix", "yongpyong"])
+
+    def test_warning_beats_watch_of_same_kind(self):
+        alerts = self.build(row(lvl="주의"), row(lvl="경보", fc="202611300700"))
+        self.assertEqual({(a["kind"], a["level"]) for a in alerts}, {("snow", "warning")})
+
+    def test_not_yet_effective_and_cancelled_are_hidden(self):
+        self.assertEqual(self.build(row(ef="202611301200")), [])
+        self.assertEqual(self.build(row(cmd="해제")), [])
+
+    def test_other_zones_are_ignored(self):
+        self.assertEqual(self.build(row(zone="영월군산지")), [])
+
+    def test_mountain_resort_skips_plain_zone_but_city_wide_resort_takes_both(self):
+        plain = {a["resortId"] for a in self.build(row(zone="평창군평지"))}
+        self.assertEqual(plain, set())  # 용평·알펜시아·휘닉스는 산지 구역만
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군평지"))}, {"vivaldi"})
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="태백시"))}, {"o2"})
+
+    def test_zone_name_matching(self):
+        self.assertTrue(zone_matches("평창군산지", "평창군", True))
+        self.assertFalse(zone_matches("평창군평지", "평창군", True))
+        self.assertTrue(zone_matches("이천시", "이천시", False))
+        self.assertFalse(zone_matches("광주광역시", "광주시", False))  # 경기 광주와 광주광역시는 다르다
+
+    def test_several_kinds_kept(self):
+        kinds = sorted(a["kind"] for a in self.build(row("대설"), row("한파"), row("강풍")))
+        self.assertEqual(sorted(set(kinds)), ["cold", "snow", "wind"])
+
+
+class WriteTest(unittest.TestCase):
+    def setUp(self):
+        self.path = Path(tempfile.mkdtemp()) / "alerts.json"
+        self.alert = [{"resortId": "yongpyong", "kind": "snow", "level": "watch", "issuedAt": None, "zone": "평창군산지"}]
+
+    def test_no_alerts_twice_writes_nothing_after_first(self):
+        self.assertTrue(write_if_changed(self.path, [], NOW))
+        self.assertFalse(write_if_changed(self.path, [], NOW + dt.timedelta(hours=5)))
+
+    def test_active_alert_refreshes_stamp_only_when_old(self):
+        self.assertTrue(write_if_changed(self.path, self.alert, NOW))
+        self.assertFalse(write_if_changed(self.path, self.alert, NOW + dt.timedelta(minutes=30)))
+        self.assertTrue(write_if_changed(self.path, self.alert, NOW + dt.timedelta(minutes=100)))
+
+    def test_clearing_alerts_is_written(self):
+        write_if_changed(self.path, self.alert, NOW)
+        self.assertTrue(write_if_changed(self.path, [], NOW + dt.timedelta(minutes=30)))
+        self.assertEqual(json.loads(self.path.read_text())["alerts"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

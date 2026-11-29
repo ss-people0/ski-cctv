@@ -10,7 +10,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 114개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`.
+- `npm test` — Vitest(jsdom). 현재 143개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(52개).
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
 - `npm run dev -- --host --port 5199` — 휴대폰 확인용(같은 와이파이에서 `http://<맥 IP>:5199`).
 
@@ -44,6 +44,10 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
 - `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `operatingSignals`(오늘 운영 중인지 + 당일 주·야간 슬로프 개방 여부), `withManualHours`(수집된 운영시간 줄에 손입력의 시작일·미운영 안내를 덮어쓰기), `withOffLines`(운영시간 줄의 `미운영` 표시), `todayKst`.
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`. 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
+- `src/data/forecast.ts` — **주간 날씨용 예보.** Open-Meteo 한 번 호출(`getForecast`)로 현재·시간별·일별을 모두 받아 `localStorage`(`forecast:v1:{id}`, 30분)에 스키장별로 캐시, 같은 스키장의 진행 중 요청은 공유. 상단 날씨 칩(`App.vue openResort`)과 `WeeklyWeather.vue`가 같은 응답을 쓴다. 한국 시간 문자열 기준(`nextHours`·`weekDays`). 적설 깊이는 m→cm 변환. 값이 없으면 `null`(화면 '–', 지어내지 않음).
+- `src/components/WeeklyWeather.vue` — 상세 **주간 날씨 카드**(슬로프 카드와 사고 연락처 사이, 2026-11-29 용평에서 확인 후 13곳 적용). 접힌 7일 바(≈87px) → 누르면 오늘 상세·시간별 24시간(가로 스와이프)·일주일 목록+미니 온도 그래프. 높이는 `grid-template-rows` 0.25초. 실패 시 캐시+'최신 아님' 안내, 캐시도 없으면 재시도 버튼. 이모지는 `weather.ts`의 `describeWeather`(눈은 모두 ❄️ — 🌨️는 비와 구별이 안 된다는 사용자 지적).
+- `src/data/alerts.ts` + `src/components/AlertBanner.vue` — **기상특보 경보 띠**(상세 일러스트 맨 위, 흐르는 글) + 목록 카드 일러스트 위 "대설주의보 발효중" 문구(`.row-alert`). 9종(대설·한파·강풍·호우·태풍·건조·폭염·황사·안개), **주의보=초록·경보=빨강**, 기준 문구는 기상청 발표기준 원문(안개·황사 주의보는 수치 미확인이라 생략). `public/data/alerts.json`을 읽고 수집이 3시간 넘게 멈췄으면 숨긴다. 영상 재생 중엔 띠를 숨긴다(플레이어 버튼이 윗부분을 씀). 예비특보(`LVL=예비`)는 띄우지 않는다(사용자 미결정). 개발 서버 미리보기: `?alertDemo=watch|warning|multi`(배포 빌드엔 없음).
+- `scripts/collect_alerts.py` + `.github/workflows/collect-alerts.yml` — **기상청 API허브 `wrn_now_data.php`(특보현황, CSV)** 를 **5분마다** 받아 `alerts.json` 갱신(키는 저장소 비밀값 `KMA_AUTH_KEY`). 구역은 **시·군 이름**으로 찾는다(`RESORT_AREAS`: 용평·알펜시아·휘닉스·하이원은 산지만, 나머지는 시군 전체). 용평(평창군산지)·오투(태백시)만 실제 응답으로 확인했고 나머지 구역 이름은 가정 → 특보가 떠도 안 뜨면 이름부터 본다. 바뀌었거나(특보가 있으면 90분마다) 때만 커밋하고 `deploy.yml`이 `workflow_run`으로 이어받는다. 신규 `wrn_now_data_new.php`는 응답 형식 미확인이라 안 쓴다. 기상청 한도: 일 20,000회·5GB.
 - `src/components/SlopeStatusCard.vue` — 상세 슬로프 운영 현황: 개방 수/전체·진행률 바·난이도별 칩(개방/미개방/개방 예정/정보 미확인)·범례·운영시간 3칸·오픈 예정 안내. **들어올 때마다 접힌 상태**(상태 기억 안 함).
 - `src/data/slopeStatus.ts` `buildSlopeBoard`(칩 데이터, 지난 시즌 값·수집값 없음이면 preseason=전부 미개방, 목록이 없으면 `slopeCatalog` 사용 — 수집값에 난이도가 비면 카탈로그에서 이름으로 채운다. 수집이 error/skipped여도 카탈로그가 있으면 그 목록으로 형식을 갖춘다) · `formatUpcoming`(날짜만 표기, 당일·공식 현황 개방 시 자동 삭제) · `formatNightStart`(야간 운영 시작일, 시작일·야간 개방 시 자동 삭제) · `levelColor`(등급 순서: 초심·초급·초중급·중급·중상급·상급·최상급).
 - `cams.ts` `upcoming`(손으로 넣는 오픈 예정, name '스키장'=스키장 개장) · `nightStart`(손으로 넣는 야간 운영 시작일) · `slopeCatalog`(공식 슬로프 안내에서 옮긴 코스 목록: 강촌 맵, 웰리힐리 사용자 캡처, 에덴밸리처럼 수집이 안 되는 곳과 추천 목록을 나란히 보여줄 지산). **수집기와 이름·난이도를 똑같이** 맞춰 둔다(무주 25면·곤지암 9면 등).
@@ -117,6 +121,8 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **6곳 슬로프 목록(`slopeCatalog`, 2026-11-27 각 공식 사이트에서 옮김)**: 비발디 11면(블루스 초심, 락(미운영) 최상급, 펑키·테크노Ⅰ·힙합Ⅰ·Ⅱ·레게·클래식 중상급), 무주 25면(코스 목록 popup 그대로 — 안단테 포함), 오투 12면(제원표 12행 — 시즌 보도는 '10면 운영'), 곤지암 9행(홈봇 1/2는 한 칸), 오크밸리 3면(I 초급·F/G 중급, I-1 퍼니런파크는 파크라 뺀다), 에덴밸리 6면(새턴은 공식 표에 '루지트랙으로 변경').
 
 ## 지킬 것 (규칙)
+
+- **새 기능·화면은 모나용평(`yongpyong`)에만 먼저 적용**하고, 사용자가 만족해서 요청하면 나머지 스키장에 넓힌다(2026-11-29 사용자 지시).
 
 - **사용자가 "배포해"(또는 "ㄱㄱ...배포까지")라고 할 때까지 push 하지 않는다.** `main` push = 사이트 즉시 변경. 이전 허락은 다음 push에 적용 안 됨. 로컬에서 확인시켜 주고 승인받는다.
 - 막힌 스트림은 프록시 우회 X, 링크로 둠. **예외: 사용자 요청(2026-11-28)으로 http 원본을 Vercel 중계(`relay/`, `https://relay-rho-pearl.vercel.app/api/...`, 서울 icn1)로 넘긴다 — 하이원(`/high1`, ch1~18)·곤지암(`/konjiam`, cam01~05)·무주(`/muju`, cam01~11)·오투(`/o2`, ch0~7).** 리조트별로 정해진 채널·파일 이름만 통과시키고 CORS는 우리 사이트만(`lib.js` `ALLOWED_ORIGINS`). 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계를 거치는 캠은 상단 플레이어에서도 미리보기 뒤 멈춘다(`previewOnly` + `RELAY_PLAY_LIMIT_SEC`). **2026-11-28 사용자 요청으로 30초 → 15초**(하이원·곤지암·무주·오투, `HIGH1_PLAY_LIMIT_SEC`도 15초). 비발디(WESP `VIVALDI_PLAY_LIMIT_SEC`)와 직접 재생 캠은 그대로 15초/30초다. 중계 재배포: `cd relay && npx vercel deploy --prod`(Vercel 프로젝트가 저장소에 연결돼 있지 않으면 push로는 안 올라간다). 중계를 접으려면 `cams.ts`의 url을 원본 http로 되돌리면 https에서 다시 popupUrl 새 창으로 열린다. 강촌은 공개 토큰 그대로 쓰기로 사용자가 정함(2026-11-24). 막히면 링크로 되돌림.
