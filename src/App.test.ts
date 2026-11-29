@@ -113,7 +113,8 @@ test('yongpyong: the hero plays continuously (live) and stops when the screen is
 test('high1: the hero stops after the 15s preview instead of looping (relay traffic)', async () => {
   const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
   await app.findAll('.resort-row').find((r) => r.text().includes('하이원'))!.trigger('click')
-  await app.findAll('.pick')[0].trigger('click')
+  // 2026-11-29 캠을 묶으면서 목록 첫 항목은 ch=3(하이원탑)이다 — ch=1 캠을 이름으로 골라 누른다.
+  await app.findAll('.pick').find((p) => p.text().includes('제우스 2번 슬로프 입구'))!.trigger('click')
 
   const player = app.getComponent({ name: 'HlsPlayer' })
   expect(player.props('continuous')).toBe(false)

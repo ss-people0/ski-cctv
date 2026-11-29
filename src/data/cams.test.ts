@@ -24,3 +24,40 @@ test('알펜시아 11월 28일 개장은 시각 없이 날짜만 보여준다', 
   const alpensia = resorts.find((r) => r.id === 'alpensia')
   expect(formatUpcoming(alpensia?.upcoming, '2026-11-27')).toContain('스키장 11월 28일 오픈 예정')
 })
+
+// 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).
+// 같은 그룹은 한 덩어리로 이어져야 하고, 그룹을 쓰는 리조트는 모든 캠에 그룹이 있어야 한다.
+test('캠 묶음(group)은 이름마다 한 덩어리로 이어지고, 묶는 리조트는 빠진 캠이 없다', () => {
+  for (const resort of resorts) {
+    const grouped = resort.cams.some((c) => c.group)
+    if (!grouped) continue
+    expect(resort.cams.every((c) => c.group)).toBe(true)
+    const runs = resort.cams.map((c) => c.group).filter((g, i, all) => g !== all[i - 1])
+    expect(new Set(runs).size, resort.id).toBe(runs.length) // 같은 그룹이 두 번 나오면 소제목이 갈라진다
+  }
+})
+
+test('하이원 18개 캠은 정상·베이스 → 제우스 → 아테나 → 헤라·빅토리아·아폴로 순서로 묶인다', () => {
+  const high1 = resorts.find((r) => r.id === 'high1')!
+  expect(high1.cams.map((c) => c.group)).toEqual([
+    ...Array(6).fill('정상·베이스'),
+    ...Array(5).fill('제우스'),
+    ...Array(3).fill('아테나'),
+    ...Array(4).fill('헤라·빅토리아·아폴로'),
+  ])
+})
+
+// 묶는 순서를 바꿔도 채널 주소는 그대로여야 한다(ch=1~18, 팝업도 같은 번호).
+test('하이원 채널 1~18은 id·중계 주소·팝업 번호가 서로 맞는다', () => {
+  const high1 = resorts.find((r) => r.id === 'high1')!
+  expect(high1.cams.map((c) => c.id).sort()).toEqual(
+    Array.from({ length: 18 }, (_, i) => `high1-ch${i + 1}`).sort(),
+  )
+  for (const cam of high1.cams) {
+    const ch = cam.id.replace('high1-ch', '')
+    expect(cam.type).toBe('hls')
+    if (cam.type !== 'hls') continue
+    expect(cam.url).toContain(`?ch=${ch}&f=playlist.m3u8`)
+    expect(cam.popupUrl).toBe(`http://www.high1.com/webcam/pop_webcam.do?ch=${ch}`)
+  }
+})
