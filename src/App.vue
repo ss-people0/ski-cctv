@@ -54,8 +54,6 @@ function alertsOf(resortId: string): WeatherAlert[] {
   if (demoLevel === 'multi') return [mk('snow', 'warning'), mk('cold', 'watch'), mk('wind', 'watch')]
   return alertsFor(alertsFile.value, resortId)
 }
-// 영상 재생 중 특보 배지는 용평에서 먼저 확인받는다. 확대할 땐 이 조건만 풀면 된다.
-const PLAYING_BADGE_RESORT = 'yongpyong'
 const currentAlerts = computed(() => (currentResort.value ? alertsOf(currentResort.value.id) : []))
 
 // 캠이 있는 스키장은 모두: 아래 이름 목록에서 누르면 위 화면(HeroPlayer)에서 재생한다.
@@ -211,7 +209,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         <span v-if="weather" class="weather-chip" :title="weather.label">{{ weather.icon }} {{ weather.temp }}°</span>
         <HeroPlayer v-if="heroMode" :resort="currentResort" />
         <!-- 영상 재생 중엔 띠를 숨기므로, 대신 작은 배지로 특보를 계속 알린다(용평 먼저) -->
-        <span v-if="heroPlaying && currentAlerts.length && currentResort.id === PLAYING_BADGE_RESORT" class="hero-alert" :class="topLevel(currentAlerts)" role="status"
+        <span v-if="heroPlaying && currentAlerts.length" class="hero-alert" :class="topLevel(currentAlerts)" role="status"
           ><span aria-hidden="true">⚠️</span>{{ alertSummary(currentAlerts) }}</span
         >
       </div>
