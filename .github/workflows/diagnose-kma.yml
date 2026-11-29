@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - uses: actions/checkout@v7
       - name: Probe connection timings
         run: |
           probe() {
@@ -48,3 +49,19 @@ jobs:
               except Exception as e:
                   print(f"python UA={ua}: {type(e).__name__} after {time.time()-t:.1f}s")
           PY
+      # 수집기를 서버 기본 파이썬과 setup-python 파이썬으로 똑같이 돌려 비교한다.
+      - name: Collector with system python
+        env:
+          KMA_AUTH_KEY: ${{ secrets.KMA_AUTH_KEY }}
+        run: |
+          python3 --version
+          time python3 scripts/collect_alerts.py --out /tmp/system.json || echo "system python 실패 코드=$?"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Collector with setup-python
+        env:
+          KMA_AUTH_KEY: ${{ secrets.KMA_AUTH_KEY }}
+        run: |
+          python3 --version
+          time python3 scripts/collect_alerts.py --out /tmp/setup.json || echo "setup-python 실패 코드=$?"

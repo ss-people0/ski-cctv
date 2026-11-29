@@ -148,7 +148,7 @@ def main() -> int:
     try:
         rows = parse_now_data(fetch(key))
     except Exception as e:  # 주소(키 포함)가 새지 않게 오류 종류만 적는다
-        print(f"특보현황 수집 실패: {type(e).__name__}", file=sys.stderr)
+        print(f"특보현황 수집 실패: {type(e).__name__}: {e}", file=sys.stderr)  # 예외 문구에는 주소(키)가 들어가지 않는다
         return 1
     now = dt.datetime.now(KST)
     alerts = build_alerts(rows, now)
