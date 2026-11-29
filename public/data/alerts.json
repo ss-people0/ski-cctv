@@ -1,1 +1,53 @@
-{ "updatedAt": null, "alerts": [] }
+{
+  "updatedAt": "2026-11-29T08:42:51Z",
+  "alerts": [
+    {
+      "resortId": "o2",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "태백시",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    },
+    {
+      "resortId": "yongpyong",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "평창군산지",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    },
+    {
+      "resortId": "alpensia",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "평창군산지",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    },
+    {
+      "resortId": "phoenix",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "평창군산지",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    },
+    {
+      "resortId": "high1",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "정선군산지",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    },
+    {
+      "resortId": "vivaldi",
+      "kind": "wind",
+      "level": "preliminary",
+      "issuedAt": "2026-11-29T04:00",
+      "zone": "홍천군산지",
+      "startsAt": "11월 30일 새벽(0~6시)"
+    }
+  ]
+}
