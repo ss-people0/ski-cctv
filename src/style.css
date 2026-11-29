@@ -83,6 +83,10 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* 영상을 켜면 헤더 바로 아래에 붙는다(헤더 + 영상 둘 다 고정). */
 .detail-hero.playing { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 25; /* 헤더 가림막보다 위 */ max-height: 300px; }
 .symbol { box-sizing: border-box; width: 54px; height: 42px; padding: 5px; border-radius: 13px; background: #fff; object-fit: contain; }
+.hero-alert { position: absolute; bottom: 10px; left: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3); }
+.hero-alert.warning { background: #cf3b40; color: #fff; }
+.hero-alert.watch { background: #f5b82e; color: #3b2a00; }
+.hero-alert.preliminary { background: #1f8353; color: #fff; }
 .weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }
 
 .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 6px 6px; }
