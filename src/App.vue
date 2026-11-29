@@ -138,6 +138,35 @@ async function showList() {
   window.scrollTo({ top: listScrollY })
 }
 
+// 홈 화면 추가: 안드로이드 크롬은 설치창을 바로 띄울 수 있고, 아이폰 사파리는 방법 안내뿐이다(공유 → 홈 화면에 추가).
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+}
+const installEvent = shallowRef<InstallPromptEvent | null>(null)
+const showGuide = shallowRef(false)
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+const isInstalled = shallowRef(
+  !!window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true,
+)
+onMounted(() => {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    installEvent.value = e as InstallPromptEvent
+  })
+  window.addEventListener('appinstalled', () => {
+    isInstalled.value = true
+  })
+})
+async function addToHome() {
+  const event = installEvent.value
+  if (!event) {
+    showGuide.value = !showGuide.value
+    return
+  }
+  installEvent.value = null // 설치창은 한 번만 쓸 수 있다
+  await event.prompt()
+}
+
 // "033-330-3126~7, 033-330-6373"처럼 여러 번호가 있으면 첫 번호로 전화를 건다.
 const firstTel = (tel: string) => tel.match(/[\d-]+/)?.[0] ?? tel
 
@@ -198,6 +227,15 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
             >{{ cardWeather.get(resort.id)!.icon }} {{ cardWeather.get(resort.id)!.temp }}°</span
           >
         </span>
+      </button>
+      <!-- 13곳이라 마지막 줄(에덴밸리) 옆 빈 칸에 들어간다. 이미 홈 화면 앱이면 숨긴다. -->
+      <button v-if="!isInstalled" type="button" class="add-home" @click="addToHome">
+        <span class="add-home-icon" aria-hidden="true">＋</span>
+        <span class="add-home-title">홈 화면에 추가</span>
+        <span v-if="showGuide" class="add-home-guide">
+          {{ isIos ? '사파리 아래 공유 버튼(□↑) → ‘홈 화면에 추가’' : '브라우저 메뉴(⋮) → ‘홈 화면에 추가’' }}
+        </span>
+        <span v-else class="add-home-guide">앱처럼 바로 열어요</span>
       </button>
     </nav>
 

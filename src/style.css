@@ -38,6 +38,10 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .lead { grid-column: 1 / -1; margin: 16px 4px 0; font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; }
 /* 같은 줄 카드 높이를 맞추고, 남는 높이는 이름 영역(테마색)이 채운다. */
 .resort-row { display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); overflow: hidden; cursor: pointer; box-shadow: 0 8px 22px rgba(70, 55, 130, 0.08); transition: transform 0.15s, box-shadow 0.15s; }
+.add-home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 12px; border: 2px dashed var(--line); border-radius: 18px; background: transparent; color: var(--text); text-align: center; cursor: pointer; }
+.add-home-icon { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.add-home-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; }
+.add-home-guide { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
 .resort-row:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(70, 55, 130, 0.14); }
 /* 사용자가 그린 16:9 일러스트(public/illustrations). 너무 길어지지 않게 높이만 제한하고 아래쪽(건물)을 남긴다. */
 /* width를 명시해야 max-height가 걸려도 폭이 같이 줄지 않는다(aspect-ratio 특성). */
