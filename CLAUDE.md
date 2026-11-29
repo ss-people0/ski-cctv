@@ -10,7 +10,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 143개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(52개).
+- `npm test` — Vitest(jsdom). 현재 144개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
 - `npm run dev -- --host --port 5199` — 휴대폰 확인용(같은 와이파이에서 `http://<맥 IP>:5199`).
 
@@ -46,7 +46,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`. 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
 - `src/data/forecast.ts` — **주간 날씨용 예보.** Open-Meteo 한 번 호출(`getForecast`)로 현재·시간별·일별을 모두 받아 `localStorage`(`forecast:v1:{id}`, 30분)에 스키장별로 캐시, 같은 스키장의 진행 중 요청은 공유. 상단 날씨 칩(`App.vue openResort`)과 `WeeklyWeather.vue`가 같은 응답을 쓴다. 한국 시간 문자열 기준(`nextHours`·`weekDays`). 적설 깊이는 m→cm 변환. 값이 없으면 `null`(화면 '–', 지어내지 않음).
 - `src/components/WeeklyWeather.vue` — 상세 **주간 날씨 카드**(슬로프 카드와 사고 연락처 사이, 2026-11-29 용평에서 확인 후 13곳 적용). 접힌 7일 바(≈87px) → 누르면 오늘 상세·시간별 24시간(가로 스와이프)·일주일 목록+미니 온도 그래프. 높이는 `grid-template-rows` 0.25초. 실패 시 캐시+'최신 아님' 안내, 캐시도 없으면 재시도 버튼. 이모지는 `weather.ts`의 `describeWeather`(눈은 모두 ❄️ — 🌨️는 비와 구별이 안 된다는 사용자 지적).
-- `src/data/alerts.ts` + `src/components/AlertBanner.vue` — **기상특보 경보 띠**(상세 일러스트 맨 위, 흐르는 글) + 목록 카드 일러스트 위 "대설주의보 발효중" 문구(`.row-alert`). 9종(대설·한파·강풍·호우·태풍·건조·폭염·황사·안개), **예비특보=초록·주의보=노랑·경보=빨강**, 기준 문구는 기상청 발표기준 원문(안개·황사 주의보는 수치 미확인이라 생략). `public/data/alerts.json`을 읽고 수집이 3시간 넘게 멈췄으면 숨긴다. 영상 재생 중엔 띠를 숨긴다(플레이어 버튼이 윗부분을 씀). 예비특보(`LVL=예비`, 발효 예정 시간대 문구 `startsAt`)도 띄운다(2026-11-29 사용자 요청). 목록 카드는 발효 중인 특보가 있으면 그것만, 상세 띠는 전부. 개발 서버 미리보기: `?alertDemo=watch|warning|multi`(배포 빌드엔 없음).
+- `src/data/alerts.ts` + `src/components/AlertBanner.vue` — **기상특보 경보 띠**(상세 일러스트 맨 위, 흐르는 글) + 목록 카드 일러스트 위 "대설주의보 발효중"·"강풍예비특보" 문구(`.row-alert`). 9종(대설·한파·강풍·호우·태풍·건조·폭염·황사·안개), **예비특보=초록·주의보=노랑·경보=빨강**, 기준 문구는 기상청 발표기준 원문(안개·황사 주의보는 수치 미확인이라 생략). `public/data/alerts.json`을 읽고 수집이 3시간 넘게 멈췄으면 숨긴다. 영상 재생 중엔 띠를 숨긴다(플레이어 버튼이 윗부분을 씀). 예비특보(`LVL=예비`, 발효 예정 시간대 문구 `startsAt`)도 띄운다(2026-11-29 사용자 요청). 목록 카드는 발효 중인 특보가 있으면 그것만, 상세 띠는 전부. 개발 서버 미리보기: `?alertDemo=watch|warning|prelim|multi`(배포 빌드엔 없음).
 - `scripts/collect_alerts.py` + `.github/workflows/collect-alerts.yml` — **기상청 API허브 `wrn_now_data.php`(특보현황, CSV)** 를 **5분마다** 받아 `alerts.json` 갱신(키는 저장소 비밀값 `KMA_AUTH_KEY`). 구역은 **시·군 이름**으로 찾는다(`RESORT_AREAS`: 용평·알펜시아·휘닉스·하이원은 산지만, 나머지는 시군 전체). 용평(평창군산지)·오투(태백시)만 실제 응답으로 확인했고 나머지 구역 이름은 가정 → 특보가 떠도 안 뜨면 이름부터 본다. 바뀌었거나(특보가 있으면 90분마다) 때만 커밋하고 `deploy.yml`이 `workflow_run`으로 이어받는다. 신규 `wrn_now_data_new.php`는 응답 형식 미확인이라 안 쓴다. 기상청 한도: 일 20,000회·5GB.
 - `src/components/SlopeStatusCard.vue` — 상세 슬로프 운영 현황: 개방 수/전체·진행률 바·난이도별 칩(개방/미개방/개방 예정/정보 미확인)·범례·운영시간 3칸·오픈 예정 안내. **들어올 때마다 접힌 상태**(상태 기억 안 함).
 - `src/data/slopeStatus.ts` `buildSlopeBoard`(칩 데이터, 지난 시즌 값·수집값 없음이면 preseason=전부 미개방, 목록이 없으면 `slopeCatalog` 사용 — 수집값에 난이도가 비면 카탈로그에서 이름으로 채운다. 수집이 error/skipped여도 카탈로그가 있으면 그 목록으로 형식을 갖춘다) · `formatUpcoming`(날짜만 표기, 당일·공식 현황 개방 시 자동 삭제) · `formatNightStart`(야간 운영 시작일, 시작일·야간 개방 시 자동 삭제) · `levelColor`(등급 순서: 초심·초급·초중급·중급·중상급·상급·최상급).
@@ -233,3 +233,22 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **새로고침 유지**: 히스토리 상태는 새로고침 뒤에도 남는다. 마운트 때 `history.state.resortId`가 실제 스키장 id면 `openResort(id, false)`로 그 상세를 다시 연다(날씨도 새로 받음). 이 경우 목록 스크롤 위치는 사라져 ← 후 맨 위로 간다. 재생 중이던 영상은 멈춘 채 시작.
 - **테스트**: `npm test` 127개. `App.test.ts`의 `beforeEach`가 `history.replaceState(null, '')`로 앞 테스트의 히스토리 상태를 비운다(안 비우면 다음 테스트가 상세로 시작한다). jsdom은 `history.back()`이 비동기라 popstate는 `dispatchEvent`로 직접 보낸다.
 - **미확인**: 실제 브라우저·휴대폰에서 뒤로가기 버튼·스와이프·새로고침을 눌러 본 적은 없다(코드·jsdom 테스트까지만).
+
+## 2026-11-29 정리: 주간 날씨 카드 · 기상특보 띠 (위 "파일 구조"의 `forecast.ts`·`WeeklyWeather.vue`·`alerts.ts`·`AlertBanner.vue`·`collect_alerts.py` 항목 참고)
+
+사용자 요청 흐름과 결정(커밋 `6a74f09`~, 모두 배포됨).
+- **주간 날씨 카드**: 용평에서 먼저 보여 주고 승인받은 뒤 13곳으로 넓혔다. 접힌 바 높이 ≈87px(목표 65~85px보다 2px 큼). 시간대별 줄은 `scroll-snap`이 첫 칸("지금")을 가장자리로 끌어당겨 왼쪽 여백이 사라지던 것을 `scroll-padding: 0 14px`로 고쳤다.
+- **슬로프 운영 현황 카드**도 같은 방식(grid 행 0.25초)으로 부드럽게 접힌다. 안쪽 `.slope-list`는 그대로 두고 바깥 `.slope-wrap`만 높이를 움직인다(테스트가 `.slope-list`의 보임 여부를 본다).
+- **눈 이모지는 모두 ❄️**(🌨️는 비 🌧️와 구별이 안 된다는 사용자 지적). 소낙눈(85·86)도 ❄️, 글자 설명만 "소낙눈". 소낙눈 = 소나기처럼 그쳤다 오는 눈이지 폭설이 아니다. 눈이 얼마나 오는지는 "오늘 예상 강설(cm)"이 알려 준다.
+- **기상특보**: 기상청 대설 기준은 주의보 24시간 눈 5cm↑, 경보 20cm↑(산지 30cm↑). 색은 **예비특보 초록·주의보 노랑·경보 빨강**(사용자가 정함). 발효 전 예비특보는 `startsAt`("11월 30일 새벽(0~6시)")로 풀어 쓴다(응답 머리말의 시간대 매칭표).
+- **기상청 API허브 함정**:
+  - 응답은 **EUC-KR 텍스트(CSV)**다(UTF-8 디코드 실패 시 `euc-kr`로 대신 읽는다). 특보 종류·수준은 한글(`강풍`, `주의`, `예비`).
+  - GitHub 서버에서 가끔 30초 넘게 걸리거나 5xx를 낸다(2026-11-29 실측: 키 없는 호출은 1초, 같은 코드가 어떤 때는 0.7초·어떤 때는 51초 뒤 오류). 그래서 `fetch`가 30초 제한으로 3번 재시도하고, **일시 오류는 경고만 남기고 정상 종료**(5분마다 실패 알림이 쌓이지 않게), 키 오류(401·403)·응답 형식 오류만 실패로 표시한다. 브라우저식 User-Agent로 받는 게 더 안정적이었다.
+  - 신규 `wrn_now_data_new.php`는 요청 인자·응답 항목이 기존과 같고 JSON(`disp=1`) 형식은 명세에 없다 → 안 쓴다.
+  - 구역 연결은 평창군산지(용평·알펜시아·휘닉스)·정선군산지(하이원)·홍천군산지(비발디)·태백시(오투)를 실제 응답으로 확인했다. 나머지(이천·광주·무주·양산·춘천·원주·횡성)는 이름 가정.
+- **한도 계산**: 기상청 일 20,000회·5GB. 응답은 약 8.7KB → 5분마다(하루 288번)여도 한도의 약 1.5%. 저장소가 공개라 Actions 시간은 무료.
+- **수집 워크플로**: `gh workflow run "Collect weather alerts"`로 수동 실행하면 바로 `alerts.json`을 갱신·커밋하고 배포가 이어진다(2026-11-29 확인). 키는 저장소 비밀값 `KMA_AUTH_KEY`.
+- **새 기능은 용평 먼저**(메모리 `yongpyong-first`). 특보 표시는 용평 확인 전에 사용자가 13곳 확대를 지시해 한꺼번에 적용했다(예외).
+- **테스트**: `npm test` 144개, `python3 -m unittest discover scripts` 61개.
+- **미확인**: ① 5분 **예약 실행**이 실제로 도는지(수동 실행만 확인, 새 워크플로는 첫 예약이 늦을 수 있다) ② 아이폰 Safari ③ 320px 같은 작은 화면 ④ 눈 오는 날의 날씨 표시 ⑤ 경보(`LVL=경보`) 줄의 실제 표기(가정) ⑥ 주의보·경보가 실제로 떴을 때의 화면 ⑦ 용평 외 스키장 상세의 펼친 주간 날씨.
+- **정리 대기**: `.github/workflows/diagnose-kma.yml`(연결 진단, 수동 전용)은 사용자가 `git rm`으로 지웠다.

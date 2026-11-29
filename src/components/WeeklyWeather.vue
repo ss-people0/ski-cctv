@@ -261,7 +261,7 @@ const ariaSummary = computed(() =>
 .sub { margin: 16px 0 6px; font-size: 0.8rem; font-weight: 800; }
 
 /* 시간대별: 가로 스와이프, 스크롤바 숨김 */
-.hours { display: flex; gap: 6px; margin: 0 -14px; padding: 2px 14px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; }
+.hours { display: flex; gap: 6px; margin: 0 -14px; padding: 2px 14px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; /* 스냅이 첫 칸을 가장자리로 끌어당겨 왼쪽 여백이 사라지던 것을 막는다 */ -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hours::-webkit-scrollbar { display: none; }
 .hour { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 52px; padding: 8px 0; border-radius: 12px; background: var(--ice-light); scroll-snap-align: start; font-size: 0.78rem; }
 .hour.first { background: #efeafd; }
