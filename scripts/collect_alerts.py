@@ -12,6 +12,8 @@ import datetime as dt
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -126,14 +128,41 @@ def write_if_changed(path: Path, alerts: list[dict], now: dt.datetime) -> bool:
     return True
 
 
+class TransientError(Exception):
+    """기상청이 잠깐 느리거나 오류를 낸 경우(시간 초과·5xx). 다음 실행에서 다시 받으면 된다."""
+
+
+class PermanentError(Exception):
+    """키 오류(401·403)처럼 다시 해도 소용없는 경우."""
+
+
+ATTEMPTS = 3
+TIMEOUT_SEC = 30
+# 기상청 API허브가 GitHub 서버에서 가끔 수십 초씩 걸리거나 5xx를 낸다(2026-11-29 실측). 브라우저 이름으로 받으면 더 안정적이었다.
+USER_AGENT = "Mozilla/5.0 (compatible; ski-cctv-alerts)"
+
+
 def fetch(key: str) -> str:
-    req = urllib.request.Request(f"{URL}?authKey={key}", headers={"User-Agent": "ski-cctv-alerts"})
-    with urllib.request.urlopen(req, timeout=20) as res:
-        raw = res.read()
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return raw.decode("euc-kr", errors="replace")  # 기상청 텍스트 응답이 EUC-KR일 때
+    last: Exception | None = None
+    for attempt in range(1, ATTEMPTS + 1):
+        req = urllib.request.Request(f"{URL}?authKey={key}", headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as res:
+                raw = res.read()
+        except urllib.error.HTTPError as e:  # URLError보다 먼저(HTTPError가 하위 클래스)
+            if e.code in (401, 403):
+                raise PermanentError(f"HTTP {e.code} (인증키/활용신청 확인)") from None
+            last = e
+        except (urllib.error.URLError, OSError) as e:  # 시간 초과·연결 끊김
+            last = e
+        else:
+            try:
+                return raw.decode("utf-8")
+            except UnicodeDecodeError:
+                return raw.decode("euc-kr", errors="replace")  # 기상청 텍스트 응답은 EUC-KR
+        if attempt < ATTEMPTS:
+            time.sleep(5 * attempt)
+    raise TransientError(f"{ATTEMPTS}번 모두 실패: {type(last).__name__}")
 
 
 def main() -> int:
@@ -147,8 +176,12 @@ def main() -> int:
         return 1
     try:
         rows = parse_now_data(fetch(key))
-    except Exception as e:  # 주소(키 포함)가 새지 않게 오류 종류만 적는다
-        print(f"특보현황 수집 실패: {type(e).__name__}: {e}", file=sys.stderr)  # 예외 문구에는 주소(키)가 들어가지 않는다
+    except TransientError as e:
+        # 일시 오류는 실패로 표시하지 않는다(5분마다 실패 알림이 쌓이지 않게). 파일은 그대로, 3시간 넘으면 화면이 띠를 숨긴다.
+        print(f"::warning::특보현황 수집을 건너뜀: {e}")
+        return 0
+    except Exception as e:  # 주소(키 포함)가 새지 않게 예외 문구만 적는다
+        print(f"특보현황 수집 실패: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     now = dt.datetime.now(KST)
     alerts = build_alerts(rows, now)

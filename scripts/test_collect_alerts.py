@@ -5,7 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collect_alerts import KST, build_alerts, parse_now_data, write_if_changed, zone_matches
+import io
+import urllib.error
+from unittest import mock
+
+import collect_alerts
+from collect_alerts import KST, PermanentError, TransientError, build_alerts, fetch, parse_now_data, write_if_changed, zone_matches
 
 HEAD = "#START7777\n# REG_UP  REG_UP_KO  REG_ID  REG_KO  TM_FC  TM_EF  WRN  LVL  CMD  ED_TM\n"
 # 실제 응답(2026-11-29)에서 옮긴 줄: 평창군산지 강풍 '예비'는 아직 발효 전이라 띄우지 않는다.
@@ -97,6 +102,64 @@ class WriteTest(unittest.TestCase):
         write_if_changed(self.path, self.alert, NOW)
         self.assertTrue(write_if_changed(self.path, [], NOW + dt.timedelta(minutes=30)))
         self.assertEqual(json.loads(self.path.read_text())["alerts"], [])
+
+
+class FetchTest(unittest.TestCase):
+    """기상청이 가끔 느리거나 5xx를 내서 재시도한다. 키 오류는 재시도하지 않는다."""
+
+    @staticmethod
+    def ok(body: bytes):
+        res = mock.MagicMock()
+        res.read.return_value = body
+        res.__enter__.return_value = res
+        return res
+
+    def http_error(self, code):
+        return urllib.error.HTTPError("https://example.invalid", code, "x", None, io.BytesIO())
+
+    def run_fetch(self, side_effect):
+        with mock.patch.object(collect_alerts.urllib.request, "urlopen", side_effect=side_effect) as m, mock.patch.object(collect_alerts.time, "sleep"):
+            try:
+                return fetch("KEY"), m.call_count
+            except Exception as e:
+                return e, m.call_count
+
+    def test_retries_timeouts_then_succeeds_and_decodes_euc_kr(self):
+        body = "#START7777\n특보현황\n".encode("euc-kr")
+        result, calls = self.run_fetch([TimeoutError(), self.http_error(504), self.ok(body)])
+        self.assertEqual(calls, 3)
+        self.assertIn("특보현황", result)
+
+    def test_gives_up_after_three_attempts_as_transient(self):
+        err, calls = self.run_fetch([TimeoutError()] * 3)
+        self.assertEqual(calls, 3)
+        self.assertIsInstance(err, TransientError)
+        self.assertNotIn("KEY", str(err))
+
+    def test_bad_key_fails_immediately_without_retry(self):
+        err, calls = self.run_fetch([self.http_error(401), self.ok(b"x")])
+        self.assertEqual(calls, 1)
+        self.assertIsInstance(err, PermanentError)
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, fetch_effect, key="KEY"):
+        out = Path(tempfile.mkdtemp()) / "alerts.json"
+        env = {"KMA_AUTH_KEY": key} if key else {}
+        with mock.patch.dict("os.environ", env, clear=True), mock.patch.object(collect_alerts, "fetch", side_effect=fetch_effect), mock.patch("sys.argv", ["x", "--out", str(out)]):
+            return collect_alerts.main(), out
+
+    def test_transient_failure_exits_ok_and_leaves_file_alone(self):
+        code, out = self.run_main(TransientError("3번 모두 실패"))
+        self.assertEqual(code, 0)
+        self.assertFalse(out.exists())
+
+    def test_bad_key_and_missing_key_fail_the_run(self):
+        self.assertEqual(self.run_main(PermanentError("HTTP 401"))[0], 1)
+        self.assertEqual(self.run_main(None, key="")[0], 1)
+
+    def test_garbage_response_fails_the_run(self):
+        self.assertEqual(self.run_main(["<html>점검 중</html>"])[0], 1)
 
 
 if __name__ == "__main__":
