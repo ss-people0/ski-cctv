@@ -45,7 +45,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .row-art { position: relative; display: block; flex: none; width: 100%; min-height: 0; overflow: hidden; aspect-ratio: 16 / 9; max-height: 240px; background: var(--theme-bg, var(--ice-light)); }
 .row-alert { position: absolute; top: 0; right: 0; left: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
 .row-alert.warning { background: #cf3b40; color: #fff; }
-.row-alert.watch { background: #1f8353; color: #fff; }
+.row-alert.watch { background: #f5b82e; color: #3b2a00; }
+.row-alert.preliminary { background: #1f8353; color: #fff; }
 .row-alert-icon { display: inline-block; animation: row-alert-pulse 1s ease-in-out infinite; }
 @keyframes row-alert-pulse { 50% { transform: scale(1.25); opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .row-alert-icon { animation: none; } }

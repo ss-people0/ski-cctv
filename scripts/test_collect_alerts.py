@@ -10,7 +10,7 @@ import urllib.error
 from unittest import mock
 
 import collect_alerts
-from collect_alerts import KST, PermanentError, TransientError, build_alerts, fetch, parse_now_data, write_if_changed, zone_matches
+from collect_alerts import KST, PermanentError, TransientError, build_alerts, fetch, parse_now_data, starts_at, write_if_changed, zone_matches
 
 HEAD = "#START7777\n# REG_UP  REG_UP_KO  REG_ID  REG_KO  TM_FC  TM_EF  WRN  LVL  CMD  ED_TM\n"
 # 실제 응답(2026-11-29)에서 옮긴 줄: 평창군산지 강풍 '예비'는 아직 발효 전이라 띄우지 않는다.
@@ -47,8 +47,19 @@ class BuildTest(unittest.TestCase):
     def build(self, *lines):
         return build_alerts(parse_now_data(HEAD + "".join(lines)), NOW)
 
-    def test_preliminary_and_sea_alerts_are_not_shown(self):
-        self.assertEqual(self.build(REAL), [])
+    def test_real_preliminary_wind_shows_for_pyeongchang_and_jeongseon_but_sea_alert_does_not(self):
+        # 2026-11-29 저녁 실제 응답: 평창군산지·정선군산지 강풍 예비(발효 예정 11/30 새벽), 동해 풍랑은 바다라 제외
+        alerts = build_alerts(parse_now_data(HEAD + REAL), dt.datetime(2026, 11, 29, 18, 0, tzinfo=KST))
+        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "high1", "phoenix", "yongpyong"])
+        one = next(a for a in alerts if a["resortId"] == "yongpyong")
+        self.assertEqual((one["kind"], one["level"], one["startsAt"], one["issuedAt"]), ("wind", "preliminary", "11월 30일 새벽(0~6시)", "2026-11-29T04:00"))
+
+    def test_preliminary_whose_start_has_passed_is_dropped(self):
+        self.assertEqual(self.build(row(lvl="예비", ef="202611300558")), [])  # NOW=11/30 09:00 → 이미 지난 예비
+
+    def test_watch_beats_preliminary_of_same_kind(self):
+        alerts = self.build(row(lvl="예비", ef="202611301759"), row(lvl="주의"))
+        self.assertEqual({(a["kind"], a["level"]) for a in alerts}, {("snow", "watch")})
 
     def test_in_effect_watch_in_zone(self):
         alerts = self.build(row())
@@ -60,7 +71,7 @@ class BuildTest(unittest.TestCase):
         alerts = self.build(row(lvl="주의"), row(lvl="경보", fc="202611300700"))
         self.assertEqual({(a["kind"], a["level"]) for a in alerts}, {("snow", "warning")})
 
-    def test_not_yet_effective_and_cancelled_are_hidden(self):
+    def test_not_yet_effective_watch_and_cancelled_are_hidden(self):
         self.assertEqual(self.build(row(ef="202611301200")), [])
         self.assertEqual(self.build(row(cmd="해제")), [])
 
@@ -72,6 +83,11 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(plain, set())  # 용평·알펜시아·휘닉스는 산지 구역만
         self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군평지"))}, {"vivaldi"})
         self.assertEqual({a["resortId"] for a in self.build(row(zone="태백시"))}, {"o2"})
+
+    def test_starts_at_decodes_the_slot_table(self):
+        self.assertEqual(starts_at("202612011759"), "12월 1일 늦은 오후(15~18시)")
+        self.assertEqual(starts_at("202612012358"), "12월 1일 밤(18~24시)")
+        self.assertEqual(starts_at("202612011230"), "12월 1일 12:30")  # 표에 없으면 시각 그대로
 
     def test_zone_name_matching(self):
         self.assertTrue(zone_matches("평창군산지", "평창군", True))

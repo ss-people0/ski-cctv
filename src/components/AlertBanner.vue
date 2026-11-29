@@ -4,7 +4,7 @@ import { alertText, alertTitle, topLevel, type WeatherAlert } from '../data/aler
 
 // 상세 일러스트 맨 위에 붙는 얇은 특보 띠. 글이 길어도 오른쪽에서 왼쪽으로 흘러 끝까지 읽힌다.
 // 움직임을 줄인 기기(prefers-reduced-motion)에서는 흐르지 않고 줄바꿈으로 전부 보여 준다.
-// 주의보는 초록, 경보는 빨강.
+// 경보는 빨강, 주의보는 노랑, 예비특보(아직 발효 전 예고)는 초록.
 // 여러 특보가 동시에 발효 중이면 가장 심한 것이 라벨에 오고, 흐르는 글에는 전부 이어서 나온다.
 const props = defineProps<{ alerts: WeatherAlert[] }>()
 
@@ -30,12 +30,14 @@ const speed = computed(() => `${Math.max(12, Math.round(text.value.length * 0.22
 <style scoped>
 .alert-bar { position: absolute; top: 0; right: 0; left: 0; z-index: 4; display: flex; align-items: stretch; height: 30px; font-size: 0.78rem; font-weight: 800; letter-spacing: -0.01em; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22); }
 .alert-bar.warning { background: #cf3b40; color: #fff; }
-.alert-bar.watch { background: #1f8353; color: #fff; }
+.alert-bar.watch { background: #f5b82e; color: #3b2a00; }
+.alert-bar.preliminary { background: #1f8353; color: #fff; }
 
 /* 왼쪽 고정 라벨: 흐르는 글과 따로 두어 무슨 특보인지는 항상 보인다 */
 .alert-tag { position: relative; z-index: 1; display: flex; flex: none; align-items: center; gap: 4px; padding: 0 10px 0 12px; white-space: nowrap; }
 .warning .alert-tag { background: #a82a2f; }
-.watch .alert-tag { background: #17663f; }
+.watch .alert-tag { background: #dc9b0d; }
+.preliminary .alert-tag { background: #17663f; }
 .alert-icon { display: inline-block; animation: alert-pulse 1s ease-in-out infinite; }
 @keyframes alert-pulse { 50% { transform: scale(1.25); opacity: 0.55; } }
 

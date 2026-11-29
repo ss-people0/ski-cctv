@@ -3,7 +3,7 @@
 // 파일이 비어 있거나 낡았으면 띠는 뜨지 않는다 — 해제된 특보를 계속 보여 주는 것보다 안전하다.
 // 기준 문구는 기상청 '기상특보 발표기준'(weather.go.kr/w/forecast/guide/standard.do) 원문에서 옮겼다.
 
-export type AlertLevel = 'watch' | 'warning' // 주의보 | 경보
+export type AlertLevel = 'preliminary' | 'watch' | 'warning' // 예비특보(발효 전 예고) | 주의보 | 경보
 export type AlertKind = 'snow' | 'cold' | 'wind' | 'rain' | 'dry' | 'heat' | 'dust' | 'fog' | 'typhoon'
 
 export interface WeatherAlert {
@@ -12,6 +12,7 @@ export interface WeatherAlert {
   level: AlertLevel
   issuedAt: string | null // 기상청 발표 시각(KST, "YYYY-MM-DDTHH:mm")
   zone?: string // 특보 구역 이름(예: 강원 평창군) — 있으면 문구에 넣는다
+  startsAt?: string // 예비특보만: 발효 예정 시간대 문구(예: '11월 30일 새벽(0~6시)')
 }
 
 export interface AlertsFile {
@@ -47,7 +48,8 @@ const KINDS: Record<AlertKind, { name: string; watch: string | null; warning: st
   fog: { name: '안개', watch: null, warning: null }, // 발표기준 원문을 확인하지 못해 수치를 적지 않는다
 }
 const KIND_ORDER = Object.keys(KINDS) as AlertKind[]
-const LEVEL_NAME: Record<AlertLevel, string> = { watch: '주의보', warning: '경보' }
+const LEVEL_NAME: Record<AlertLevel, string> = { preliminary: '예비특보', watch: '주의보', warning: '경보' }
+const LEVEL_RANK: Record<AlertLevel, number> = { warning: 0, watch: 1, preliminary: 2 } // 작을수록 먼저
 
 export async function loadAlerts(baseUrl: string): Promise<AlertsFile> {
   const empty: AlertsFile = { updatedAt: null, alerts: [] }
@@ -62,33 +64,37 @@ export async function loadAlerts(baseUrl: string): Promise<AlertsFile> {
   }
 }
 
-// 그 스키장의 현재 유효한 특보 전부. 경보가 먼저, 같은 단계면 KIND_ORDER 순.
+// 그 스키장의 현재 특보 전부. 경보 → 주의보 → 예비특보 순, 같은 단계면 KIND_ORDER 순.
 export function alertsFor(file: AlertsFile, resortId: string, now = Date.now()): WeatherAlert[] {
   if (!file.updatedAt || now - Date.parse(file.updatedAt) > ALERT_STALE_MS) return []
-  const rank = (a: WeatherAlert) => (a.level === 'warning' ? 0 : 100) + KIND_ORDER.indexOf(a.kind)
+  const rank = (a: WeatherAlert) => LEVEL_RANK[a.level] * 100 + KIND_ORDER.indexOf(a.kind)
   return file.alerts
-    .filter((a) => a.resortId === resortId && a.kind in KINDS && (a.level === 'watch' || a.level === 'warning'))
+    .filter((a) => a.resortId === resortId && a.kind in KINDS && a.level in LEVEL_RANK)
     .sort((a, b) => rank(a) - rank(b))
 }
 
-// 가장 높은 단계(주의보 초록 / 경보 빨강을 정하는 값)
-export const topLevel = (list: WeatherAlert[]): AlertLevel => (list.some((a) => a.level === 'warning') ? 'warning' : 'watch')
+// 가장 높은 단계(경보 빨강 / 주의보 초록 / 예비특보 노랑을 정하는 값)
+export const topLevel = (list: WeatherAlert[]): AlertLevel => list.reduce<AlertLevel>((top, a) => (LEVEL_RANK[a.level] < LEVEL_RANK[top] ? a.level : top), 'preliminary')
 
-export const alertTitle = (a: WeatherAlert) => `${KINDS[a.kind].name}${LEVEL_NAME[a.level]}`
+export const alertTitle = (a: WeatherAlert) => `${KINDS[a.kind].name}${LEVEL_NAME[a.level]}` // 대설주의보 · 강풍예비특보
 
 // 띠에 흐르는 한 문장(길어도 흘러가며 끝까지 보인다).
 export function alertText(a: WeatherAlert): string {
-  const rule = KINDS[a.kind][a.level]
   const when = a.issuedAt ? ` · 기상청 ${Number(a.issuedAt.slice(5, 7))}월 ${Number(a.issuedAt.slice(8, 10))}일 ${a.issuedAt.slice(11, 16)} 발표` : ''
   const zone = a.zone ? `${a.zone} ` : ''
+  if (a.level === 'preliminary') return `${zone}${alertTitle(a)}${a.startsAt ? ` · ${a.startsAt} 발효 예정` : ' · 발효 예정'}${when} · 출처 기상청`
+  const rule = KINDS[a.kind][a.level]
   return `${zone}${alertTitle(a)} 발효 중${rule ? ` · ${rule}` : ''}${when} · 출처 기상청`
 }
 
-// 목록 카드의 작은 문구. 한 건이면 단계까지: "대설주의보 발효중" / "대설경보 발효중"(색과 글이 같은 말을 한다).
-// 여러 건이면 "대설·한파특보 발효중", 셋 이상이면 "대설·한파 외 1건 특보 발효중"(색은 가장 심한 단계).
+// 목록 카드의 작은 문구. 발효 중인 특보가 있으면 그것만(예비특보는 상세 띠에서 보여 준다), 없으면 예비특보.
+//  한 건: "대설주의보 발효중" / "대설경보 발효중" / "강풍예비특보". 여러 건: "대설·한파특보 발효중"(예비만이면 "대설·한파 예비특보"),
+//  종류가 셋 이상이면 "대설·한파 외 1건 특보 발효중". 색은 가장 심한 단계.
 export function alertSummary(list: WeatherAlert[]): string {
-  if (list.length === 1) return `${alertTitle(list[0])} 발효중`
-  const names = [...new Set(list.map((a) => KINDS[a.kind].name))]
-  const shown = names.slice(0, 2).join('·')
-  return `${shown}${names.length > 2 ? ` 외 ${names.length - 2}건 ` : ''}특보 발효중`
+  const inEffect = list.filter((a) => a.level !== 'preliminary')
+  const shown = inEffect.length ? inEffect : list
+  if (shown.length === 1) return `${alertTitle(shown[0])}${inEffect.length ? ' 발효중' : ''}`
+  const names = [...new Set(shown.map((a) => KINDS[a.kind].name))]
+  const head = names.slice(0, 2).join('·') + (names.length > 2 ? ` 외 ${names.length - 2}건` : '')
+  return inEffect.length ? `${head}${names.length > 2 ? ' ' : ''}특보 발효중` : `${head} 예비특보`
 }

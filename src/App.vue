@@ -27,7 +27,7 @@ const alertsFile = shallowRef<AlertsFile>({ updatedAt: null, alerts: [] })
 onMounted(async () => {
   alertsFile.value = await loadAlerts(import.meta.env.BASE_URL)
 })
-// 개발 서버에서만 ?alertDemo=watch|warning|multi 로 띠 모양을 미리 본다(배포 빌드에는 없다).
+// 개발 서버에서만 ?alertDemo=watch|warning|prelim|multi 로 띠 모양을 미리 본다(배포 빌드에는 없다).
 const demoLevel = import.meta.env.DEV ? new URLSearchParams(location.search).get('alertDemo') : null
 
 // 목록 카드에 보여줄 스키장별 현재 날씨(한 번에 받아둔다).
@@ -50,6 +50,7 @@ const currentResort = computed(() => sortedResorts.find((resort) => resort.id ==
 function alertsOf(resortId: string): WeatherAlert[] {
   const mk = (kind: WeatherAlert['kind'], level: WeatherAlert['level']): WeatherAlert => ({ resortId, kind, level, issuedAt: '2026-12-01T09:30', zone: resorts.find((r) => r.id === resortId)?.region })
   if (demoLevel === 'watch' || demoLevel === 'warning') return [mk('snow', demoLevel)]
+  if (demoLevel === 'prelim') return [{ ...mk('wind', 'preliminary'), startsAt: '11월 30일 새벽(0~6시)', issuedAt: '2026-11-29T04:00' }]
   if (demoLevel === 'multi') return [mk('snow', 'warning'), mk('cold', 'watch'), mk('wind', 'watch')]
   return alertsFor(alertsFile.value, resortId)
 }

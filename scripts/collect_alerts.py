@@ -55,18 +55,36 @@ KINDS = {"대설": "snow", "한파": "cold", "강풍": "wind", "호우": "rain",
 # 특보가 계속 유효해도 이 시간마다 수집 시각을 갱신해 둔다(화면은 3시간 넘은 파일을 믿지 않는다).
 HEARTBEAT = dt.timedelta(minutes=90)
 
-LEVEL_RANK = {"watch": 1, "warning": 2}  # 같은 종류가 겹치면 경보가 이긴다
+LEVEL_RANK = {"preliminary": 0, "watch": 1, "warning": 2}  # 같은 종류가 겹치면 센 쪽이 이긴다
 
 FIELDS = ["reg_up", "reg_up_ko", "reg_id", "reg_ko", "tm_fc", "tm_ef", "wrn", "lvl", "cmd", "ed_tm"]
 
 
 def level_of(lvl: str) -> str | None:
-    """특보수준 → watch/warning. '예비'(아직 발효 전 예고)는 화면에 띄우지 않는다."""
+    """특보수준 → preliminary/watch/warning. '예비'는 아직 발효 전 예고(특보)다."""
+    if lvl.startswith("예비"):
+        return "preliminary"
     if lvl.startswith("주의"):
         return "watch"
     if lvl in ("경보", "중대경보"):
         return "warning"
     return None
+
+
+# 예비특보의 발효시각(TM_EF)은 시각이 아니라 시간대를 뜻한다(응답 머리말의 매칭표).
+PRELIMINARY_SLOTS = {
+    "0259": "새벽(0~3시)", "0559": "새벽(3~6시)", "0859": "아침(6~9시)", "1159": "오전(9~12시)",
+    "1459": "낮(12~15시)", "1759": "늦은 오후(15~18시)", "2059": "저녁(18~21시)", "2359": "밤(21~24시)",
+    "1158": "오전(6~12시)", "1758": "오후(12~18시)", "0558": "새벽(0~6시)", "2358": "밤(18~24시)", "1458": "오후(12~18시)",
+}
+
+
+def starts_at(tm_ef: str) -> str | None:
+    """'202611300558' → '11월 30일 새벽(0~6시)'. 표에 없는 시각이면 'HH:MM'."""
+    if len(tm_ef) != 12 or not tm_ef.isdigit():
+        return None
+    slot = PRELIMINARY_SLOTS.get(tm_ef[8:12], f"{tm_ef[8:10]}:{tm_ef[10:12]}")
+    return f"{int(tm_ef[4:6])}월 {int(tm_ef[6:8])}일 {slot}"
 
 
 def parse_now_data(text: str) -> list[dict[str, str]]:
@@ -92,18 +110,23 @@ def fmt_time(tm: str) -> str | None:
 
 
 def build_alerts(rows: list[dict[str, str]], now: dt.datetime) -> list[dict]:
-    """스키장별 현재 유효한 특보. 같은 종류가 겹치면 경보 > 주의보, 같으면 최근 발표."""
+    """스키장별 현재 유효한 특보와 예비특보. 같은 종류가 겹치면 경보 > 주의보 > 예비, 같으면 최근 발표."""
     now_key = now.astimezone(KST).strftime("%Y%m%d%H%M")
     best: dict[tuple[str, str], dict] = {}
     for r in rows:
         kind = KINDS.get(r["wrn"])
         level = level_of(r["lvl"])
-        if kind is None or level is None or "해제" in r["cmd"] or r["tm_ef"] > now_key:
-            continue  # 해제됐거나, 아직 발효 전(발효시각이 미래)이면 띄우지 않는다
+        if kind is None or level is None or "해제" in r["cmd"]:
+            continue
+        # 주의보·경보는 발효시각이 지난 것만, 예비특보는 반대로 발효 예정(미래)인 것만 띄운다.
+        if (level == "preliminary") != (r["tm_ef"] > now_key):
+            continue
         for resort_id, (city, mountain) in RESORT_AREAS.items():
             if not zone_matches(r["reg_ko"], city, mountain):
                 continue
             alert = {"resortId": resort_id, "kind": kind, "level": level, "issuedAt": fmt_time(r["tm_fc"]), "zone": r["reg_ko"]}
+            if level == "preliminary":
+                alert["startsAt"] = starts_at(r["tm_ef"])
             old = best.get((resort_id, kind))
             if old is None or (LEVEL_RANK[level], r["tm_fc"]) > (LEVEL_RANK[old["level"]], old["_fc"]):
                 best[(resort_id, kind)] = {**alert, "_fc": r["tm_fc"]}
