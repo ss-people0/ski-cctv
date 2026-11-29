@@ -1,0 +1,24 @@
+name: Diagnose KMA reachability
+
+# 수동 실행 전용. 인증키 없이(잘못된 키로) 기상청 API허브까지 연결이 되는지, 얼마나 걸리는지만 본다.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe connection timings
+        run: |
+          probe() {
+            echo "== $1"
+            getent hosts "$2" | head -1 || echo "dns: 실패"
+            curl -s -o /dev/null -m 25 --connect-timeout 12 \
+              -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s http=%{http_code}\n" "$3" \
+              || echo "curl 종료코드=$? (28=시간 초과, 7=연결 거부, 35/60=TLS)"
+          }
+          probe "기상청 API허브(잘못된 키)" apihub.kma.go.kr "https://apihub.kma.go.kr/api/typ01/url/wrn_now_data.php?authKey=invalid"
+          probe "기상청 날씨누리" www.weather.go.kr "https://www.weather.go.kr/w/index.do"
+          probe "공공데이터포털" www.data.go.kr "https://www.data.go.kr/"
+          probe "대조군: Open-Meteo(해외)" api.open-meteo.com "https://api.open-meteo.com/v1/forecast?latitude=37&longitude=128&current=temperature_2m"
