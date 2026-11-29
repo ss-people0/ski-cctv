@@ -26,22 +26,41 @@ jobs:
         with:
           python-version: "3.12"
       # 수동 실행은 전체, 예약 실행은 위 두 cron에 따라 나눈다. 안 모은 곳은 기존 값 유지.
-      - env:
+      - name: Pick resorts
+        env:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$SCHEDULE" in
-            "47 0,3,7 * * *") args="phoenix" ;;
-            "") args="" ;;
-            *) args="--exclude phoenix" ;;
+            "47 0,3,7 * * *") echo "SLOPE_ARGS=phoenix" >> "$GITHUB_ENV" ;;
+            "") echo "SLOPE_ARGS=" >> "$GITHUB_ENV" ;;
+            *) echo "SLOPE_ARGS=--exclude phoenix" >> "$GITHUB_ENV" ;;
           esac
-          python3 scripts/collect_slopes.py $args --out public/data/slopes.json
-        timeout-minutes: 3
-      - name: Commit if changed
+      - name: Collect and commit
         run: |
+          set -euo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/slopes.json
-          git diff --cached --quiet || git commit -m "chore: update slope status"
-          # 수집 중에 사람이 main에 올렸으면 그 위에 얹어서 push가 거절되지 않게 한다.
-          git pull --rebase
-          git push
+          # collect_slopes.py는 기존 slopes.json을 읽어 이번에 안 긁는 리조트 값을 지키고
+          # (당일 OPEN 표시도 이어 붙인다) 그러니 낡은 사본 위에서 돌면 안 된다.
+          # 그래서 수집 전에 main을 최신으로 맞추고, push가 거절되면 최신 main에서 다시 긁는다.
+          # (임시 파일을 그대로 덮어쓰면 그사이 다른 실행이 바꾼 리조트 값이 낡은 값으로 돌아간다.)
+          for attempt in 1 2 3; do
+            git fetch --quiet origin main
+            git reset --hard --quiet origin/main
+            python3 scripts/collect_slopes.py $SLOPE_ARGS --out public/data/slopes.json
+            git add public/data/slopes.json
+            if git diff --cached --quiet; then
+              echo "slopes.json 변경 없음"
+              exit 0
+            fi
+            git commit --quiet -m "chore: update slope status"
+            if git push --quiet origin HEAD:main; then
+              echo "push 완료 (시도 $attempt)"
+              exit 0
+            fi
+            echo "::warning::push가 거절됨 (시도 $attempt/3) — 최신 main에서 다시 수집합니다"
+            sleep $((attempt * 5))
+          done
+          echo "::error::3번 시도해도 push하지 못했습니다"
+          exit 1
+        timeout-minutes: 10

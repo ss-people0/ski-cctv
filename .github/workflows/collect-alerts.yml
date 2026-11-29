@@ -22,15 +22,40 @@ jobs:
         with:
           python-version: "3.12"
       # 기상청 API허브 인증키는 저장소 비밀값 KMA_AUTH_KEY. 로그에 찍지 않는다.
-      - env:
+      - name: Collect
+        env:
           KMA_AUTH_KEY: ${{ secrets.KMA_AUTH_KEY }}
-        run: python3 scripts/collect_alerts.py --out public/data/alerts.json
+        run: |
+          python3 scripts/collect_alerts.py --out public/data/alerts.json
+          # 커밋 단계에서 main을 최신으로 맞추므로, 방금 만든 결과를 따로 들고 간다.
+          # alerts.json은 기상청 응답만으로 통째로 새로 만드는 파일이라, 최신 main 위에
+          # 그대로 덮어써도 다른 실행이 남긴 값을 잃지 않는다.
+          cp public/data/alerts.json "$RUNNER_TEMP/alerts.json"
         timeout-minutes: 3
       - name: Commit if changed
         run: |
+          set -euo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/alerts.json
-          git diff --cached --quiet || git commit -m "chore: update weather alerts"
-          git pull --rebase
-          git push
+          for attempt in 1 2 3; do
+            # 큐에 있는 동안이나 수집하는 동안 다른 실행이 main에 올렸을 수 있다.
+            # rebase는 같은 파일에서 충돌하므로, 최신 main으로 맞춘 뒤 방금 만든 결과를 다시 놓는다.
+            git fetch --quiet origin main
+            git reset --hard --quiet origin/main
+            cp "$RUNNER_TEMP/alerts.json" public/data/alerts.json
+            git add public/data/alerts.json
+            if git diff --cached --quiet; then
+              echo "alerts.json 변경 없음"
+              exit 0
+            fi
+            git commit --quiet -m "chore: update weather alerts"
+            if git push --quiet origin HEAD:main; then
+              echo "push 완료 (시도 $attempt)"
+              exit 0
+            fi
+            # 맞춘 뒤 push하기 전에 또 올라온 경우 — 다시 최신 main에서 시도한다.
+            echo "::warning::push가 거절됨 (시도 $attempt/3) — 최신 main에서 다시 시도합니다"
+            sleep $((attempt * 5))
+          done
+          echo "::error::3번 시도해도 push하지 못했습니다"
+          exit 1
