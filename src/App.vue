@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
 import CamPickList from './components/CamPickList.vue'
 import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
@@ -71,9 +71,10 @@ const weather = shallowRef<Weather | null>(null)
 let listScrollY = 0
 
 // 화면을 옮길 때는 재생 중인 영상을 멈춘다(보이지 않는 채 재생 방지).
-async function openResort(id: string) {
+async function openResort(id: string, pushHistory = true) {
   playingCamId.value = null
   listScrollY = window.scrollY
+  if (pushHistory) history.pushState({ resortId: id }, '') // 브라우저 뒤로가기로 목록에 돌아오게
   selectedId.value = id
   weather.value = null
   window.scrollTo({ top: 0 })
@@ -82,7 +83,29 @@ async function openResort(id: string) {
   const result = await fetchWeather(resort.coord.lat, resort.coord.lon)
   if (selectedId.value === id) weather.value = result // 늦게 온 응답이 다른 스키장에 안 뜨게
 }
-async function goBack() {
+// ← 버튼: 화면은 바로 바꾸고, 쌓아둔 히스토리 한 칸도 같이 되돌린다.
+function goBack() {
+  showList()
+  if (history.state?.resortId) history.back()
+}
+
+// 브라우저 뒤로/앞으로: 히스토리 상태에 맞춰 화면을 맞춘다.
+function onPopState() {
+  const id: string | null = history.state?.resortId ?? null
+  if (id === selectedId.value) return
+  if (id) void openResort(id, false)
+  else void showList()
+}
+onMounted(() => {
+  history.scrollRestoration = 'manual' // 스크롤 복원은 showList가 맡는다
+  window.addEventListener('popstate', onPopState)
+  // 새로고침해도 히스토리 상태는 남아 있으니, 상세를 보던 중이었다면 그 스키장을 다시 연다.
+  const savedId: unknown = history.state?.resortId
+  if (typeof savedId === 'string' && sortedResorts.some((r) => r.id === savedId)) void openResort(savedId, false)
+})
+onUnmounted(() => window.removeEventListener('popstate', onPopState))
+
+async function showList() {
   playingCamId.value = null
   selectedId.value = null
   weather.value = null

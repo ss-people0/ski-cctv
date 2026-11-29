@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { nextTick } from 'vue'
 import App from './App.vue'
 import { resorts } from './data/cams'
 import { todayKst } from './data/slopeStatus'
@@ -10,6 +11,7 @@ import { playingCamId } from './playingCam'
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   playingCamId.value = null
+  history.replaceState(null, '') // 앞 테스트가 남긴 히스토리 상태가 화면을 열지 않게
 })
 
 const ORDER = [
@@ -215,6 +217,33 @@ test('the back button returns to the list', async () => {
 
   expect(app.find('.resort-detail').exists()).toBe(false)
   expect(app.findAll('.resort-row')).toHaveLength(resorts.length)
+})
+
+test('the browser back button returns to the list, forward reopens the resort', async () => {
+  const app = mount(App)
+  await app.findAll('.resort-row')[1].trigger('click')
+  expect(history.state?.resortId).toBeTruthy()
+  const openedState = history.state
+
+  history.replaceState(null, '') // 브라우저 뒤로가기 = 목록 항목으로 돌아간 상태
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  await nextTick()
+  expect(app.find('.resort-detail').exists()).toBe(false)
+
+  history.replaceState(openedState, '') // 앞으로가기 = 상세 항목
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  await nextTick()
+  expect(app.find('.resort-detail').exists()).toBe(true)
+})
+
+test('reloading while a resort is open keeps that resort open', async () => {
+  const target = resorts[1]
+  history.replaceState({ resortId: target.id }, '') // 새로고침 후에도 남아 있는 히스토리 상태
+
+  const app = mount(App)
+  await nextTick()
+
+  expect(app.get('.resort-detail h2').text()).toBe(target.name)
 })
 
 test('navigating stops any cam that was playing', async () => {
