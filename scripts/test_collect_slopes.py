@@ -3,10 +3,13 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import datetime as dt
 
+import collect_slopes
 from collect_slopes import (
+    elysian,
     alpensia_current_season,
     apply_yongpyong_lifts,
     keep_uncollected,
@@ -25,6 +28,43 @@ from collect_slopes import (
     parse_yongpyong_rows,
     stick_open,
 )
+
+
+class ElysianTest(unittest.TestCase):
+    """엘리시안 강촌 API의 DIVISION은 시간대가 아니라 난이도다(2026-11-29 수정)."""
+
+    RESPONSE = {
+        "data": [
+            {"SLOPE": "드래곤/래빗", "DIVISION": "초급", "WEEKLY": "1", "AFTERNOON_A": "0",
+             "NIGHT_TIME": "0", "LATE_AT_NIGHT": "0", "EARLY_DAWN": "0"},
+            {"SLOPE": "호스/제브라", "DIVISION": "중급", "WEEKLY": "0", "AFTERNOON_A": "0",
+             "NIGHT_TIME": "0", "LATE_AT_NIGHT": "0", "EARLY_DAWN": "0"},
+            {"SLOPE": "레퍼드", "DIVISION": "최상급", "WEEKLY": "0", "AFTERNOON_A": "0",
+             "NIGHT_TIME": "0", "LATE_AT_NIGHT": "0", "EARLY_DAWN": "0"},
+        ]
+    }
+
+    def collect(self, body=None):
+        payload = json.dumps(self.RESPONSE if body is None else body)
+        with mock.patch.object(collect_slopes, "get", return_value=(200, payload)):
+            return elysian()
+
+    def test_fills_level_from_division_and_no_slot(self):
+        out = self.collect()
+        self.assertEqual(out["httpStatus"], 200)
+        self.assertEqual(
+            [(s["name"], s["level"]) for s in out["slopes"]],
+            [("드래곤/래빗", "초급"), ("호스/제브라", "중급"), ("레퍼드", "최상급")],
+        )
+        # 난이도를 slot에 담으면 화면(slopeStatus.ts)이 난이도별로 묶지 못한다.
+        self.assertTrue(all("slot" not in s for s in out["slopes"]))
+        self.assertEqual(out["slopes"][0]["day"], "OPEN")
+        self.assertEqual(out["slopes"][0]["night"], "CLOSE")
+
+    def test_empty_data_is_partial_not_all_closed(self):
+        out = self.collect({"data": []})
+        self.assertEqual(out["status"], "partial")
+        self.assertEqual(out["slopes"], [])
 
 
 class ParseAlpensiaRecordsTest(unittest.TestCase):

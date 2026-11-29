@@ -512,9 +512,11 @@ def elysian() -> dict[str, Any]:
         return "OPEN" if str(v) == "1" else "CLOSE"
 
     for r in rows:
+        # DIVISION은 시간대가 아니라 **공식 난이도**(초급·중급·최상급)다. slot으로 담으면
+        # 화면이 난이도 없이 한 덩어리로 묶어 버린다(2026-11-29 수정).
         out["slopes"].append({
             "name": r.get("SLOPE"),
-            "slot": r.get("DIVISION"),
+            "level": r.get("DIVISION"),
             "day": on(r.get("WEEKLY")),
             "afternoon": on(r.get("AFTERNOON_A")),
             "night": on(r.get("NIGHT_TIME")),
