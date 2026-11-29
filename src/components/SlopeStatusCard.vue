@@ -77,7 +77,9 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <p v-else-if="board.byNotice" class="preseason">공식 현황이 비어 있어 개장 공지 기준으로 보여 드려요.</p>
       <p v-else-if="board.asOf" class="preseason">{{ asOfText }} 기준이에요. 오늘 현황은 아침 8시쯤 바뀌어요.</p>
 
-      <div v-show="!collapsed" id="slope-list" class="slope-list">
+      <!-- 접힘/펼침: 높이를 grid 행으로 부드럽게(0.25초). 접힌 동안은 보이지도 포커스되지도 않게 한다. -->
+      <div class="slope-wrap" :class="{ open: !collapsed }">
+      <div id="slope-list" class="slope-list" :style="{ visibility: collapsed ? 'hidden' : 'visible' }" :inert="collapsed">
         <div v-for="group in board.groups" :key="group.level" class="level-row" :class="{ 'no-level': !group.level }">
           <span v-if="group.level" class="level" :style="{ color: levelColor(group.level) }">{{ group.level }}</span>
           <ul class="chips">
@@ -93,6 +95,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
             <span aria-hidden="true">{{ s.icon }}</span>{{ s.label }}
           </li>
         </ul>
+      </div>
       </div>
     </template>
     <template v-else>
@@ -121,6 +124,10 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .slope-count { color: #316D50; font-size: 0.9rem; font-weight: 700; }
 .arrow { color: var(--muted); transition: transform 0.2s; }
 .arrow.up { transform: rotate(180deg); }
+.slope-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+.slope-wrap.open { grid-template-rows: 1fr; }
+.slope-list { min-height: 0; overflow: hidden; transition: visibility 0.25s; }
+@media (prefers-reduced-motion: reduce) { .slope-wrap, .slope-list, .arrow { transition: none; } }
 .progress { height: 4px; margin: 8px 0 10px; border-radius: 999px; background: #F0EFF3; overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: inherit; background: #4FA77A; }
 

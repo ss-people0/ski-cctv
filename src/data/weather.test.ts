@@ -9,7 +9,8 @@ test('clear sky shows sun by day and moon by night, temperature rounded', () => 
 
 test('snow codes map to a snow icon', () => {
   expect(weatherFrom(71, -5, true).icon).toBe('❄️')
-  expect(weatherFrom(85, -5, true).label).toBe('눈')
+  expect(weatherFrom(77, -5, true).icon).toBe('❄️')
+  expect(weatherFrom(85, -5, true).label).toBe('소낙눈')
 })
 
 test('overcast and rain map correctly', () => {
@@ -23,4 +24,9 @@ test('every resort has coordinates for weather lookup', () => {
     expect(resort.coord!.lat).toBeGreaterThan(33)
     expect(resort.coord!.lat).toBeLessThan(39)
   })
+})
+
+test('snow and rain icons are visibly different', () => {
+  expect(weatherFrom(73, -2, true).icon).not.toBe(weatherFrom(63, 2, true).icon)
+  expect(weatherFrom(85, -2, true).icon).not.toBe(weatherFrom(81, 2, true).icon)
 })
