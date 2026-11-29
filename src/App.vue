@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, shallowRef } from 'vue'
 import CamPickList from './components/CamPickList.vue'
 import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
@@ -67,9 +67,13 @@ const currentSlopes = computed(() => {
 // 스키장을 열 때마다 그 위치의 현재 날씨를 실시간으로 받아온다(Open-Meteo).
 const weather = shallowRef<Weather | null>(null)
 
+// 목록에서 스키장을 열 때의 스크롤 위치. ←로 돌아오면 여기로 되돌린다.
+let listScrollY = 0
+
 // 화면을 옮길 때는 재생 중인 영상을 멈춘다(보이지 않는 채 재생 방지).
 async function openResort(id: string) {
   playingCamId.value = null
+  listScrollY = window.scrollY
   selectedId.value = id
   weather.value = null
   window.scrollTo({ top: 0 })
@@ -78,11 +82,12 @@ async function openResort(id: string) {
   const result = await fetchWeather(resort.coord.lat, resort.coord.lon)
   if (selectedId.value === id) weather.value = result // 늦게 온 응답이 다른 스키장에 안 뜨게
 }
-function goBack() {
+async function goBack() {
   playingCamId.value = null
   selectedId.value = null
   weather.value = null
-  window.scrollTo({ top: 0 })
+  await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
+  window.scrollTo({ top: listScrollY })
 }
 
 // "033-330-3126~7, 033-330-6373"처럼 여러 번호가 있으면 첫 번호로 전화를 건다.
