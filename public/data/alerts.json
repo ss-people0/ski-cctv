@@ -1,47 +1,4 @@
 {
-  "updatedAt": "2026-11-30T23:20:59Z",
-  "alerts": [
-    {
-      "resortId": "o2",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "태백시"
-    },
-    {
-      "resortId": "yongpyong",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "alpensia",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "phoenix",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "high1",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "정선군산지"
-    },
-    {
-      "resortId": "vivaldi",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-01T03:40",
-      "zone": "홍천군산지"
-    }
-  ]
+  "updatedAt": "2026-11-30T23:30:35Z",
+  "alerts": []
 }
