@@ -161,5 +161,5 @@ export function iconFor(code: number | null | undefined, isDay: boolean | number
 export const iconLabelFor = (code: number | null | undefined, isDay: boolean | number = true) =>
   ICON_LABELS[iconFor(code, isDay)]
 
-// GitHub Pages(/ski-cctv/) 하위 경로에서도 맞게 — Vite base(‘./’)를 붙인다.
+// GitHub Pages(/ski-cctv/) 하위 경로에서도 맞게 — Vite base('./')를 붙인다.
 export const iconUrl = (file: string) => `${import.meta.env.BASE_URL}${ICON_DIR}${file}`
