@@ -345,9 +345,10 @@ test('footer notes this is an unaffiliated personal page', () => {
   expect(credit.text()).toContain('개인 페이지')
 })
 
-// X6+ 통합시즌권 배지: 목록은 일러스트(.row-art) 안쪽 우측 하단, 상세는 일러스트 우측 하단.
-// 일러스트 박스 '안'에 있어야 카드 오른쪽으로 튀어나가지 않는다(overflow: hidden + 안쪽 여백 7px).
-test('the list card shows the X6+ badge only on the six pass resorts, inside the illustration box', () => {
+// X6+ 통합시즌권 로고(X6Mark.vue): 목록은 일러스트(.row-art) 안쪽 우측 하단, 상세는 일러스트 우측 하단.
+// 일러스트 박스 '안'에 있어야 카드 오른쪽으로 튀어나가지 않는다(overflow: hidden + 안쪽 여백).
+// 박스·'통합시즌권' 글자 없이 로고(SVG)만 그린다(2026-11-30 사용자 요청).
+test('the list card shows the X6+ logo mark only on the six pass resorts, inside the illustration box', () => {
   const app = mount(App)
   const rows = app.findAll('.resort-row')
 
@@ -363,20 +364,28 @@ test('the list card shows the X6+ badge only on the six pass resorts, inside the
   ])
   for (const row of withBadge) {
     const art = row.get('.row-art')
-    expect(art.get('.row-pass').text()).toBe('X6+') // 일러스트 박스 안쪽에 붙는다(카드 밖으로 나가지 않게)
+    const mark = art.get('.row-pass')
+    expect(mark.element.tagName.toLowerCase()).toBe('svg') // 카드 밖으로 나가지 않게 일러스트 박스 안쪽에 붙는다
+    expect(mark.attributes('aria-label')).toBe('X6+')
+    expect(mark.findAll('path').length).toBeGreaterThan(0) // 로고는 획으로 그린다(박스·글자 없음)
+    expect(mark.text()).toBe('')
+    expect(row.text()).not.toContain('통합시즌권')
   }
   // 나머지 7곳에는 없다 — 휘닉스만 예로 들어 확인한다.
   expect(rows.find((row) => row.text().includes('휘닉스'))!.find('.row-pass').exists()).toBe(false)
 })
 
-test('the detail illustration shows "X6+ 통합시즌권" opposite the weather chip, and hides it while a cam plays', async () => {
+test('the detail illustration shows the X6+ logo mark opposite the weather chip, and hides it while a cam plays', async () => {
   const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
   const rowOf = (name: string) => app.findAll('.resort-row').find((row) => row.text().includes(name))!
 
   await rowOf('모나용평').trigger('click')
-  expect(app.get('.detail-hero .hero-pass').text()).toBe('X6+ 통합시즌권')
+  const mark = app.get('.detail-hero .hero-pass')
+  expect(mark.element.tagName.toLowerCase()).toBe('svg')
+  expect(mark.attributes('aria-label')).toBe('X6+')
+  expect(app.get('.detail-hero').text()).not.toContain('통합시즌권')
 
-  // 영상을 켜면 일러스트가 가려지므로 배지도 숨긴다.
+  // 영상을 켜면 일러스트가 가려지므로 로고도 숨긴다.
   await app.findAll('.pick')[0].trigger('click')
   expect(app.find('.detail-hero .hero-pass').exists()).toBe(false)
   await app.get('.detail-hero .close').trigger('click')

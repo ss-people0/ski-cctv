@@ -53,7 +53,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .row-alert.preliminary { background: #1f8353; color: #fff; }
 .row-alert-icon { display: inline-block; animation: row-alert-pulse 1s ease-in-out infinite; }
 /* X6+ 통합시즌권 배지: 일러스트(.row-art) 안쪽 우측 하단. overflow: hidden 안에서 안쪽 여백(7px)만큼만 띄워 카드 밖으로 튀어나가지 않는다. */
-.row-pass { position: absolute; right: 7px; bottom: 7px; z-index: 2; padding: 3px 8px; border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 999px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(6px); color: var(--text); font-size: 0.7rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; pointer-events: none; box-shadow: 0 2px 6px rgba(70, 55, 130, 0.14); }
+/* X6+ 통합시즌권 로고(X6Mark.vue): 일러스트(.row-art) 안쪽 우측 하단. overflow: hidden 안에서 안쪽 여백만큼만 띄워 카드 밖으로 튀어나가지 않는다. */
+.row-pass { position: absolute; right: 8px; bottom: 6px; z-index: 2; width: auto; height: 22px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(36, 38, 60, 0.28)); }
 @keyframes row-alert-pulse { 50% { transform: scale(1.25); opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .row-alert-icon { animation: none; } }
 .row-art img, .hero-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
@@ -95,7 +96,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .hero-alert.preliminary { background: #1f8353; color: #fff; }
 .weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }
 /* X6+ 통합시즌권(상세 상단): 날씨 칩과 같은 화이트 글래스로 우측 하단에 앉혀 좌우 대칭을 이룬다. 높이를 날씨 칩(아이콘 26px + 여백 7px×2)과 같은 42px로 맞춘다. */
-.hero-pass { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: inline-flex; align-items: center; box-sizing: border-box; height: 42px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }
+/* X6+ 통합시즌권 로고(상세 상단): 왼쪽 아래 날씨 칩과 함께 우측 하단에 앉힌다. 글래스 박스가 없으니 칩(42px) 안에서 35px 높이로 무게를 맞춘다. */
+.hero-pass { position: absolute; right: 16px; bottom: 16px; z-index: 2; width: auto; height: 35px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(36, 38, 60, 0.28)); }
 
 .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 6px 6px; }
 .detail-head h2 { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
