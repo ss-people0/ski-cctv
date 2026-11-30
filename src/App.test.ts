@@ -344,3 +344,46 @@ test('footer notes this is an unaffiliated personal page', () => {
 
   expect(credit.text()).toContain('개인 페이지')
 })
+
+// X6+ 통합시즌권 배지: 목록은 일러스트(.row-art) 안쪽 우측 하단, 상세는 일러스트 우측 하단.
+// 일러스트 박스 '안'에 있어야 카드 오른쪽으로 튀어나가지 않는다(overflow: hidden + 안쪽 여백 7px).
+test('the list card shows the X6+ badge only on the six pass resorts, inside the illustration box', () => {
+  const app = mount(App)
+  const rows = app.findAll('.resort-row')
+
+  const withBadge = rows.filter((row) => row.find('.row-pass').exists())
+  expect(withBadge).toHaveLength(6)
+  expect(withBadge.map((row) => row.get('.resort-name').text())).toEqual([
+    '모나용평',
+    '지산리조트',
+    '하이원리조트',
+    '웰리힐리파크',
+    '알펜시아',
+    '엘리시안강촌',
+  ])
+  for (const row of withBadge) {
+    const art = row.get('.row-art')
+    expect(art.get('.row-pass').text()).toBe('X6+') // 일러스트 박스 안쪽에 붙는다(카드 밖으로 나가지 않게)
+  }
+  // 나머지 7곳에는 없다 — 휘닉스만 예로 들어 확인한다.
+  expect(rows.find((row) => row.text().includes('휘닉스'))!.find('.row-pass').exists()).toBe(false)
+})
+
+test('the detail illustration shows "X6+ 통합시즌권" opposite the weather chip, and hides it while a cam plays', async () => {
+  const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
+  const rowOf = (name: string) => app.findAll('.resort-row').find((row) => row.text().includes(name))!
+
+  await rowOf('모나용평').trigger('click')
+  expect(app.get('.detail-hero .hero-pass').text()).toBe('X6+ 통합시즌권')
+
+  // 영상을 켜면 일러스트가 가려지므로 배지도 숨긴다.
+  await app.findAll('.pick')[0].trigger('click')
+  expect(app.find('.detail-hero .hero-pass').exists()).toBe(false)
+  await app.get('.detail-hero .close').trigger('click')
+  expect(app.find('.detail-hero .hero-pass').exists()).toBe(true)
+
+  // X6+가 아닌 스키장(휘닉스 평창)에서는 상세에도 안 붙는다.
+  await app.get('.topbar-back').trigger('click')
+  await rowOf('휘닉스').trigger('click')
+  expect(app.find('.detail-hero .hero-pass').exists()).toBe(false)
+})

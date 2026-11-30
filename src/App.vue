@@ -217,7 +217,9 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           ><img :src="`illustrations/${resort.id}.jpg`" alt="" loading="lazy" decoding="async" />
           <span v-if="alertsOf(resort.id).length" class="row-alert" :class="topLevel(alertsOf(resort.id))"
             ><span class="row-alert-icon" aria-hidden="true">⚠️</span>{{ alertSummary(alertsOf(resort.id)) }}</span
-          ></span
+          >
+          <!-- X6+ 통합시즌권: 일러스트 안쪽 우측 하단. 카드 밖으로 나가지 않게 안쪽 여백만큼만 띄운다. -->
+          <span v-if="resort.seasonPass" class="row-pass">{{ resort.seasonPass }}</span></span
         >
         <span class="row-label" :style="themeVars(resort.id)">
           <span class="row-text">
@@ -254,6 +256,10 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           ><WeatherIcon :code="weather.code" :is-day="weather.isDay" :size="26" :label="weather.label" />{{
             weather.temp
           }}°</span
+        >
+        <!-- X6+ 통합시즌권: 일러스트가 보일 때만 우측 하단에 띄워 왼쪽 아래 날씨 칩과 좌우 대칭을 이룬다(영상 재생 중엔 숨김). -->
+        <span v-if="currentResort.seasonPass && !heroPlaying" class="hero-pass"
+          >{{ currentResort.seasonPass }} 통합시즌권</span
         >
         <HeroPlayer v-if="heroMode" :resort="currentResort" />
         <!-- 영상 재생 중엔 띠를 숨기므로, 대신 작은 배지로 특보를 계속 알린다(용평 먼저) -->

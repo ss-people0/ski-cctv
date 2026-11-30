@@ -12,11 +12,15 @@ export type Cam = { id: string; name: string; status: CamStatus; group?: string 
   | { type: 'link'; url: string | null }               // 직접 재생 불가 → 새 창 링크 (null이면 officialPage)
 );
 
+// 통합시즌권 이름. 지금은 X6+(26/27 시즌 6개 스키장 이용권) 하나뿐이다.
+export type SeasonPass = 'X6+';
+
 export interface Resort {
   id: string;
   name: string;
   region: string;
   officialPage: string;
+  seasonPass?: SeasonPass; // 이 스키장이 들어가는 통합시즌권. 있으면 목록 카드·상세 일러스트에 배지가 붙는다
   note?: string;
   coord?: { lat: number; lon: number }; // 날씨 조회용 스키장 위치
   emergency?: { label: string; tels: string[] }[]; // 사고 시 스키장 내 연락처(라벨당 번호 1개 이상)
@@ -66,6 +70,7 @@ export const resorts: readonly Resort[] = [
     name: '모나용평',
     region: '강원 평창',
     officialPage: 'https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do',
+    seasonPass: 'X6+', // 2026-11-30 사용자 확인: X6+ 통합시즌권 6곳
     coord: { lat: 37.6459, lon: 128.6815 }, // 평창 대관령면
     symbol: 'symbols/yongpyong.png',
     emergency: [
@@ -108,6 +113,7 @@ export const resorts: readonly Resort[] = [
     name: '지산리조트',
     region: '경기 이천',
     officialPage: 'https://www.jisanresort.co.kr/w/ski/slopes/webcam.asp',
+    seasonPass: 'X6+',
     coord: { lat: 37.2566, lon: 127.3607 }, // 이천 마장면
     symbol: 'symbols/jisan.png',
     emergency: [{ label: '응급후송', tels: ['031-644-1570'] }],
@@ -192,6 +198,7 @@ export const resorts: readonly Resort[] = [
     name: '하이원리조트',
     region: '강원 정선',
     officialPage: 'https://www.high1.com/ski/slopeView.do?key=748&mode=p',
+    seasonPass: 'X6+',
     coord: { lat: 37.2096, lon: 128.8257 }, // 정선 고한읍
     symbol: 'symbols/high1.png',
     emergency: [{ label: '패트롤', tels: ['033-590-7119'] }],
@@ -242,6 +249,7 @@ export const resorts: readonly Resort[] = [
     name: '웰리힐리파크',
     region: '강원 횡성',
     officialPage: 'https://www.wellihillipark.com/home/customer/webcam',
+    seasonPass: 'X6+',
     coord: { lat: 37.5066, lon: 128.2707 }, // 횡성 둔내면
     symbol: 'symbols/wellihilli.png',
     emergency: [{ label: '패트롤실', tels: ['033-340-3696'] }],
@@ -295,6 +303,7 @@ export const resorts: readonly Resort[] = [
     name: '알펜시아',
     region: '강원 평창',
     officialPage: 'https://www.alpensia.com/guide/web-cam.do',
+    seasonPass: 'X6+',
     coord: { lat: 37.6565, lon: 128.6815 }, // 평창 대관령면
     symbol: 'symbols/alpensia.png',
     emergency: [{ label: '패트롤 상황실', tels: ['033-339-0305'] }],
@@ -323,6 +332,7 @@ export const resorts: readonly Resort[] = [
     name: '엘리시안강촌',
     region: '강원 춘천',
     officialPage: 'https://www.elysian.co.kr/about-gangchon/ski#guide-to-using-slopes',
+    seasonPass: 'X6+',
     coord: { lat: 37.8139, lon: 127.6386 }, // 춘천 남산면
     symbol: 'symbols/gangchon.png',
     emergency: [{ label: '패트롤', tels: ['033-260-2000'] }],

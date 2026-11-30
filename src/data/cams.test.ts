@@ -2,6 +2,20 @@ import { expect, test } from 'vitest'
 import { resorts } from './cams'
 import { formatUpcoming } from './slopeStatus'
 
+// X6+ 통합시즌권은 26/27 시즌 6개 스키장만 들어간다(2026-11-30 사용자 확인).
+// 배지는 이 값을 보고 붙으므로, 목록에 6곳 밖의 스키장이 끼면 여기서 먼저 걸린다.
+test('X6+ 통합시즌권은 용평·하이원·지산·웰리힐리·강촌·알펜시아 6곳에만 붙는다', () => {
+  const pass = resorts.filter((r) => r.seasonPass).map((r) => r.id)
+  expect(pass).toEqual(['yongpyong', 'jisan', 'high1', 'wellihilli', 'alpensia', 'gangchon'])
+  // 나머지 7곳(휘닉스·비발디·무주·오투·곤지암·오크밸리·에덴밸리)은 비어 있다.
+  expect(resorts.length).toBe(13)
+  expect(pass).toHaveLength(6)
+  for (const resort of resorts) {
+    if (pass.includes(resort.id)) expect(resort.seasonPass).toBe('X6+')
+    else expect(resort.seasonPass).toBeUndefined()
+  }
+})
+
 // 손으로 넣는 오픈 예정 데이터가 화면 문구까지 제대로 이어지는지 확인한다.
 test('용평 레드 12월 2일 오픈 예정은 08:30 시각까지 함께 보여준다', () => {
   const yongpyong = resorts.find((r) => r.id === 'yongpyong')
