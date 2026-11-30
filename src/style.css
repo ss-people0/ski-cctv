@@ -60,7 +60,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .row-label { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 4px 6px; min-height: 64px; box-sizing: border-box; padding: 10px 12px; background: var(--theme-bg, var(--surface)); color: var(--theme-fg, var(--text)); text-align: left; }
 .row-text { display: contents; }
 .resort-name { grid-column: 1; grid-row: 1; overflow-wrap: anywhere; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
-.card-weather { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 999px; background: #f0eefb; color: var(--text); font-size: 0.8rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.card-weather { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; gap: 2px; padding: 3px 7px; border-radius: 999px; background: #f0eefb; color: var(--text); font-size: 0.8rem; font-weight: 700; line-height: 1; white-space: nowrap; }
 .row-sub { grid-column: 1 / -1; color: var(--theme-fg, var(--muted)); font-size: 0.78rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 @media (min-width: 768px) {
   .resort-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -228,7 +228,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
             ><WeatherIcon
               :code="cardWeather.get(resort.id)!.code"
               :is-day="cardWeather.get(resort.id)!.isDay"
-              :size="20"
+              :size="18"
               :label="cardWeather.get(resort.id)!.label"
             />{{ cardWeather.get(resort.id)!.temp }}°</span
           >
