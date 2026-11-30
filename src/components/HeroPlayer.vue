@@ -12,9 +12,16 @@ const props = defineProps<{ resort: Resort }>()
 const cam = computed(() => props.resort.cams.find((c) => c.id === playingCamId.value) ?? null)
 const title = computed(() => (cam.value ? `${props.resort.name} ${cam.value.name}` : ''))
 const notice = shallowRef('') // 오류가 났을 때 일러스트 위에 남기는 안내
+// hls 영상의 첫 프레임이 오기 전: 검은 판을 걷고 뒤 일러스트 위에 로딩 카드를 띄운다.
+const ready = shallowRef(false)
+
+function markReady() {
+  ready.value = true
+}
 
 watch(playingCamId, (id) => {
   if (id) notice.value = ''
+  ready.value = false // 캠을 바꾸면 새 영상이 준비될 때까지 다시 로딩 화면
 })
 
 // 화면을 끄거나 다른 앱·탭으로 가면 멈춘다(보이지 않는 채 계속 받아오지 않게).
@@ -37,7 +44,7 @@ function stop(outcome: keyof typeof NOTICES) {
 
 <template>
   <Transition name="hero-fade">
-    <div v-if="cam" class="hero-player">
+    <div v-if="cam" class="hero-player" :class="{ preloading: cam.type === 'hls' && !ready }">
       <HlsPlayer
         v-if="cam.type === 'hls'"
         :key="cam.id"
@@ -45,6 +52,7 @@ function stop(outcome: keyof typeof NOTICES) {
         :play-limit-sec="cam.playLimitSec"
         :label="title"
         :continuous="!cam.previewOnly"
+        @ready="markReady"
         @end="stop('ended')"
         @error="stop('error')"
       />
@@ -77,7 +85,9 @@ function stop(outcome: keyof typeof NOTICES) {
 </template>
 
 <style scoped>
-.hero-player { position: absolute; inset: 0; z-index: 3; background: #000; }
+.hero-player { position: absolute; inset: 0; z-index: 3; background: #000; transition: background-color 0.3s ease; }
+/* 첫 프레임 전에는 검은 판 대신 일러스트를 살짝 어둡게만 덮는다(로딩 카드·배지 글자가 읽히게). */
+.hero-player.preloading { background-color: rgba(18, 20, 42, 0.28); }
 .hero-player :deep(video), .hero-player iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
 /* 왼쪽 위 = 캠 이름, 오른쪽 위 = LIVE + 닫기 */
 .hero-player :deep(.countdown) { top: 20px; left: auto; right: 66px; }

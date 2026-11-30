@@ -123,6 +123,33 @@ test('yongpyong: tapping a cam name plays it in the hero (pinned under the heade
   expect(hero().classes()).not.toContain('playing')
 })
 
+test('yongpyong: the hero keeps the illustration visible with a loading card until the first frame, then turns black', async () => {
+  const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
+  await app.findAll('.resort-row')[0].trigger('click') // 모나용평
+  await app.findAll('.pick')[1].trigger('click') // 핑크 슬로프
+
+  const heroPlayer = () => app.get('.hero-player')
+  expect(heroPlayer().classes()).toContain('preloading') // 검은 판 대신 일러스트가 비친다
+
+  app.getComponent({ name: 'HlsPlayer' }).vm.$emit('ready')
+  await app.vm.$nextTick()
+  expect(heroPlayer().classes()).not.toContain('preloading') // 첫 프레임 → 영상이 보인다
+
+  await app.findAll('.pick')[2].trigger('click') // 다른 캠은 다시 로딩부터
+  expect(heroPlayer().classes()).toContain('preloading')
+})
+
+test('youtube cams do not use the loading layer (they keep their own black frame)', async () => {
+  const app = mount(App)
+  const index = resorts.findIndex((r) => r.cams.some((c) => c.type === 'youtube' && c.status === 'active'))
+  if (index < 0) return
+  await app.findAll('.resort-row')[index].trigger('click')
+  const camIndex = resorts[index].cams.findIndex((c) => c.type === 'youtube')
+  await app.findAll('.pick')[camIndex].trigger('click')
+
+  expect(app.get('.hero-player').classes()).not.toContain('preloading')
+})
+
 test('yongpyong: the hero plays continuously (live) and stops when the screen is hidden', async () => {
   const app = mount(App, { global: { stubs: { HlsPlayer: true } } }) // jsdom엔 HLS 재생이 없어 진짜 플레이어는 바로 오류를 낸다
   await app.findAll('.resort-row')[0].trigger('click')

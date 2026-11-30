@@ -4,11 +4,13 @@ import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
 const props = defineProps<{ url: string; playLimitSec: number; label: string; continuous?: boolean }>()
-const emit = defineEmits<{ end: []; error: [] }>()
+const emit = defineEmits<{ end: []; error: []; ready: [] }>()
 
 const video = shallowRef<HTMLVideoElement>()
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
+// 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
+const ready = shallowRef(false)
 let hls: Hls | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -16,6 +18,13 @@ let timer: ReturnType<typeof setInterval> | undefined
 function clearTimer() {
   clearTimeout(timer)
   clearInterval(timer)
+}
+
+// 영상이 실제로 그려질 수 있는 순간(첫 프레임)에 로딩 화면을 걷는다. 상위(상단 플레이어)에도 알린다.
+function markReady() {
+  if (ready.value) return
+  ready.value = true
+  emit('ready')
 }
 
 // 메타데이터가 오면 시청 제한 카운트다운을 시작한다.
@@ -73,9 +82,22 @@ onBeforeUnmount(() => {
       muted
       playsinline
       controls
+      :class="{ 'is-ready': ready }"
       @loadedmetadata="startLimit"
+      @loadeddata="markReady"
+      @playing="markReady"
       @error="emit('error')"
     />
+    <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
+    <div v-if="!ready" class="loading" role="status">
+      <div class="loading-card">
+        <span class="spinner" aria-hidden="true" />
+        <span class="loading-text">
+          <strong>영상을 불러오는 중이에요...</strong>
+          <span>잠시만 기다려 주세요 (보통 3~10초)</span>
+        </span>
+      </div>
+    </div>
     <span v-if="started && continuous" class="countdown live" aria-hidden="true">● LIVE</span>
     <span v-else-if="started" class="countdown" aria-hidden="true">미리보기 {{ remaining }}초</span>
   </div>
@@ -83,6 +105,17 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .player { display: contents; }
+/* 첫 프레임 전에는 영상을 투명하게: 검은 판 대신 뒤 스키장 일러스트가 그대로 보인다. */
+.player video { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.player video.is-ready { opacity: 1; pointer-events: auto; }
+.loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 12px; pointer-events: none; }
+.loading-card { display: flex; box-sizing: border-box; max-width: 100%; align-items: center; gap: 11px; padding: 12px 16px 13px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; background: rgba(24, 26, 51, 0.88); box-shadow: 0 12px 30px rgba(10, 12, 30, 0.35); color: #fff; }
+.spinner { flex: none; width: 26px; height: 26px; border: 3px solid rgba(255, 255, 255, 0.24); border-top-color: #c9b8ff; border-radius: 50%; animation: spin 0.9s linear infinite; }
+.loading-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.loading-text strong { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; }
+.loading-text span { color: rgba(255, 255, 255, 0.72); font-size: 0.76rem; font-weight: 600; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .player video { transition: none; } .spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.55); } }
 .countdown.live { color: #ff8a8e; }
 .countdown { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
 </style>
