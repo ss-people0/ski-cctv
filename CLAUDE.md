@@ -27,11 +27,13 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - 오픈 예정(`upcoming`) 칩은 **오픈 당일까지 주황 "개방 예정"** 유지(실제 OPEN이 잡히면 개방), 다음 날부터 실제 상태. 🎿 문구는 당일에 빠짐.
 - **헤더(2026-11-28):** 메인 = 흰 둥근 바(로고·스키장 CCTV·영상 개수). 상세 = 같은 바에 **← · 스키장 이름 · 스키장 로고**(`.detail-bar`), **모든 상세에서 스크롤해도 맨 위에 고정**. 일러스트는 스크롤하면 그냥 올라간다(접히는 바 방식은 사용자 요청으로 없앰). **라이브 캠(2026-11-28 전 스키장 통일)**: ▶재생 버튼 카드 대신 이름 목록(`CamPickList`, `cam.group` 있으면 묶음 — 지금은 용평만)을 누르면 상단 일러스트 자리(`HeroPlayer`)에서 재생. 하이원은 Vercel 중계로 같은 자리에서 재생(15초 미리보기, 2026-11-28 사용자 요청), pending/investigate는 회색 안내. 영상을 켜면 **헤더 바로 아래에 영상도 고정**(`.detail-hero.playing`, 15초 이어 붙여 LIVE), 끄면 원래 자리로. 헤더 뒤 가림막(`::before`, `--page-bg`)이 둥근 모서리·틈으로 글이 비치는 걸 막는다. 모양 값은 `style.css` `--bar-*`.
 - 테마: 파스텔 라이트(라벤더), 글꼴은 시스템 산세리프(`--sans`). 색 토큰은 `style.css` `:root`. **다크 테마는 없음**(라이트 전용) — 헤더 심볼만 OS 다크 설정에서 채움형으로 바뀐다.
+- **X6+ 통합시즌권 배지(2026-11-30 사용자 요청, A안 화이트 글래스):** 용평·지산·하이원·웰리힐리·알펜시아·강촌 **6곳에만** 붙는다(휘닉스·비발디·무주·오투·곤지암·오크밸리·에덴밸리 7곳엔 없음). 목록 카드는 일러스트(`.row-art`) **안쪽** 우측 하단 7px에 작은 `X6+` 알약(`.row-pass`) — 카드 밖으로 튀어나가지 않게 `overflow: hidden` 안에 둔다. 상세 상단은 날씨 칩과 같은 화이트 글래스로 우측 하단 16px에 `X6+ 통합시즌권`(`.hero-pass`, 높이 42px로 날씨 칩과 같게 맞춰 좌우 대칭) — **영상 재생 중엔 숨긴다**. 390px 2열 카드·320px 상세에서도 겹치지 않는다(칩과 46px 간격).
 
 ## 파일 구조
 
 - `src/data/cams.ts` — **웹캠·스키장 데이터와 타입. 주소/좌표/연락처는 여기서만 관리.**
-  - `Resort`: `id, name, region, officialPage, note?, coord?{lat,lon}, emergency?[{label,tels[]}], symbol?, hours?, preopen?, season?, upcoming?[{name,date,time?}], nightStart?{date}, cams[]` (`nightStart`는 2026-11-29부터 안 씀 — `hours`의 `from`·`offNote`로 대신한다)
+  - `Resort`: `id, name, region, officialPage, note?, coord?{lat,lon}, emergency?[{label,tels[]}], symbol?, seasonPass?, hours?, preopen?, season?, upcoming?[{name,date,time?}], nightStart?{date}, cams[]` (`nightStart`는 2026-11-29부터 안 씀 — `hours`의 `from`·`offNote`로 대신한다)
+  - `seasonPass` — 들어가는 통합시즌권 이름(`'X6+'` 하나). 있으면 목록 카드·상세 일러스트에 배지가 붙는다. **6곳에만** 넣고 나머지는 비운다(`cams.test.ts`가 목록을 고정해 둔다).
   - `Cam` status: `active | pending | investigate`, type: `hls | youtube | link`
   - 순서: 용평 · 지산 · 휘팍 · 하이원 · 웰리힐리 · 알펜시아 · 강촌 · 비발디 · 무주 · 오투 · 곤지암 · 오크밸리 · 에덴밸리
   - `symbol` — 상세 상단 공식 페이지 링크의 심볼(`symbols/{id}.png`, 휘닉스만 `phoenix.svg` — 공식 헤더 로고 벡터를 사이트 글자색으로 바꿔 씀). 파일이 없는 리조트는 이 링크를 숨긴다(로고를 새로 그리지 않는다).
