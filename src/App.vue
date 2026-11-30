@@ -261,10 +261,6 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         <!-- X6+ 통합시즌권: 일러스트가 보일 때만 우측 하단에 로고만 띄워 왼쪽 아래 날씨 칩과 균형을 맞춘다(영상 재생 중엔 숨김). -->
         <X6Mark v-if="currentResort.seasonPass && !heroPlaying" class="hero-pass" />
         <HeroPlayer v-if="heroMode" :resort="currentResort" />
-        <!-- 영상 재생 중엔 띠를 숨기므로, 대신 작은 배지로 특보를 계속 알린다(용평 먼저) -->
-        <span v-if="heroPlaying && currentAlerts.length" class="hero-alert" :class="topLevel(currentAlerts)" role="status"
-          ><span aria-hidden="true">⚠️</span>{{ alertSummary(currentAlerts) }}</span
-        >
       </div>
       <div class="detail-head">
         <h2>{{ currentResort.name }}</h2>

@@ -52,9 +52,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .row-alert.watch { background: #f5b82e; color: #3b2a00; }
 .row-alert.preliminary { background: #1f8353; color: #fff; }
 .row-alert-icon { display: inline-block; animation: row-alert-pulse 1s ease-in-out infinite; }
-/* X6+ 통합시즌권 배지: 일러스트(.row-art) 안쪽 우측 하단. overflow: hidden 안에서 안쪽 여백(7px)만큼만 띄워 카드 밖으로 튀어나가지 않는다. */
-/* X6+ 통합시즌권 로고(X6Mark.vue, 원본 비율 그대로): 일러스트(.row-art) 안쪽 우측 하단. overflow: hidden 안에서 안쪽 여백만큼만 띄워 카드 밖으로 튀어나가지 않는다. */
-.row-art .row-pass { position: absolute; right: 8px; bottom: 6px; z-index: 2; width: auto; height: 22px; object-fit: contain; pointer-events: none; }
+/* X6+ 통합시즌권 로고(X6Mark.vue, 원본 비율 그대로 357×320): 일러스트(.row-art) 안쪽 우측 하단. overflow: hidden 안에서 안쪽 여백만큼만 띄워 카드 밖으로 튀어나가지 않는다. 거의 정사각형(1.12:1)이라 기존 22px보다 키운 28px + 흰 테두리 그림자로 또렷하게. */
+.row-art .row-pass { position: absolute; right: 7px; bottom: 5px; z-index: 2; height: 28px; width: auto; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.92)) drop-shadow(0 1px 2px rgba(15, 25, 50, 0.28)); }
 @keyframes row-alert-pulse { 50% { transform: scale(1.25); opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .row-alert-icon { animation: none; } }
 .row-art img, .hero-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
@@ -90,14 +89,9 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* 영상을 켜면 헤더 바로 아래에 붙는다(헤더 + 영상 둘 다 고정). */
 .detail-hero.playing { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 25; /* 헤더 가림막보다 위 */ max-height: 300px; }
 .symbol { box-sizing: border-box; width: 54px; height: 42px; padding: 5px; border-radius: 13px; background: #fff; object-fit: contain; }
-.hero-alert { position: absolute; bottom: 10px; left: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3); }
-.hero-alert.warning { background: #cf3b40; color: #fff; }
-.hero-alert.watch { background: #f5b82e; color: #3b2a00; }
-.hero-alert.preliminary { background: #1f8353; color: #fff; }
 .weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }
-/* X6+ 통합시즌권(상세 상단): 날씨 칩과 같은 화이트 글래스로 우측 하단에 앉혀 좌우 대칭을 이룬다. 높이를 날씨 칩(아이콘 26px + 여백 7px×2)과 같은 42px로 맞춘다. */
-/* X6+ 통합시즌권 로고(상세 상단): 왼쪽 아래 날씨 칩(42px)과 함께 우측 하단에 앉힌다. 글래스 박스가 없으니 높이 34px로 무게를 맞춘다. */
-.detail-hero .hero-pass { position: absolute; right: 16px; bottom: 16px; z-index: 2; width: auto; height: 34px; object-fit: contain; pointer-events: none; }
+/* X6+ 통합시즌권 로고(상세 상단): 왼쪽 아래 날씨 칩(42px)과 함께 우측 하단에 앉힌다. 글래스 박스가 없으니 높이 42px로 무게를 맞추고, 흰 테두리 그림자로 어떤 일러스트 위에서도 또렷하게. */
+.detail-hero .hero-pass { position: absolute; right: 14px; bottom: 12px; z-index: 2; height: 42px; width: auto; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 3px rgba(15, 25, 50, 0.3)); }
 
 .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 6px 6px; }
 .detail-head h2 { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }

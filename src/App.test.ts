@@ -1,16 +1,30 @@
 /// <reference types="node" />
 import { existsSync } from 'node:fs'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import App from './App.vue'
 import { resorts } from './data/cams'
 import { todayKst } from './data/slopeStatus'
 import { playingCamId } from './playingCam'
 
+// 특보가 떠 있는 상태를 테스트에서 만들기 위해 alertsFor만 갈아 끼운다(jsdom에는 fetch가 없어 실제 파일은 늘 비어 있다).
+const { alertFixture } = vi.hoisted(() => ({ alertFixture: { on: false } }))
+vi.mock('./data/alerts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./data/alerts')>()
+  return {
+    ...actual,
+    alertsFor: (file: Parameters<typeof actual.alertsFor>[0], resortId: string, now?: number) =>
+      alertFixture.on
+        ? [{ resortId, kind: 'snow' as const, level: 'watch' as const, issuedAt: '2026-12-01T09:30', zone: '강원 평창군' }]
+        : actual.alertsFor(file, resortId, now),
+  }
+})
+
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   playingCamId.value = null
+  alertFixture.on = false
   history.replaceState(null, '') // 앞 테스트가 남긴 히스토리 상태가 화면을 열지 않게
 })
 
@@ -396,4 +410,19 @@ test('the detail illustration shows the X6+ logo mark opposite the weather chip,
   await app.get('.topbar-back').trigger('click')
   await rowOf('휘닉스').trigger('click')
   expect(app.find('.detail-hero .hero-pass').exists()).toBe(false)
+})
+
+// 플레이어 안쪽 특보는 뺐다(2026-11-30 사용자 지시) — 목록 카드와 재생 전 일러스트 띠가 이미 알리고 있다.
+test('a playing cam draws no alert badge inside the player itself', async () => {
+  alertFixture.on = true
+  const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
+
+  const yongpyong = app.findAll('.resort-row').find((row) => row.text().includes('모나용평'))!
+  expect(yongpyong.get('.row-alert').text()).toContain('대설주의보') // 목록 카드 배지는 그대로
+  await yongpyong.trigger('click')
+  expect(app.find('.detail-hero .alert-bar').exists()).toBe(true) // 재생 전 일러스트 띠는 그대로
+
+  await app.findAll('.pick')[0].trigger('click')
+  expect(app.find('.detail-hero .alert-bar').exists()).toBe(false)
+  expect(app.find('.hero-alert').exists()).toBe(false) // 플레이어 안에는 특보가 없다
 })
