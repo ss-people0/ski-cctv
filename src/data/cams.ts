@@ -40,16 +40,16 @@ export interface Resort {
 
 // 용평 공식 플레이어가 트래픽 절감을 위해 15초 뒤 스트림을 끊으므로 웰리힐리에도 같은 제한을 쓴다.
 const PLAY_LIMIT_SEC = 15;
-// 하이원도 Vercel 중계(relay/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
+// 하이원도 중계(Cloudflare Workers, relay/worker/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
 const HIGH1_PLAY_LIMIT_SEC = 15;
-// 하이원 원본(http :1935)을 https로 넘겨주는 Vercel 중계(relay/). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
-const RELAY = 'https://relay-rho-pearl.vercel.app/api';
+// 하이원 원본(http :1935)을 https로 넘겨주는 중계(relay/worker/, Cloudflare Workers). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
+const RELAY = 'https://ski-cctv-relay.tjdals3126.workers.dev/api';
 const HIGH1_RELAY = `${RELAY}/high1`;
 // 곤지암·무주·오투도 같은 중계(relay/api/konjiam·muju·o2.js)로 http 원본을 https로 받는다.
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;
 const O2_RELAY = `${RELAY}/o2`;
-// 중계를 거치는 캠은 Vercel 무료 대역폭을 아끼려고 미리보기 시간 뒤 멈춘다.
+// 중계를 거치는 캠은 무료 요청 한도(하루 10만 건)를 아끼려고 미리보기 시간 뒤 멈춘다.
 // 2026-11-28 사용자 요청으로 30초 → 15초(하이원·곤지암·무주·오투). 비발디(WESP)·직접 재생 캠은 그대로.
 const RELAY_PLAY_LIMIT_SEC = 15;
 // 비발디파크 공식 온라인캠은 20초 뒤 스스로 끊는다. 우리도 비슷한 길이(30초)만 보여 준다.
@@ -213,7 +213,7 @@ export const resorts: readonly Resort[] = [
       { label: '정설', value: '16:00~18:00' },
       { label: '야간', value: '18:00~22:00', offNote: '26/27 야간 운영일 미공지' },
     ],
-    note: '원본 HLS가 http+IP(:1935)라 https에서 막혀, Vercel 중계(relay/)를 거쳐 https로 받는다. 중계가 죽으면 원본 url로 되돌리면 popupUrl 새 창으로 돌아간다.',
+    note: '원본 HLS가 http+IP(:1935)라 https에서 막혀, 중계(Cloudflare Workers, relay/worker/)를 거쳐 https로 받는다. 중계가 죽으면 원본 url로 되돌리면 popupUrl 새 창으로 돌아간다.',
     // 캠 18개를 이름·위치로 묶는다(2026-11-29). 채널 위치는 공식 팝업(pop_webcam.do?ch=N)과 코스 구조 기준.
     // 화면은 group이 처음 나온 순서대로 소제목을 만들고, 그룹 안은 아래 순서 그대로 보여 준다(정상 → 하단).
     // 묶음 순서: 전경(정상·베이스) → 초급 제우스 → 초·중급 아테나 → 중·상급 헤라·빅토리아·아폴로.
@@ -501,7 +501,7 @@ export const resorts: readonly Resort[] = [
       { label: '의무실', tels: ['063-320-7330'] },
       { label: '리조트 대표', tels: ['063-322-9000'] },
     ],
-    note: '원본이 http라 https에서 막혀 Vercel 중계(relay/api/muju.js)를 거친다. 주소에 붙는 9시간짜리 서명 토큰은 중계가 팝업 페이지에서 그때그때 뽑아 쓴다. 공식 팝업(30초)도 함께 열 수 있다.',
+    note: '원본이 http라 https에서 막혀 중계(Cloudflare Workers, relay/worker/)를 거친다. 주소에 붙는 9시간짜리 서명 토큰은 중계가 팝업 페이지에서 그때그때 뽑아 쓴다. 공식 팝업(30초)도 함께 열 수 있다.',
     // 공식 웹캠 페이지(webcam.asp)의 이름과 cam_num 그대로(2026-11-28 확인). 무주는 밤에도 화면이 밝게 나온다.
     cams: [
       { id: 'muju-cam01', name: '만선하우스', type: 'hls', status: 'active', url: `${MUJU_RELAY}?cam=01&f=playlist.m3u8`, playLimitSec: RELAY_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=01' },
@@ -555,7 +555,7 @@ export const resorts: readonly Resort[] = [
       { label: '패트롤', tels: ['033-580-7420'] },
       { label: '의무실', tels: ['033-580-7412'] },
     ],
-    note: '원본이 http:8080이라 Vercel 중계(relay/api/o2.js)를 거친다. 채널 이름은 SkiWatch(open-ski-data) 목록에서 옮겼다(2026-11-28).',
+    note: '원본이 http:8080이라 중계(Cloudflare Workers, relay/worker/)를 거친다. 채널 이름은 SkiWatch(open-ski-data) 목록에서 옮겼다(2026-11-28).',
     // 공식 웹캠 페이지는 깨졌지만 플레이어 페이지(streamhls2.jsp?ch=0~7)는 살아 있다(2026-11-28 확인).
     // ch0~3 → cam0~3, ch4~7 → cam20~23처럼 번호가 이어지지 않아 중계가 페이지에서 실제 파일 이름을 확인해 준다.
     // 공식 웹캠 팝업(cam-01~12.htm)이 모두 404라 채널 이름은 공식 자료로 확인할 수 없어, SkiWatch(powder-nomad/SkiWatch)의 오투 채널 목록에서 옮겼다(2026-11-28).
@@ -610,7 +610,7 @@ export const resorts: readonly Resort[] = [
       { label: '의무실', tels: ['031-8026-5766'] },
       { label: '리조트 대표', tels: ['1661-8787'] },
     ],
-    note: '원본이 http라 https에서 막혀 Vercel 중계(relay/api/konjiam.js)를 거친다(하이원과 같은 방식). 공식 웹캠은 24시간 송출한다.',
+    note: '원본이 http라 https에서 막혀 중계(Cloudflare Workers, relay/worker/)를 거친다(하이원과 같은 방식). 공식 웹캠은 24시간 송출한다.',
     // 공식 웹캠 페이지(m.konjiamresort.co.kr/ski/skiLveCam.dev)의 이름과 cam 번호 그대로(2026-11-28 확인).
     cams: [
       { id: 'konjiam-cam01', name: '정상 휴게소', type: 'hls', status: 'active', url: `${KONJIAM_RELAY}?cam=cam01&f=playlist.m3u8`, playLimitSec: RELAY_PLAY_LIMIT_SEC, previewOnly: true },

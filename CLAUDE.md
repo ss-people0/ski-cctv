@@ -42,7 +42,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `noticeOpen` — 공식 슬로프 현황이 **빈 목록**일 때만 쓰는 공지 기준 개방 슬로프(`from`=개장일, `slopes`=카탈로그와 같은 이름). 공식 API에 값이 들어오면 자동으로 안 쓴다(강촌).
   - `promo` — 기간이 정해진 할인·이벤트 한 줄(`untilSlope`가 개방으로 잡히면 화면에서 저절로 빠짐). 슬로프 카드에 노란 박스로 뜬다(강촌 50% 할인).
   - **캠이 0개인 리조트**는 상세 '라이브 캠' 자리에 “최대한 빨리 작업중입니다!!” 안내(`.cams-soon`)와 공식 페이지 링크가 뜨고, 목록 카드 아래에는 `· 라이브 캠 준비 중`이 붙는다(2026-11-27 추가한 6곳).
-  - `RELAY`(중계 주소 `https://relay-rho-pearl.vercel.app/api`) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
+  - `RELAY`(중계 주소 `https://ski-cctv-relay.tjdals3126.workers.dev/api` — Cloudflare Workers, 2026-12-01 이전) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
 - `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `operatingSignals`(오늘 운영 중인지 + 당일 주·야간 슬로프 개방 여부), `withManualHours`(수집된 운영시간 줄에 손입력의 시작일·미운영 안내를 덮어쓰기), `withOffLines`(운영시간 줄의 `미운영` 표시), `todayKst`.
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`(→ `{temp, code, isDay, icon, label}`, `icon`은 39종 아이콘 파일 이름). 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
@@ -132,7 +132,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **작업 순서(2026-11-29 사용자 지시): ① 모나용평(`yongpyong`)에만 먼저 적용해 시험 → ② 사용자가 정상 작동 확인 → ③ 전체 스키장 확대 → ④ 배포.** 단계가 끝날 때마다 지금 단계와 다음 제안을 알려 사용자를 이 흐름으로 이끈다(확대 전 배포 제안 금지).
 
 - **사용자가 "배포해"(또는 "ㄱㄱ...배포까지")라고 할 때까지 push 하지 않는다.** `main` push = 사이트 즉시 변경. 이전 허락은 다음 push에 적용 안 됨. 로컬에서 확인시켜 주고 승인받는다.
-- 막힌 스트림은 프록시 우회 X, 링크로 둠. **예외: 사용자 요청(2026-11-28)으로 http 원본을 Vercel 중계(`relay/`, `https://relay-rho-pearl.vercel.app/api/...`, 서울 icn1)로 넘긴다 — 하이원(`/high1`, ch1~18)·곤지암(`/konjiam`, cam01~05)·무주(`/muju`, cam01~11)·오투(`/o2`, ch0~7).** 리조트별로 정해진 채널·파일 이름만 통과시키고 CORS는 우리 사이트만(`lib.js` `ALLOWED_ORIGINS`). 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계를 거치는 캠은 상단 플레이어에서도 미리보기 뒤 멈춘다(`previewOnly` + `RELAY_PLAY_LIMIT_SEC`). **2026-11-28 사용자 요청으로 30초 → 15초**(하이원·곤지암·무주·오투, `HIGH1_PLAY_LIMIT_SEC`도 15초). 비발디(WESP `VIVALDI_PLAY_LIMIT_SEC`)와 직접 재생 캠은 그대로 15초/30초다. 중계 재배포: `cd relay && npx vercel deploy --prod`(Vercel 프로젝트가 저장소에 연결돼 있지 않으면 push로는 안 올라간다). 중계를 접으려면 `cams.ts`의 url을 원본 http로 되돌리면 https에서 다시 popupUrl 새 창으로 열린다. 강촌은 공개 토큰 그대로 쓰기로 사용자가 정함(2026-11-24). 막히면 링크로 되돌림.
+- 막힌 스트림은 프록시 우회 X, 링크로 둠. **예외: 사용자 요청(2026-11-28)으로 http 원본을 중계로 넘긴다. 2026-12-01부터 중계는 **Cloudflare Workers**(`relay/worker/`, `https://ski-cctv-relay.tjdals3126.workers.dev/api/...`)이고, 이전 Vercel(`relay/`, `https://relay-rho-pearl.vercel.app/api/...`)은 쓰지 않는다 — 하이원(`/high1`, ch1~18)·곤지암(`/konjiam`, cam01~05)·무주(`/muju`, cam01~11)·오투(`/o2`, ch0~7).** 리조트별로 정해진 채널·파일 이름만 통과시키고 CORS는 우리 사이트만(`lib.js` `ALLOWED_ORIGINS`). Workers 무료 플랜은 대역폭은 무제한이지만 **하루 10만 요청** 한도가 있어(오투 2초 조각은 1시간 연속 시청 ≈ 3,600건) 중계를 거치는 캠은 상단 플레이어에서도 미리보기 뒤 멈춘다(`previewOnly` + `RELAY_PLAY_LIMIT_SEC`). **2026-11-28 사용자 요청으로 30초 → 15초**(하이원·곤지암·무주·오투, `HIGH1_PLAY_LIMIT_SEC`도 15초). 비발디(WESP `VIVALDI_PLAY_LIMIT_SEC`)와 직접 재생 캠은 그대로 15초/30초다. 중계 재배포: `cd relay/worker && npx wrangler deploy`(Cloudflare API 토큰 필요, push로는 안 올라간다). 중계를 접으려면 `cams.ts`의 url을 원본 http로 되돌리면 https에서 다시 popupUrl 새 창으로 열린다. 강촌은 공개 토큰 그대로 쓰기로 사용자가 정함(2026-11-24). 막히면 링크로 되돌림.
 - `playLimitSec`(미리보기 시간) 없애지 않는다. 자동재생 X, 동시 1개만 재생. **예외: 용평 상단 플레이어(`HeroPlayer`)는 15초 구간을 계속 이어 붙여 라이브처럼 재생**(`HlsPlayer` `continuous`, 사용자 요청 2026-11-28). 대신 화면을 끄거나 다른 앱·탭으로 가면 멈춘다(`visibilitychange`). 15초는 원래 용평 공식 플레이어가 트래픽 절감용으로 끊는 시간이었다 — 스트림이 막히면 15초 미리보기로 되돌린다.
 - 날씨: 공식 기상청이 필요하면 키+Actions 수집 방식이어야 함(CORS·키노출 때문). 지금은 Open-Meteo 실시간.
 - 공개 홍보 전 각 리조트 임베드 허락·약관 재확인(개인용이라 보류). 휘팍 API는 robots.txt가 `/api/` 금지 → 저빈도(하루 3회)로만.
@@ -217,11 +217,11 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 ## 다음 세션 메모 (2026-11-29)
 
 - **로컬 = 서버 동기화 완료**: `main`이 `origin/main`(7e4f679)과 같다. 새 세션을 열면 먼저 `git fetch` 후 뒤처졌는지 확인(로봇 수집 커밋과 다른 세션 작업이 자주 먼저 올라가 있다).
-- **중계(Vercel) 운영**
-  - 계정 `ss-people0`로 로그인돼 있다(CLI 토큰은 맥에 저장). 만료됐으면 사용자가 `! npx vercel login`. 사용자에게 2단계 인증(2FA) 켜기를 권했다.
-  - 배포: `cd relay && npx vercel deploy --prod --yes`. `relay/vercel.json`이 서울(`icn1`)을 고정한다 — 미국(iad1)이면 10초짜리 조각이 8초 넘게 걸렸다.
+- **중계 운영 (2026-12-01부터 Cloudflare Workers)**
+  - 계정은 사용자 Cloudflare(`tjdals3126@naver.com`, Account ID `962e50ada16223f996929a7b83dc9f95`), `workers.dev` 서브도메인은 `tjdals3126`. 이메일 인증이 안 돼 있으면 Workers 생성·API 토큰 발급이 모두 막힌다.
+  - 배포: `cd relay/worker && npx wrangler deploy`(또는 대시보드 편집). `relay/worker/wrangler.jsonc`의 `allow_custom_ports`가 있어도 fetch()는 :1935·:8080 포트를 버리므로, 그 두 곳은 `cloudflare:sockets`로 직접 받는다(`&via=fetch`로 현상 확인 가능).
   - **고친 버그(2026-11-28):** `relay/lib.js` `FETCH_OPTS.signal`을 모듈에서 한 번만 만들면 함수가 켜진 지 10초 뒤부터 무주·오투 요청이 전부 502로 즉시 실패한다 → `get signal()`로 요청마다 새 타이머를 만든다(테스트 있음). 중계 캠이 한꺼번에 502면 이 부분부터 본다.
-  - 로그: `cd relay && npx vercel logs --since 10m -n 20 --json`.
+  - 로그: `cd relay/worker && npx wrangler tail`(또는 대시보드 Workers Logs).
   - 무료 플랜 대역폭(월 ~100GB, 1시간 시청 ≈1.2GB) 때문에 중계 캠은 `previewOnly`로 미리보기 시간 뒤 멈춘다(지금 `RELAY_PLAY_LIMIT_SEC=15`). 용평·지산 등 중계 안 거치는 캠만 상단에서 `continuous`로 이어 붙인다.
 - **미확인:** 실제 휴대폰·아이폰 Safari에서 중계 캠 재생(맥 Chrome에서는 하이원 재생·30초 정지 확인). 무주·오투는 목록(m3u8) 응답 200까지만 확인.
 - **사용자 환경 설정(프로젝트 밖):** 모델은 `opusplan`(계획은 Opus, 실행은 Sonnet), 조언자(advisor)는 Opus로 설정했다(`/model`, `/advisor`, 사용자 설정에 저장됨). 코드와 무관한 개인 설정.

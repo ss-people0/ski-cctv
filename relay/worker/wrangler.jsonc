@@ -1,0 +1,10 @@
+// Cloudflare Workers 배포 설정. relay/worker/index.js 가 relay/lib.js·konjiam.js·muju.js·o2.js 를 그대로 가져다 쓴다.
+// allow_custom_ports: 하이원(:1935)·오투(:8080)처럼 표준이 아닌 포트로 fetch()를 보내기 위해 필요하다.
+{
+  "name": "ski-cctv-relay",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["allow_custom_ports"],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}
