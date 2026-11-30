@@ -9,6 +9,7 @@
   --blue-dark: #6456d8;
   --ice-light: #eef1fb; /* 영상 자리 표시 */
   --alert: #d94a4f;
+  --alert-bar-h: 30px; /* 특보 띠 한 줄 높이 — 띠와 드롭다운 높이 계산이 같이 쓴다 */
   /* 상단 헤더(.topbar) 모양 값. */
   --bar-h: 56px;
   --bar-bg: rgba(255, 255, 255, 0.95);
@@ -87,6 +88,16 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .detail-hero { position: relative; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; max-height: 380px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 26px; overflow: hidden; box-shadow: 0 10px 26px rgba(70, 55, 130, 0.1); }
 .hero-art { position: absolute; inset: 0; }
 /* 영상을 켜면 헤더 바로 아래에 붙는다(헤더 + 영상 둘 다 고정). */
+/* 특보 드롭다운: 일러스트 안(맨 위)에서 접힌 머리글 위를 덮으며 0 ↔ 줄 수 × 한 줄 높이로 부드럽게 내려온다. 화면은 밀리지 않는다.
+   목표 높이를 줄 수(--alert-lines)로 직접 계산한다 — 0fr→1fr(grid 행) 방식은 움직이는 도중 컨테이너가 안쪽보다
+   앞서가 그 사이 빈틈으로 뒤 배경이 비쳐 흰 띠가 번쩍였다. 머리글(z-index 4) 위(5)에 올려 줄이 덮는다.
+   닫힌 동안은 숨기고 눌러지지도 않게(visibility는 닫히는 움직임이 끝난 뒤에 바뀐다). 펼쳐진 줄을 눌러도 아래 머리글로 눌림이 새지 않게 pointer-events를 켠다. */
+.alert-drop { position: absolute; top: 0; right: 0; left: 0; z-index: 5; height: 0; overflow: hidden; visibility: hidden; pointer-events: auto; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22); transition: height 0.28s ease, visibility 0s linear 0.28s; }
+.alert-drop.open { height: calc(var(--alert-lines) * var(--alert-bar-h)); visibility: visible; transition: height 0.28s ease; }
+/* 펼친 줄은 왼쪽 라벨 폭을 같게(가장 긴 '강풍예비특보'가 들어가는 폭) — 글이 시작되는 세로선이 맞는다 */
+.alert-drop .alert-tag { box-sizing: border-box; min-width: 8.9em; }
+/* 움직임 줄이기: 애니메이션 없이, 글이 줄바꿈으로 높아질 수 있는 띠(AlertBanner)에 맞춰 높이는 내용대로 */
+@media (prefers-reduced-motion: reduce) { .alert-drop, .alert-drop.open { transition: none; } .alert-drop.open { height: auto; } }
 .detail-hero.playing { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 25; /* 헤더 가림막보다 위 */ max-height: 300px; }
 .symbol { box-sizing: border-box; width: 54px; height: 42px; padding: 5px; border-radius: 13px; background: #fff; object-fit: contain; }
 .weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }

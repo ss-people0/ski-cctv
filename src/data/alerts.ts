@@ -88,13 +88,13 @@ export function alertText(a: WeatherAlert): string {
 }
 
 // 목록 카드의 작은 문구. 발효 중인 특보가 있으면 그것만(예비특보는 상세 띠에서 보여 준다), 없으면 예비특보.
-//  한 건: "대설주의보 발효중" / "대설경보 발효중" / "강풍예비특보". 여러 건: "대설·한파특보 발효중"(예비만이면 "대설·한파 예비특보"),
-//  종류가 셋 이상이면 "대설·한파 외 1건 특보 발효중". 색은 가장 심한 단계.
+//  가장 센 한 건의 이름 + 나머지 건수. 한 건: "대설경보 발효중" · 여러 건: "대설경보 외 2건 발효중"
+//  (예비특보만이면 "강풍예비특보" · "강풍예비특보 외 1건"). 색은 가장 심한 단계.
 export function alertSummary(list: WeatherAlert[]): string {
   const inEffect = list.filter((a) => a.level !== 'preliminary')
   const shown = inEffect.length ? inEffect : list
-  if (shown.length === 1) return `${alertTitle(shown[0])}${inEffect.length ? ' 발효중' : ''}`
-  const names = [...new Set(shown.map((a) => KINDS[a.kind].name))]
-  const head = names.slice(0, 2).join('·') + (names.length > 2 ? ` 외 ${names.length - 2}건` : '')
-  return inEffect.length ? `${head}${names.length > 2 ? ' ' : ''}특보 발효중` : `${head} 예비특보`
+  // 가장 센 한 건(같은 단계면 앞에 온 것)의 이름 + 나머지 건수
+  const head = shown.reduce((top, a) => (LEVEL_RANK[a.level] < LEVEL_RANK[top.level] ? a : top))
+  const rest = shown.length - 1
+  return `${alertTitle(head)}${rest ? ` 외 ${rest}건` : ''}${inEffect.length ? ' 발효중' : ''}`
 }

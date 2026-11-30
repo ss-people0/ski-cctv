@@ -7,24 +7,37 @@ import App from './App.vue'
 import { resorts } from './data/cams'
 import { todayKst } from './data/slopeStatus'
 import { playingCamId } from './playingCam'
+import { REOPEN_GUARD_MS } from './useAlertDropdown'
 
 // 특보가 떠 있는 상태를 테스트에서 만들기 위해 alertsFor만 갈아 끼운다(jsdom에는 fetch가 없어 실제 파일은 늘 비어 있다).
-const { alertFixture } = vi.hoisted(() => ({ alertFixture: { on: false } }))
+const { alertFixture } = vi.hoisted(() => ({ alertFixture: { on: false, many: false } }))
 vi.mock('./data/alerts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./data/alerts')>()
   return {
     ...actual,
     alertsFor: (file: Parameters<typeof actual.alertsFor>[0], resortId: string, now?: number) =>
       alertFixture.on
-        ? [{ resortId, kind: 'snow' as const, level: 'watch' as const, issuedAt: '2026-12-01T09:30', zone: '강원 평창군' }]
+        ? [
+            { resortId, kind: 'snow' as const, level: 'watch' as const, issuedAt: '2026-12-01T09:30', zone: '강원 평창군' },
+            ...(alertFixture.many
+              ? [
+                  { resortId, kind: 'wind' as const, level: 'preliminary' as const, issuedAt: '2026-12-01T09:30', zone: '강원 평창군' },
+                  { resortId, kind: 'cold' as const, level: 'watch' as const, issuedAt: '2026-12-01T09:30', zone: '강원 평창군' },
+                ]
+              : []),
+          ]
         : actual.alertsFor(file, resortId, now),
   }
 })
 
 enableAutoUnmount(afterEach)
+afterEach(() => {
+  vi.useRealTimers()
+})
 beforeEach(() => {
   playingCamId.value = null
   alertFixture.on = false
+  alertFixture.many = false
   history.replaceState(null, '') // 앞 테스트가 남긴 히스토리 상태가 화면을 열지 않게
 })
 
@@ -410,6 +423,79 @@ test('the detail illustration shows the X6+ logo mark opposite the weather chip,
   await app.get('.topbar-back').trigger('click')
   await rowOf('휘닉스').trigger('click')
   expect(app.find('.detail-hero .hero-pass').exists()).toBe(false)
+})
+
+// 특보가 두 건 이상이면 접힌 한 줄("대설주의보 외 2건 ▾")로 시작하고, 누르면 일러스트 안에서 한 건당 한 줄로 펼쳐진다.
+// 펼친 줄(드롭다운)은 접힌 머리글 위를 덮고 화면은 밀지 않는다. 색은 접힌 머리글만 한 색, 펼치면 줄마다 자기 단계 색.
+// 어디든 누르면 접히고, 영상을 켜면 전부 사라진다. 13곳 모두 같고(용평에서 확인한 뒤 확대, 2026-11-30), 한 건이면 기존 흐르는 한 줄이다.
+test('two or more alerts start collapsed, unfold inside the illustration one line per alert, and fold on any press', async () => {
+  alertFixture.on = true
+  alertFixture.many = true // 대설주의보(주의보) · 강풍예비특보(예비) · 한파주의보(주의보)
+  vi.useFakeTimers({ toFake: ['Date'] }) // 접힌 직후 되펴기 방지 시간을 건너뛰려고 시계만 가짜로
+  const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
+
+  const rowOfName = (name: string) => app.findAll('.resort-row').find((row) => row.text().includes(name))!
+  await rowOfName('모나용평').trigger('click')
+
+  // 접힌 상태: 일러스트 안 요약 한 줄, 드롭다운은 닫혀 있다(누르지도 보이지도 않음)
+  const head = app.get('.detail-hero .alert-bar.summary')
+  expect(head.text()).toContain('대설주의보 외 2건')
+  expect(head.find('.alert-view').exists()).toBe(false) // 설명 글 없음
+  expect(head.classes()).toContain('unified') // 접힌 머리글은 가장 센 단계 한 색(여기선 주의보)
+  expect(head.classes()).toContain('watch')
+  expect(head.attributes('inert')).toBeUndefined()
+  expect(app.get('.alert-drop').classes()).not.toContain('open')
+  expect(app.get('.alert-drop').attributes('inert')).toBeDefined()
+  expect(app.find('.resort-detail > .alert-drop').exists()).toBe(false) // 일러스트 밖으로 나오지 않는다
+  expect(app.find('.detail-hero .alert-drop').exists()).toBe(true)
+
+  // 펼친 상태: 한 건당 한 줄, 접힌 머리글은 아래에 남되 가려져 있다
+  await head.trigger('click')
+  const drop = app.get('.alert-drop')
+  expect(drop.classes()).toContain('open')
+  expect(drop.attributes('inert')).toBeUndefined()
+  expect(drop.attributes('style')).toContain('--alert-lines: 3')
+  const rows = drop.findAll('.alert-bar')
+  expect(rows.map((row) => row.get('.alert-tag').text())).toEqual(['⚠️대설주의보', '⚠️강풍예비특보', '⚠️한파주의보'])
+  // 펼치면 줄마다 자기 단계 색: 주의보 노랑 · 예비특보 초록 · 주의보 노랑 (한 색 통일은 접힌 머리글만)
+  expect(rows.map((row) => row.classes().find((c) => ['warning', 'watch', 'preliminary'].includes(c)))).toEqual(['watch', 'preliminary', 'watch'])
+  for (const row of rows) expect(row.classes()).not.toContain('unified')
+  expect(head.attributes('inert')).toBeDefined() // 가려진 머리글은 눌리지도 읽히지도 않게
+  expect(head.attributes('aria-hidden')).toBe('true')
+
+  // 어디든 누르면 다시 접힌다. 같은 터치의 click이 아래 깔린 접힌 줄에 닿아도 다시 펼쳐지지 않는다(터치 기기에서 "안 접히던" 원인)
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await app.vm.$nextTick()
+  expect(app.get('.alert-drop').classes()).not.toContain('open')
+  expect(app.get('.detail-hero .alert-bar.summary').attributes('inert')).toBeUndefined()
+  await app.get('.detail-hero .alert-bar.summary').trigger('click')
+  expect(app.get('.alert-drop').classes()).not.toContain('open')
+  vi.setSystemTime(Date.now() + REOPEN_GUARD_MS + 1) // 잠시 뒤에는 다시 펼 수 있다
+
+  // 펼친 채 영상을 켜면(누르는 순간 접힌다) 전부 사라지고, 끄면 접힌 상태로 돌아온다
+  await app.get('.detail-hero .alert-bar.summary').trigger('click')
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await app.findAll('.pick')[0].trigger('click')
+  expect(app.find('.alert-bar').exists()).toBe(false)
+  expect(app.find('.alert-drop').exists()).toBe(false)
+  await app.get('.detail-hero .close').trigger('click')
+  expect(app.get('.alert-drop').classes()).not.toContain('open')
+  expect(app.get('.detail-hero .alert-bar.summary').text()).toContain('대설주의보 외 2건')
+
+  // 다른 스키장도 같다(휘닉스 3건 → 접힌 머리글 + 드롭다운)
+  await app.get('.topbar-back').trigger('click')
+  await rowOfName('휘닉스').trigger('click')
+  expect(app.get('.detail-hero .alert-bar.summary').text()).toContain('대설주의보 외 2건')
+  expect(app.find('.alert-drop').exists()).toBe(true)
+
+  // 한 건이면(지산) 드롭다운 없이 기존 흐르는 한 줄
+  alertFixture.many = false
+  await app.get('.topbar-back').trigger('click')
+  await rowOfName('지산').trigger('click')
+  expect(app.findAll('.alert-bar')).toHaveLength(1)
+  expect(app.get('.alert-bar').classes()).not.toContain('summary')
+  expect(app.find('.alert-view').exists()).toBe(true) // 설명이 흐른다
+  expect(app.find('.alert-drop').exists()).toBe(false)
 })
 
 // 플레이어 안쪽 특보는 뺐다(2026-11-30 사용자 지시) — 목록 카드와 재생 전 일러스트 띠가 이미 알리고 있다.

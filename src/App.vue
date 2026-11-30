@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import AlertBanner from './components/AlertBanner.vue'
 import CamPickList from './components/CamPickList.vue'
 import HeroPlayer from './components/HeroPlayer.vue'
@@ -15,6 +15,7 @@ import { themeOf } from './data/themes'
 import { getForecast } from './data/forecast'
 import { fetchWeather, weatherFrom, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
+import { useAlertDropdown } from './useAlertDropdown'
 
 const sortedResorts = sortResorts(resorts)
 const playableTotal = resorts.flatMap((resort) => resort.cams).filter(isPlayable).length
@@ -29,7 +30,7 @@ const alertsFile = shallowRef<AlertsFile>({ updatedAt: null, alerts: [] })
 onMounted(async () => {
   alertsFile.value = await loadAlerts(import.meta.env.BASE_URL)
 })
-// 개발 서버에서만 ?alertDemo=watch|warning|prelim|multi 로 띠 모양을 미리 본다(배포 빌드에는 없다).
+// 개발 서버에서만 ?alertDemo=watch|warning|prelim|multi|mixed 로 띠 모양을 미리 본다(배포 빌드에는 없다).
 const demoLevel = import.meta.env.DEV ? new URLSearchParams(location.search).get('alertDemo') : null
 
 // 목록 카드에 보여줄 스키장별 현재 날씨(한 번에 받아둔다).
@@ -54,9 +55,19 @@ function alertsOf(resortId: string): WeatherAlert[] {
   if (demoLevel === 'watch' || demoLevel === 'warning') return [mk('snow', demoLevel)]
   if (demoLevel === 'prelim') return [{ ...mk('wind', 'preliminary'), startsAt: '11월 30일 새벽(0~6시)', issuedAt: '2026-11-29T04:00' }]
   if (demoLevel === 'multi') return [mk('snow', 'warning'), mk('cold', 'watch'), mk('wind', 'watch')]
+  // mixed: 용평은 3건, 지산은 경보 1건, 나머지는 없음 — 건수가 다른 스키장을 한 화면에서 비교한다.
+  if (demoLevel === 'mixed') return resortId === 'yongpyong' ? [mk('snow', 'warning'), mk('cold', 'watch'), mk('wind', 'watch')] : resortId === 'jisan' ? [mk('snow', 'warning')] : []
   return alertsFor(alertsFile.value, resortId)
 }
 const currentAlerts = computed(() => (currentResort.value ? alertsOf(currentResort.value.id) : []))
+// 두 건 이상이면 접힌 한 줄("대설경보 외 2건 ▾")로 시작하고, 누르면 일러스트 안에서 특보 한 건당 한 줄로 펼쳐진다
+// (화면은 밀리지 않는다. 스크롤·다른 곳 누름 등으로 다시 접힘). 용평에서 확인한 뒤 13곳 모두 같다(2026-11-30). 한 건이면 기존 흐르는 한 줄.
+// 색: 접힌 머리글만 가장 센 단계 한 색(alertTone), 펼치면 줄마다 자기 단계 색(경보 빨강·주의보 노랑·예비 초록).
+const { open: alertsOpen, expand: expandAlerts, collapse: collapseAlerts } = useAlertDropdown()
+const stacked = computed(() => currentAlerts.value.length > 1)
+const alertLines = computed(() => (stacked.value ? currentAlerts.value.map((a) => [a]) : []))
+const alertTone = computed(() => (stacked.value ? topLevel(currentAlerts.value) : undefined))
+watch(() => currentResort.value?.id, collapseAlerts) // 다른 화면으로 가면 접는다
 
 // 캠이 있는 스키장은 모두: 아래 이름 목록에서 누르면 위 화면(HeroPlayer)에서 재생한다.
 const heroMode = computed(() => !!currentResort.value?.cams.length)
@@ -251,8 +262,29 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
     <section v-if="currentResort" class="resort-detail">
       <div class="detail-hero" :class="{ playing: heroPlaying }">
         <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
-        <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다 -->
-        <AlertBanner v-if="currentAlerts.length && !heroPlaying" :alerts="currentAlerts" />
+        <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다(두 건 이상이어도 전부 사라지고 끄면 돌아온다) -->
+        <template v-if="currentAlerts.length && !heroPlaying">
+          <AlertBanner v-if="!stacked" :alerts="currentAlerts" />
+          <template v-else>
+            <!-- 접힌 머리글은 펼쳐진 동안에도 아래에 그대로 둔다: 줄이 내려오며 덮고 접힐 때 다시 드러나, 그 사이 일러스트가 비치지 않는다 -->
+            <AlertBanner
+              summary
+              :alerts="currentAlerts"
+              :tone="alertTone"
+              v-bind="alertsOpen ? { inert: true, 'aria-hidden': true } : {}"
+              @toggle="expandAlerts"
+            />
+            <div
+              class="alert-drop"
+              :class="{ open: alertsOpen }"
+              :style="{ '--alert-lines': alertLines.length }"
+              v-bind="alertsOpen ? {} : { inert: true }"
+              :aria-hidden="!alertsOpen"
+            >
+              <AlertBanner v-for="line in alertLines" :key="line[0].kind" flow :alerts="line" />
+            </div>
+          </template>
+        </template>
         <span v-if="weather" class="weather-chip" :title="weather.label"
           ><WeatherIcon :code="weather.code" :is-day="weather.isDay" :size="26" :label="weather.label" />{{
             weather.temp

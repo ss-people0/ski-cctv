@@ -43,13 +43,14 @@ test('text names the alert, the official rule, the issue time and the source', (
   expect(alertText(a('fog', 'watch'))).not.toContain('undefined')
 })
 
-test('card summary joins kinds and folds the rest', () => {
+test('card summary names the strongest alert and counts the rest', () => {
   expect(alertSummary([a('snow', 'watch')])).toBe('대설주의보 발효중')
-  expect(alertSummary([a('snow', 'warning')])).toBe('대설경보 발효중')
-  expect(alertSummary([a('snow', 'watch'), a('cold', 'watch'), a('snow', 'warning')])).toBe('대설·한파특보 발효중')
-  expect(alertSummary([a('snow', 'watch'), a('cold', 'watch'), a('wind', 'watch')])).toBe('대설·한파 외 1건 특보 발효중')
+  expect(alertSummary([a('snow', 'warning')])).toBe('대설경보 발효중') // 한 건
+  expect(alertSummary([a('snow', 'warning'), a('cold', 'watch'), a('wind', 'watch')])).toBe('대설경보 외 2건 발효중')
+  expect(alertSummary([a('cold', 'watch'), a('snow', 'warning')])).toBe('대설경보 외 1건 발효중') // 입력 순서와 상관없이 가장 센 것
+  expect(alertSummary([a('cold', 'watch'), a('wind', 'watch')])).toBe('한파주의보 외 1건 발효중') // 같은 단계면 앞에 온 것
   // 예비특보: 단독이면 "예비특보", 발효 중인 특보와 섞이면 카드엔 발효 중인 것만
   expect(alertSummary([pre('wind')])).toBe('강풍예비특보')
-  expect(alertSummary([pre('wind'), pre('cold')])).toBe('강풍·한파 예비특보')
+  expect(alertSummary([pre('wind'), pre('cold')])).toBe('강풍예비특보 외 1건')
   expect(alertSummary([pre('wind'), a('snow', 'watch')])).toBe('대설주의보 발효중')
 })
