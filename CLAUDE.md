@@ -218,7 +218,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 - **로컬 = 서버 동기화 완료**: `main`이 `origin/main`(7e4f679)과 같다. 새 세션을 열면 먼저 `git fetch` 후 뒤처졌는지 확인(로봇 수집 커밋과 다른 세션 작업이 자주 먼저 올라가 있다).
 - **중계 운영 (2026-12-01부터 Cloudflare Workers)**
-  - 계정은 사용자 Cloudflare(`tjdals3126@naver.com`, Account ID `962e50ada16223f996929a7b83dc9f95`), `workers.dev` 서브도메인은 `tjdals3126`. 이메일 인증이 안 돼 있으면 Workers 생성·API 토큰 발급이 모두 막힌다.
+  - 사용자 Cloudflare 계정의 `workers.dev` 서브도메인은 `tjdals3126`(배포 주소 `ski-cctv-relay.tjdals3126.workers.dev`). 계정 이메일 인증이 안 돼 있으면 Workers 생성·API 토큰 발급이 모두 막힌다(대시보드에서 재발송 후 메일 링크로 인증).
   - 배포: `cd relay/worker && npx wrangler deploy`(또는 대시보드 편집). `relay/worker/wrangler.jsonc`의 `allow_custom_ports`가 있어도 fetch()는 :1935·:8080 포트를 버리므로, 그 두 곳은 `cloudflare:sockets`로 직접 받는다(`&via=fetch`로 현상 확인 가능).
   - **고친 버그(2026-11-28):** `relay/lib.js` `FETCH_OPTS.signal`을 모듈에서 한 번만 만들면 함수가 켜진 지 10초 뒤부터 무주·오투 요청이 전부 502로 즉시 실패한다 → `get signal()`로 요청마다 새 타이머를 만든다(테스트 있음). 중계 캠이 한꺼번에 502면 이 부분부터 본다.
   - 로그: `cd relay/worker && npx wrangler tail`(또는 대시보드 Workers Logs).
