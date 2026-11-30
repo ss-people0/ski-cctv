@@ -20,9 +20,14 @@ test('오픈 예정 날짜는 YYYY-MM-DD 형식으로만 적는다', () => {
   for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 })
 
-test('알펜시아 11월 28일 개장은 시각 없이 날짜만 보여준다', () => {
-  const alpensia = resorts.find((r) => r.id === 'alpensia')
-  expect(formatUpcoming(alpensia?.upcoming, '2026-11-27')).toContain('스키장 11월 28일 오픈 예정')
+test('시각이 없는 개장 공지는 날짜만 보여준다', () => {
+  expect(formatUpcoming([{ name: '스키장', date: '2026-11-28' }], '2026-11-27')).toEqual(['스키장 11월 28일 오픈 예정'])
+})
+
+// 개장일이 지난 '스키장 개장' 공지는 데이터에서도 지운다(2026-11-30 사용자 요청).
+test('개장한 리조트의 지난 개장 공지는 남기지 않는다', () => {
+  const past = resorts.flatMap((r) => (r.upcoming ?? []).filter((u) => u.name === '스키장' && u.date <= '2026-11-30'))
+  expect(past).toEqual([])
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).

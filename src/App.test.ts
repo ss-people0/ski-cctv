@@ -276,7 +276,8 @@ test('a resort without collected slope data still shows its official hours and s
   await app.findAll('.resort-row')[index].trigger('click')
 
   const info = app.get('.slope-info')
-  expect(info.get('.season-note').text()).toContain('11월 27일')
+  // 개장일(11/27)이 지난 공지는 화면에서 지웠다(2026-11-30). 시즌 종료일 안내만 남는다.
+  expect(info.get('.season-note').text()).toContain('3월 1일까지')
   const hours = info.findAll('.hours > div').map((row) => row.text())
   expect(hours).toContain('주간09:00~17:30')
 })
