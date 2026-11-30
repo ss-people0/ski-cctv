@@ -134,6 +134,22 @@ test('the special icons are stored but never attached to a weather code', () => 
   }
   // 화면에 쓰이는 fallback은 보조 아이콘 38 하나뿐이다
   expect(FALLBACK_ICON).toBe('38-unknown.webp')
+  // 진눈깨비(29)·우박(39)은 그림은 있지만 Open-Meteo 기본 코드로는 확인되지 않아 붙이지 않는다
+  expect(ICON_LABELS['29-sleet.webp']).toBe('진눈깨비')
+  expect(ICON_LABELS['39-hail.webp']).toBe('우박')
+  expect(iconLabelFor(63)).not.toBe('진눈깨비')
+  expect(iconLabelFor(71)).not.toBe('진눈깨비')
+})
+
+test('each weather code gets its own Korean name (only 96/99 share one picture and name)', () => {
+  const labels = Object.keys(DAY_ICONS).map((code) => iconLabelFor(Number(code)))
+  expect(new Set(labels).size).toBe(28) // 29개 코드 − 우박 뇌우(96·99)
+  expect(iconLabelFor(45)).toBe('안개')
+  expect(iconLabelFor(48)).toBe('착빙 안개')
+  expect(iconLabelFor(51)).toBe('약한 이슬비')
+  expect(iconLabelFor(63)).toBe('비')
+  expect(iconLabelFor(66)).toBe('약한 어는 비')
+  expect(iconLabelFor(85)).toBe('약한 소낙눈')
 })
 
 test('every icon has a Korean name, and the file URL keeps the GitHub Pages base path', () => {

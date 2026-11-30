@@ -10,7 +10,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 163개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
+- `npm test` — Vitest(jsdom). 현재 164개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
 - `npm run dev -- --host --port 5199` — 휴대폰 확인용(같은 와이파이에서 `http://<맥 IP>:5199`).
 
@@ -252,7 +252,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **한도 계산**: 기상청 일 20,000회·5GB. 응답은 약 8.7KB → 5분마다(하루 288번)여도 한도의 약 1.5%. 저장소가 공개라 Actions 시간은 무료.
 - **수집 워크플로**: `gh workflow run "Collect weather alerts"`로 수동 실행하면 바로 `alerts.json`을 갱신·커밋하고 배포가 이어진다(2026-11-29 확인). 키는 저장소 비밀값 `KMA_AUTH_KEY`.
 - **새 기능은 용평 먼저**(메모리 `yongpyong-first`). 특보 표시는 용평 확인 전에 사용자가 13곳 확대를 지시해 한꺼번에 적용했다(예외).
-- **테스트**: `npm test` 163개, `python3 -m unittest discover scripts` 61개.
+- **테스트**: `npm test` 164개, `python3 -m unittest discover scripts` 61개.
 - **미확인**: ① 5분 **예약 실행**이 실제로 도는지(수동 실행만 확인, 새 워크플로는 첫 예약이 늦을 수 있다) ② 아이폰 Safari ③ 320px 같은 작은 화면 ④ 눈 오는 날의 날씨 표시 ⑤ 경보(`LVL=경보`) 줄의 실제 표기(가정) ⑥ 주의보·경보가 실제로 떴을 때의 화면 ⑦ 용평 외 스키장 상세의 펼친 주간 날씨.
 - **정리 대기**: `.github/workflows/diagnose-kma.yml`(연결 진단, 수동 전용)은 사용자가 `git rm`으로 지웠다.
 - **출처 표기(2026-11-29)**: 하단 크레딧(`footer.credit`)에 `특보: 기상청`(apihub.kma.go.kr 링크)을 추가했다. 기상청 자료는 **특보뿐**이고 기온·예보 수치는 모두 Open-Meteo다(사용자가 화면에서 기상청 표기를 못 찾아 물어봤다). 크레딧은 공통 영역이라 13곳 모두 보인다.
