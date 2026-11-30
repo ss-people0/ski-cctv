@@ -52,8 +52,8 @@ test('every resort has an illustration, and a symbol file where one is registere
     expect(existsSync(`public/illustrations/${resort.id}.jpg`), `illustration ${resort.id}`).toBe(true)
     if (resort.symbol) expect(existsSync(`public/${resort.symbol}`), `symbol ${resort.id}`).toBe(true)
   })
-  // 스키장 순서는 데이터 순서 그대로다(sortResorts는 캠만 정렬).
-  expect(app.findAll('.row-art img').map((img) => img.attributes('src'))).toEqual(
+  // 스키장 순서는 데이터 순서 그대로다(sortResorts는 캠만 정렬). X6+ 로고(.row-pass)는 빼고 본다.
+  expect(app.findAll('.row-art > img:not(.row-pass)').map((img) => img.attributes('src'))).toEqual(
     resorts.map((resort) => `illustrations/${resort.id}.jpg`),
   )
 })
@@ -365,10 +365,10 @@ test('the list card shows the X6+ logo mark only on the six pass resorts, inside
   for (const row of withBadge) {
     const art = row.get('.row-art')
     const mark = art.get('.row-pass')
-    expect(mark.element.tagName.toLowerCase()).toBe('svg') // 카드 밖으로 나가지 않게 일러스트 박스 안쪽에 붙는다
-    expect(mark.attributes('aria-label')).toBe('X6+')
-    expect(mark.findAll('path').length).toBeGreaterThan(0) // 로고는 획으로 그린다(박스·글자 없음)
-    expect(mark.text()).toBe('')
+    expect(mark.element.tagName.toLowerCase()).toBe('img') // 카드 밖으로 나가지 않게 일러스트 박스 안쪽에 붙는다
+    expect(mark.attributes('alt')).toBe('X6+')
+    expect(mark.attributes('src')).toBe('x6-mark.png') // 사용자가 떠 준 실제 로고 이미지(흰 스티커 테두리)
+    expect(mark.text()).toBe('') // 박스·'통합시즌권' 글자 없이 로고만
     expect(row.text()).not.toContain('통합시즌권')
   }
   // 나머지 7곳에는 없다 — 휘닉스만 예로 들어 확인한다.
@@ -381,8 +381,9 @@ test('the detail illustration shows the X6+ logo mark opposite the weather chip,
 
   await rowOf('모나용평').trigger('click')
   const mark = app.get('.detail-hero .hero-pass')
-  expect(mark.element.tagName.toLowerCase()).toBe('svg')
-  expect(mark.attributes('aria-label')).toBe('X6+')
+  expect(mark.element.tagName.toLowerCase()).toBe('img')
+  expect(mark.attributes('alt')).toBe('X6+')
+  expect(mark.attributes('src')).toBe('x6-mark.png')
   expect(app.get('.detail-hero').text()).not.toContain('통합시즌권')
 
   // 영상을 켜면 일러스트가 가려지므로 로고도 숨긴다.
