@@ -250,6 +250,45 @@ function upstreamFail(cors, url, error, status = 502) {
   return new Response(`upstream unreachable${detail}`, { status, headers: cors })
 }
 
+/**
+ * 진단용(/api/_diag): 정해진 리조트·파일 하나만 받아 보고, 어느 콜로에서 몇 ms 걸렸는지 JSON으로 돌려준다.
+ * 임의 주소를 받지 않으므로 프록시로 쓸 수 없다. (배포·속도 확인용)
+ */
+async function handleDiag(url, request, cors) {
+  const r = url.searchParams.get('r') || 'high1'
+  const f = url.searchParams.get('f') || 'playlist.m3u8'
+  let src = null
+  let extra = {}
+  if (r === 'high1') {
+    src = high1Url(url.searchParams.get('ch') || '3', f)
+    extra = { Referer: 'http://www.high1.com/' }
+  } else if (r === 'konjiam') {
+    src = konjiamUrl(url.searchParams.get('cam') || 'cam01', f)
+  } else if (r === 'o2') {
+    src = o2Url(f)
+  }
+  const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+  if (!src) return json({ error: 'unsupported' }, 400)
+
+  const t0 = Date.now()
+  try {
+    const res = await upstreamFetch(src, { headers: { ...extra, 'User-Agent': UA } })
+    const ttfb = Date.now() - t0
+    const body = await res.arrayBuffer()
+    return json({
+      colo: request.cf?.colo ?? null,
+      ray: request.headers.get('cf-ray'),
+      src,
+      status: res.status,
+      ttfbMs: ttfb,
+      totalMs: Date.now() - t0,
+      bytes: body.byteLength,
+    })
+  } catch (error) {
+    return json({ colo: request.cf?.colo ?? null, src, error: String(error?.message ?? error), totalMs: Date.now() - t0 }, 502)
+  }
+}
+
 // ───────────────────────── 경로별 처리 ─────────────────────────
 
 async function handleHigh1(url, cors) {
@@ -384,6 +423,8 @@ export default {
         return handleMuju(url, cors)
       case '/api/o2':
         return handleO2(url, cors)
+      case '/api/_diag':
+        return handleDiag(url, request, cors)
       case '':
       case '/health':
         return new Response('ski-cctv relay (cloudflare workers) ok', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } })
