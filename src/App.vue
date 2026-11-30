@@ -4,6 +4,7 @@ import AlertBanner from './components/AlertBanner.vue'
 import CamPickList from './components/CamPickList.vue'
 import HeroPlayer from './components/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
+import WeatherIcon from './components/WeatherIcon.vue'
 import WeeklyWeather from './components/WeeklyWeather.vue'
 import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
 import { resorts } from './data/cams'
@@ -224,7 +225,12 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
             <span class="row-sub">{{ resort.region }}<template v-if="!resort.cams.length"> · 캠 준비 중</template></span>
           </span>
           <span v-if="cardWeather.get(resort.id)" class="card-weather"
-            >{{ cardWeather.get(resort.id)!.icon }} {{ cardWeather.get(resort.id)!.temp }}°</span
+            ><WeatherIcon
+              :code="cardWeather.get(resort.id)!.code"
+              :is-day="cardWeather.get(resort.id)!.isDay"
+              :size="20"
+              :label="cardWeather.get(resort.id)!.label"
+            />{{ cardWeather.get(resort.id)!.temp }}°</span
           >
         </span>
       </button>
@@ -244,7 +250,11 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
         <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다 -->
         <AlertBanner v-if="currentAlerts.length && !heroPlaying" :alerts="currentAlerts" />
-        <span v-if="weather" class="weather-chip" :title="weather.label">{{ weather.icon }} {{ weather.temp }}°</span>
+        <span v-if="weather" class="weather-chip" :title="weather.label"
+          ><WeatherIcon :code="weather.code" :is-day="weather.isDay" :size="26" :label="weather.label" />{{
+            weather.temp
+          }}°</span
+        >
         <HeroPlayer v-if="heroMode" :resort="currentResort" />
         <!-- 영상 재생 중엔 띠를 숨기므로, 대신 작은 배지로 특보를 계속 알린다(용평 먼저) -->
         <span v-if="heroPlaying && currentAlerts.length" class="hero-alert" :class="topLevel(currentAlerts)" role="status"

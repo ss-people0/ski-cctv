@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
+import WeatherIcon from './WeatherIcon.vue'
 import { describeWeather } from '../data/weather'
 import {
   getForecast,
@@ -38,7 +39,7 @@ const today = computed(() => days.value.find((d) => d.date === todayKstDate()) ?
 const hours = computed(() => (forecast.value ? nextHours(forecast.value) : []))
 const nowHour = computed(() => (forecast.value ? hourAt(forecast.value) : null))
 const cur = computed(() => forecast.value?.current ?? null)
-const curWeather = computed(() => (cur.value && cur.value.code !== null ? describeWeather(cur.value.code, cur.value.isDay) : null))
+const curWeather = computed(() => (cur.value ? describeWeather(cur.value.code, cur.value.isDay) : null))
 
 // 7일 전체 기준의 공통 눈금(미니 온도 그래프)
 const scale = computed(() => {
@@ -61,7 +62,6 @@ const ms = (n: number | null | undefined) => (n == null ? '–' : `${n.toFixed(1
 const cm = (n: number | null | undefined) => (n == null ? '–' : `${n.toFixed(1)}cm`)
 const visibility = (m: number | null | undefined) => (m == null ? '–' : m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`)
 const clock = (iso: string | null | undefined) => (iso ? iso.slice(11, 16) : '–')
-const icon = (code: number | null, isDay = true) => (code === null ? '–' : describeWeather(code, isDay).icon)
 const dayLabel = (date: string, i: number) => (i === 0 ? '오늘' : weekdayOf(date))
 const md = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
 const fetchedText = computed(() => {
@@ -111,7 +111,7 @@ const ariaSummary = computed(() =>
         <span class="wx-days">
           <span v-for="(d, i) in days" :key="d.date" class="wx-day" :class="{ today: i === 0 }">
             <span class="d-name">{{ dayLabel(d.date, i) }}</span>
-            <span class="d-icon" aria-hidden="true">{{ icon(d.code) }}</span>
+            <WeatherIcon class="d-icon" :code="d.code" :size="24" label="" />
             <span class="d-temp">{{ deg(d.max) }}</span>
           </span>
         </span>
@@ -127,7 +127,7 @@ const ariaSummary = computed(() =>
           <!-- 오늘 상세 -->
           <div v-if="cur" class="now">
             <div class="now-main">
-              <span class="now-icon" aria-hidden="true">{{ cur.code === null ? '–' : icon(cur.code, cur.isDay) }}</span>
+              <WeatherIcon class="now-icon" :code="cur.code" :is-day="cur.isDay" :size="36" />
               <div>
                 <p class="now-temp">{{ deg(cur.temp) }}</p>
                 <p class="now-label">{{ curWeather?.label ?? '정보 없음' }}</p>
@@ -163,7 +163,7 @@ const ariaSummary = computed(() =>
             <li v-for="(h, i) in hours" :key="h.time" class="hour" :class="{ first: i === 0, newday: h.dayLabel }">
               <span class="h-time">{{ h.dayLabel ?? (i === 0 ? '지금' : `${Number(h.time.slice(11, 13))}시`) }}</span>
               <span v-if="h.dayLabel" class="h-sub">{{ Number(h.time.slice(11, 13)) }}시</span>
-              <span class="h-icon" aria-hidden="true">{{ icon(h.code, h.isDay) }}</span>
+              <WeatherIcon class="h-icon" :code="h.code" :is-day="h.isDay" :size="26" />
               <span class="h-temp">{{ deg(h.temp) }}</span>
               <span class="h-pop">{{ pct(h.pop) }}</span>
               <span class="h-snow">{{ h.snow ? `${h.snow.toFixed(1)}cm` : '–' }}</span>
@@ -178,7 +178,7 @@ const ariaSummary = computed(() =>
             <li v-for="(d, i) in days" :key="d.date" class="wk" :class="{ today: i === 0 }">
               <div class="wk-main">
                 <span class="wk-day">{{ dayLabel(d.date, i) }}<small>{{ md(d.date) }}</small></span>
-                <span class="wk-icon" aria-hidden="true">{{ icon(d.code) }}</span>
+                <WeatherIcon class="wk-icon" :code="d.code" :size="24" />
                 <span class="wk-lo">{{ deg(d.min) }}</span>
                 <span class="track" aria-hidden="true"><i v-if="barStyle(d.min, d.max)" :style="barStyle(d.min, d.max)!" /></span>
                 <span class="wk-hi">{{ deg(d.max) }}</span>
@@ -219,7 +219,7 @@ const ariaSummary = computed(() =>
 .wx-day.today { background: #efeafd; }
 .d-name { color: var(--muted); font-size: 0.7rem; font-weight: 700; }
 .today .d-name { color: var(--blue-dark); font-weight: 800; }
-.d-icon { font-size: 1.05rem; line-height: 1.2; }
+.d-icon { margin: 1px 0; }
 .d-temp { font-size: 0.8rem; font-weight: 800; }
 
 /* 접힘/펼침: 높이를 grid 행으로 부드럽게(아래 카드를 자연스럽게 밀어낸다) */
@@ -240,7 +240,7 @@ const ariaSummary = computed(() =>
 /* 오늘 상세 */
 .now { padding-top: 10px; border-top: 1px solid var(--line); }
 .now-main { display: flex; align-items: center; gap: 10px; }
-.now-icon { font-size: 2.4rem; line-height: 1; }
+.now-icon { margin-right: 2px; }
 .now-temp { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
 .now-label { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
 .now-range { display: flex; flex-direction: column; margin: 0 0 0 auto; text-align: right; font-size: 0.85rem; font-weight: 800; }
@@ -268,7 +268,7 @@ const ariaSummary = computed(() =>
 .hour.newday { background: #e6f0fd; }
 .h-time { font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .h-sub { margin-top: -2px; color: var(--muted); font-size: 0.66rem; font-weight: 700; }
-.h-icon { font-size: 1.15rem; line-height: 1.3; }
+.h-icon { margin: 1px 0; }
 .h-temp { font-weight: 800; }
 .h-pop { color: #4f86d1; font-size: 0.72rem; font-weight: 700; }
 .h-snow { color: #3b78cc; font-size: 0.7rem; font-weight: 700; }
@@ -280,11 +280,11 @@ const ariaSummary = computed(() =>
 .week { margin: 0; padding: 0; list-style: none; }
 .wk { padding: 8px 0; border-top: 1px solid var(--line); }
 .wk:first-child { border-top: 0; }
-.wk-main { display: grid; grid-template-columns: 3.2em 1.6em 2.2em minmax(0, 1fr) 2.2em; align-items: center; gap: 6px; }
+.wk-main { display: grid; grid-template-columns: 3.2em 26px 2.2em minmax(0, 1fr) 2.2em; align-items: center; gap: 6px; }
 .wk-day { display: flex; flex-direction: column; font-size: 0.88rem; font-weight: 800; line-height: 1.15; }
 .wk-day small { color: var(--muted); font-size: 0.66rem; font-weight: 600; }
 .wk.today .wk-day { color: var(--blue-dark); }
-.wk-icon { font-size: 1.2rem; text-align: center; }
+.wk-icon { justify-self: center; }
 .wk-lo { color: #4f86d1; font-size: 0.88rem; font-weight: 700; text-align: right; }
 .wk-hi { font-size: 0.88rem; font-weight: 800; }
 .track { position: relative; height: 5px; border-radius: 999px; background: #f0eff3; }
