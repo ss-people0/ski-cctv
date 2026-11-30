@@ -42,7 +42,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `noticeOpen` — 공식 슬로프 현황이 **빈 목록**일 때만 쓰는 공지 기준 개방 슬로프(`from`=개장일, `slopes`=카탈로그와 같은 이름). 공식 API에 값이 들어오면 자동으로 안 쓴다(강촌).
   - `promo` — 기간이 정해진 할인·이벤트 한 줄(`untilSlope`가 개방으로 잡히면 화면에서 저절로 빠짐). 슬로프 카드에 노란 박스로 뜬다(강촌 50% 할인).
   - **캠이 0개인 리조트**는 상세 '라이브 캠' 자리에 “최대한 빨리 작업중입니다!!” 안내(`.cams-soon`)와 공식 페이지 링크가 뜨고, 목록 카드 아래에는 `· 라이브 캠 준비 중`이 붙는다(2026-11-27 추가한 6곳).
-  - `RELAY`(중계 주소 `https://ski-cctv-relay.tjdals3126.workers.dev/api` — Cloudflare Workers, 2026-12-01 이전) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
+  - `RELAY`(중계 주소 `https://ski-cctv-relay.tjdals3126.workers.dev/api` — 2026-12-01 Vercel에서 Cloudflare Workers로 이전) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
 - `src/data/slopeStatus.ts` — `slopes.json` 로드(`loadSlopeStatus`), `formatSlopeBadge`(오늘 값인지 판정 + 운영시간), `operatingSignals`(오늘 운영 중인지 + 당일 주·야간 슬로프 개방 여부), `withManualHours`(수집된 운영시간 줄에 손입력의 시작일·미운영 안내를 덮어쓰기), `withOffLines`(운영시간 줄의 `미운영` 표시), `todayKst`.
 - `src/data/weather.ts` — **Open-Meteo**로 실시간 날씨. `fetchWeather(lat,lon)`, `weatherFrom(code,temp,isDay)`(→ `{temp, code, isDay, icon, label}`, `icon`은 39종 아이콘 파일 이름). 키 불필요, CORS 열림, 비상업 무료(출처표기 CC BY 4.0).
