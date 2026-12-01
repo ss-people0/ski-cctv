@@ -108,6 +108,70 @@ test('a late frame after the screen was hidden reports neither ready nor error',
   expect(player.emitted('error')).toBeUndefined()
 })
 
+test('the browser default playback bar is gone, and a fullscreen button appears only after the first frame', async () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+  const video = player.get('video')
+
+  expect(video.attributes('controls')).toBeUndefined()
+  expect(video.attributes('autoplay')).toBeDefined()
+  expect((video.element as HTMLVideoElement).muted).toBe(true) // 소리 없이 자동 재생
+  expect(video.attributes('playsinline')).toBeDefined()
+  expect(player.find('button.fullscreen').exists()).toBe(false) // 아직 로딩 중
+
+  await video.trigger('loadeddata')
+
+  const button = player.get('button.fullscreen')
+  expect(button.attributes('aria-label')).toBe('전체화면')
+  expect(button.text()).toBe('⛶')
+})
+
+test('the fullscreen button asks the video element for fullscreen', async () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+  await player.get('video').trigger('loadeddata')
+  const el = player.get('video').element as HTMLVideoElement & { webkitEnterFullscreen?: () => void }
+  const requestFullscreen = vi.fn().mockResolvedValue(undefined)
+  const webkitEnterFullscreen = vi.fn()
+  Object.assign(el, { requestFullscreen, webkitEnterFullscreen })
+
+  await player.get('button.fullscreen').trigger('click')
+
+  expect(requestFullscreen).toHaveBeenCalledTimes(1)
+  expect(webkitEnterFullscreen).not.toHaveBeenCalled()
+})
+
+test('on iOS Safari it falls back to webkitEnterFullscreen when requestFullscreen is missing', async () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+  await player.get('video').trigger('loadeddata')
+  const el = player.get('video').element as HTMLVideoElement & {
+    requestFullscreen?: () => Promise<void>
+    webkitEnterFullscreen?: () => void
+  }
+  // iOS Safari에는 표준 API가 없다: 속성을 비워 두고 네이티브 경로만 남긴다.
+  Object.defineProperty(el, 'requestFullscreen', { configurable: true, value: undefined })
+  const webkitEnterFullscreen = vi.fn()
+  Object.assign(el, { webkitEnterFullscreen })
+
+  await player.get('button.fullscreen').trigger('click')
+
+  expect(webkitEnterFullscreen).toHaveBeenCalledTimes(1)
+})
+
+test('a rejected requestFullscreen also falls back to webkitEnterFullscreen', async () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+  await player.get('video').trigger('loadeddata')
+  const el = player.get('video').element as HTMLVideoElement & { webkitEnterFullscreen?: () => void }
+  const requestFullscreen = vi.fn().mockRejectedValue(new Error('not allowed'))
+  const webkitEnterFullscreen = vi.fn()
+  Object.assign(el, { requestFullscreen, webkitEnterFullscreen })
+
+  await player.get('button.fullscreen').trigger('click')
+  await Promise.resolve() // 거절된 약속이 처리될 때까지 한 박자
+  await player.vm.$nextTick()
+
+  expect(requestFullscreen).toHaveBeenCalledTimes(1)
+  expect(webkitEnterFullscreen).toHaveBeenCalledTimes(1)
+})
+
 test('becoming visible again does not restart a stopped preview', async () => {
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: PROPS })

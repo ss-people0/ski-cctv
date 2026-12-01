@@ -58,6 +58,31 @@ function onError() {
   if (!stopped) emit('error')
 }
 
+// 전체화면: 브라우저 기본 재생바 대신 오른쪽 아래 버튼 하나만 쓴다.
+// iOS Safari의 <video>는 표준 requestFullscreen이 없거나 거절되므로 webkitEnterFullscreen으로 연다.
+function enterFullscreen() {
+  const el = video.value
+  if (!el) return
+  const media = el as HTMLVideoElement & {
+    webkitEnterFullscreen?: () => void
+    webkitRequestFullscreen?: () => void
+  }
+  try {
+    const request = el.requestFullscreen?.bind(el) ?? media.webkitRequestFullscreen?.bind(media)
+    if (request) {
+      const result = request() as Promise<void> | void
+      // 표준 API가 거절되면(iOS Safari 등) 네이티브 전체화면으로 넘어간다.
+      if (result && typeof (result as Promise<void>).catch === 'function') {
+        ;(result as Promise<void>).catch(() => media.webkitEnterFullscreen?.())
+      }
+      return
+    }
+  } catch {
+    // 아래 webkitEnterFullscreen 경로로 넘어간다.
+  }
+  media.webkitEnterFullscreen?.()
+}
+
 // 메타데이터가 오면 시청 제한 카운트다운을 시작한다.
 function startLimit() {
   if (stopped) return
@@ -112,7 +137,6 @@ onBeforeUnmount(() => {
       autoplay
       muted
       playsinline
-      controls
       :class="{ 'is-ready': ready }"
       @loadedmetadata="startLimit"
       @loadeddata="markReady"
@@ -129,6 +153,8 @@ onBeforeUnmount(() => {
         </span>
       </div>
     </div>
+    <!-- 브라우저 기본 재생바가 없으니, 첫 프레임이 뜬 뒤 오른쪽 아래에 전체화면 버튼만 둔다. -->
+    <button v-if="ready" class="fullscreen" type="button" aria-label="전체화면" @click="enterFullscreen">⛶</button>
     <span v-if="started && continuous" class="countdown live" aria-hidden="true">● LIVE</span>
     <span v-else-if="started" class="countdown" aria-hidden="true">미리보기 {{ remaining }}초</span>
   </div>
@@ -149,4 +175,8 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) { .player video { transition: none; } .spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.55); } }
 .countdown.live { color: #ff8a8e; }
 .countdown { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
+/* 전체화면 버튼: 부모(HeroPlayer의 영상 판·CamCard의 화면)를 기준으로 오른쪽 아래에 붙는다.
+   .player가 display: contents라 기준 상자가 없어, 닫기(✕) 버튼과 같은 반투명 원 스타일로 맞춘다. */
+.fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #0009; color: #fff; font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', system-ui, sans-serif; font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0.8; transition: opacity 0.15s; }
+.fullscreen:hover, .fullscreen:focus-visible { opacity: 1; }
 </style>
