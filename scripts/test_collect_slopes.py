@@ -454,6 +454,11 @@ class ParseVivaldiCoursesTest(unittest.TestCase):
         body = {"dateTimezoneList": [{"statusTimezoneCd": "NIGHT", "courseList": [course]}]}
         self.assertEqual(parse_vivaldi_courses(body)[0]["night"], "OPEN")
 
+    def test_dawn_only_course_counts_as_open(self):
+        course = vivaldi_course("심야코스", "중급", "CLOSE", "CLOSE", "OPEN")
+        body = {"dateTimezoneList": [{"statusTimezoneCd": "ALL_NIGHT", "courseList": [course]}]}
+        self.assertEqual(parse_vivaldi_courses(body)[0]["state"], "OPEN")
+
     def test_unknown_course_keeps_the_official_level(self):
         course = vivaldi_course("새코스", "중급", "OPEN", "CLOSE", "CLOSE")
         rows = parse_vivaldi_courses({"dateTimezoneList": [{"statusTimezoneCd": "DAY", "courseList": [course]}]})

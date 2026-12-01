@@ -780,6 +780,10 @@ def parse_vivaldi_courses(body: dict[str, Any]) -> list[dict[str, Any]]:
             if slot is None:
                 continue
             row[field] = "OPEN" if (slot.get("openCd") or "").upper() == "OPEN" else "CLOSE"
+    # 심야만 여는 날은 화면이 그 줄을 '개방'으로 보여 줄 수 있게 state로도 넘긴다(옛 수집기와 같은 규칙).
+    for row in rows:
+        if row.get("dawn") == "OPEN" and row.get("night") != "OPEN" and row.get("day") != "OPEN":
+            row["state"] = "OPEN"
     return rows
 
 
