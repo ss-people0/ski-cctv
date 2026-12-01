@@ -1,0 +1,27 @@
+[Unit]
+Description=ski-cctv HLS relay (Tokyo VM)
+Documentation=https://github.com/ss-people0/ski-cctv
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=opc
+Group=opc
+WorkingDirectory=/opt/ski-relay
+ExecStart=/usr/local/bin/node --max-old-space-size=200 /opt/ski-relay/server.mjs
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+# VM RAM이 498MB뿐이라 서비스가 폭주하면 VM 전체가 아니라 이 서비스만 정리되게 한다.
+MemoryHigh=300M
+MemoryMax=400M
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

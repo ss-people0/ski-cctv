@@ -1,0 +1,449 @@
+// ski-cctv 중계 서버 (Oracle Cloud 도쿄 VM, Node 22).
+// Cloudflare Workers 판(relay/worker/index.js)과 같은 경로·허용 목록을 제공한다.
+//   /api/high1?ch=3&f=playlist.m3u8      (하이원, http 원본 :1935)
+//   /api/konjiam?cam=cam01&f=...         (곤지암, http 원본 :80)
+//   /api/muju?cam=07&f=...               (무주, http 원본 :80 + 9시간 서명 토큰)
+//   /api/o2?ch=0&f=...                   (오투, http 원본 :8080)
+//   /api/_diag?r=high1&ch=3&f=...        (원본 응답속도·캐시 상태 JSON)
+//   /health
+//
+// VM 메모리가 498MB뿐이라 .ts 세그먼트만 인메모리에 64MB까지(FIFO-LRU, TTL 45초) 담고,
+// 같은 세그먼트를 동시에 여러 명이 요청하면 원본에는 한 번만 가도록 in-flight Promise를 공유한다.
+import http from 'node:http'
+import { FETCH_OPTS, corsHeaders, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
+import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
+import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
+import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
+
+const PORT = Number(process.env.PORT || 3000)
+const HOST = process.env.HOST || '127.0.0.1'
+
+const CACHE_MAX_BYTES = 64 * 1024 * 1024 // VM RAM이 작아 64MB까지만
+const CACHE_TTL_MS = 45 * 1000
+const MAX_SEGMENT_BYTES = 8 * 1024 * 1024 // 이보다 큰 조각은 캐시하지 않고 그대로 흘려보낸다
+const MAX_UPSTREAM = 6 // 원본에 동시에 열어 두는 요청 수(메모리 상한)
+const MUJU_TOKEN_TTL_MS = 5 * 60 * 1000
+const O2_FILE_TTL_MS = 10 * 60 * 1000
+
+const M3U8_HEADERS = { 'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8', 'Cache-Control': 'no-cache' }
+const SEGMENT_HEADERS = { 'Content-Type': 'video/mp2t' }
+const TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8' }
+const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' }
+
+// ───────────────────────── .ts 캐시 (LRU + TTL) ─────────────────────────
+
+const cache = new Map() // key -> { buf, at }
+let cacheBytes = 0
+let cacheHits = 0
+let cacheMisses = 0
+let cacheShared = 0
+
+function cacheDelete(key) {
+  const entry = cache.get(key)
+  if (!entry) return
+  cache.delete(key)
+  cacheBytes -= entry.buf.length
+}
+
+function cacheTake(key) {
+  const entry = cache.get(key)
+  if (!entry) return null
+  if (Date.now() - entry.at > CACHE_TTL_MS) {
+    cacheDelete(key)
+    return null
+  }
+  // 최근에 쓴 것을 Map 끝으로 옮겨 둔다(오래된 것부터 버리는 LRU).
+  cache.delete(key)
+  cache.set(key, entry)
+  return entry.buf
+}
+
+function cachePut(key, buf) {
+  if (buf.length > MAX_SEGMENT_BYTES) return
+  cacheDelete(key)
+  cache.set(key, { buf, at: Date.now() })
+  cacheBytes += buf.length
+  while (cacheBytes > CACHE_MAX_BYTES && cache.size > 0) {
+    cacheDelete(cache.keys().next().value)
+  }
+}
+
+// 만료된 항목을 주기적으로 걷어내 GC가 한 번에 큰 메모리를 붙잡지 않게 한다.
+setInterval(() => {
+  const now = Date.now()
+  for (const [key, entry] of cache) if (now - entry.at > CACHE_TTL_MS) cacheDelete(key)
+}, 30 * 1000).unref()
+
+// ───────────────────────── 동시 요청 합치기 ─────────────────────────
+
+const inflight = new Map() // key -> Promise
+
+/** 같은 key를 여러 요청이 동시에 부르면 Promise 하나를 공유한다. */
+async function share(key, loader) {
+  let pending = inflight.get(key)
+  if (pending) {
+    cacheShared++
+    return { value: await pending, cache: 'shared' }
+  }
+  pending = loader()
+  inflight.set(key, pending)
+  try {
+    const value = await pending
+    return { value, cache: 'miss' }
+  } finally {
+    inflight.delete(key)
+  }
+}
+
+// 원본에 한꺼번에 몰리지 않도록 동시 요청 수를 제한한다.
+let activeUpstream = 0
+const waiting = []
+
+async function slot() {
+  if (activeUpstream >= MAX_UPSTREAM) await new Promise((resolve) => waiting.push(resolve))
+  activeUpstream++
+}
+
+function release() {
+  activeUpstream--
+  const next = waiting.shift()
+  if (next) next()
+}
+
+// ───────────────────────── 원본 받아오기 ─────────────────────────
+
+class UpstreamError extends Error {
+  constructor(message, status = 502) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function fetchText(src, { headers = {}, timeout = 10000 } = {}, { counted = true } = {}) {
+  if (counted) await slot()
+  try {
+    const res = await fetch(src, {
+      ...FETCH_OPTS,
+      headers: { ...FETCH_OPTS.headers, ...headers },
+      signal: AbortSignal.timeout(timeout),
+    })
+    if (!res.ok) {
+      try {
+        await res.body?.cancel()
+      } catch {}
+      throw new UpstreamError(`upstream ${res.status}`, res.status)
+    }
+    return await res.text()
+  } finally {
+    if (counted) release()
+  }
+}
+
+async function fetchBuffer(src, { headers = {}, timeout = 9000 } = {}) {
+  await slot()
+  try {
+    const res = await fetch(src, {
+      ...FETCH_OPTS,
+      headers: { ...FETCH_OPTS.headers, ...headers },
+      signal: AbortSignal.timeout(timeout),
+    })
+    if (!res.ok) {
+      try {
+        await res.body?.cancel()
+      } catch {}
+      throw new UpstreamError(`upstream ${res.status}`, res.status)
+    }
+    const declared = Number(res.headers.get('content-length') || 0)
+    if (declared > MAX_SEGMENT_BYTES) {
+      try {
+        await res.body?.cancel()
+      } catch {}
+      throw new UpstreamError('segment too large', 502)
+    }
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length > MAX_SEGMENT_BYTES) throw new UpstreamError('segment too large', 502)
+    return buf
+  } finally {
+    release()
+  }
+}
+
+/** .ts 조각: 캐시 → 같은 파일 동시 요청은 한 번만 원본에 간다. */
+async function segment(key, loader) {
+  const hit = cacheTake(key)
+  if (hit) {
+    cacheHits++
+    return { buf: hit, cache: 'hit' }
+  }
+  const { value, cache: how } = await share(key, async () => {
+    cacheMisses++
+    const buf = await loader()
+    cachePut(key, buf)
+    return buf
+  })
+  return { buf: value, cache: how }
+}
+
+// ───────────────────────── 무주 토큰 / 오투 파일 이름 ─────────────────────────
+
+const mujuTokens = new Map() // cam -> { e, h, at }
+
+async function mujuToken(cam, fresh = false) {
+  const hit = mujuTokens.get(cam)
+  if (!fresh && hit && Date.now() - hit.at < MUJU_TOKEN_TTL_MS) return hit
+  const html = await fetchText(MUJU_PAGE(cam), { headers: { Referer: 'http://www.mdysresort.com/guide/webcam.asp' } })
+  const stream = extractStream(html)
+  if (!stream) throw new UpstreamError('muju popup has no stream url')
+  const token = { e: stream.e, h: stream.h, at: Date.now() }
+  mujuTokens.set(cam, token)
+  return token
+}
+
+const o2Files = new Map() // ch -> { file, at }
+
+async function o2File(ch, fresh = false) {
+  const hit = o2Files.get(ch)
+  if (!fresh && hit && Date.now() - hit.at < O2_FILE_TTL_MS) return hit.file
+  const html = await fetchText(O2_PAGE(ch), {}, { counted: true })
+  const file = extractCamFile(html)
+  if (!file) throw new UpstreamError('o2 page has no stream file')
+  o2Files.set(ch, { file, at: Date.now() })
+  return file
+}
+
+// ───────────────────────── 경로별 처리 ─────────────────────────
+
+function badRequest() {
+  return { status: 400, body: 'not allowed' }
+}
+
+function m3u8(text) {
+  return { status: 200, headers: { ...M3U8_HEADERS }, body: text }
+}
+
+function segmentResponse({ buf, cache: how }) {
+  return {
+    status: 200,
+    headers: { ...SEGMENT_HEADERS, 'Cache-Control': 'public, max-age=30', 'Content-Length': String(buf.length), 'X-Relay-Cache': how },
+    body: buf,
+  }
+}
+
+async function handleHigh1(url) {
+  const ch = url.searchParams.get('ch')
+  const f = url.searchParams.get('f')
+  const src = high1Url(ch, f)
+  if (!src) return badRequest()
+  const headers = { Referer: 'http://www.high1.com/' }
+
+  if (f.endsWith('.m3u8')) {
+    const { value } = await share(`high1-m3u8|${ch}|${f}`, () => fetchText(src, { headers }))
+    return m3u8(high1Playlist(value, ch))
+  }
+  return segmentResponse(await segment(`high1|${ch}|${f}`, () => fetchBuffer(src, { headers })))
+}
+
+async function handleKonjiam(url) {
+  const cam = url.searchParams.get('cam')
+  const f = url.searchParams.get('f')
+  const src = konjiamUrl(cam, f)
+  if (!src) return badRequest()
+
+  if (f.endsWith('.m3u8')) {
+    const { value } = await share(`konjiam-m3u8|${cam}|${f}`, () => fetchText(src))
+    return m3u8(konjiamPlaylist(value, cam))
+  }
+  return segmentResponse(await segment(`konjiam|${cam}|${f}`, () => fetchBuffer(src)))
+}
+
+async function handleMuju(url) {
+  const cam = url.searchParams.get('cam')
+  const f = url.searchParams.get('f')
+  if (!mujuUrl(cam, f, { e: '0', h: '0' })) return badRequest()
+
+  // 토큰이 만료됐으면(400·403) 새로 뽑아 한 번만 더 시도한다. 단, 조각 캐시에 넣기 전에 확인한다.
+  const load = async () => {
+    let upstream = null
+    for (const fresh of [false, true]) {
+      try {
+        const token = await mujuToken(cam, fresh)
+        const src = mujuUrl(cam, f, token)
+        if (f.endsWith('.m3u8')) {
+          const text = await fetchText(src, {}, { counted: true })
+          return text
+        }
+        upstream = await fetchBuffer(src)
+      } catch (error) {
+        if (error?.status === 400 || error?.status === 403) {
+          mujuTokens.delete(cam)
+          if (!fresh) continue
+        }
+        throw error
+      }
+      if (upstream) return upstream
+    }
+    throw new UpstreamError('muju upstream failed')
+  }
+
+  if (f.endsWith('.m3u8')) {
+    const { value } = await share(`muju-m3u8|${cam}|${f}`, () => load())
+    return m3u8(mujuPlaylist(value, cam))
+  }
+  return segmentResponse(await segment(`muju|${cam}|${f}`, () => load()))
+}
+
+async function handleO2(url) {
+  const ch = url.searchParams.get('ch')
+  const f = url.searchParams.get('f')
+  // f=playlist.m3u8은 "이 채널의 첫 요청"이라는 뜻이고, 실제 파일 이름은 아래에서 확인한다.
+  if (!isO2Channel(ch) || !(f === 'playlist.m3u8' || o2Url(f))) return badRequest()
+
+  const resolve = async () => {
+    try {
+      const file = await o2File(ch)
+      return o2Url(f === 'playlist.m3u8' ? file : f)
+    } catch (error) {
+      o2Files.delete(ch)
+      throw error
+    }
+  }
+
+  if (f.endsWith('.m3u8')) {
+    const { value } = await share(`o2-m3u8|${ch}|${f}`, async () => fetchText(await resolve()))
+    return m3u8(o2Playlist(value, ch))
+  }
+  const { value } = await share(`o2|${ch}|${f}`, resolve) // 파일 이름 확인은 요청마다 다시 하지 않는다
+  return segmentResponse(await segment(`o2|${ch}|${f}`, () => fetchBuffer(value)))
+}
+
+/** 진단용: 정해진 리조트·파일 하나만 받아 보고 응답 시간을 JSON으로 돌려준다(임의 주소는 받지 않는다). */
+async function handleDiag(url) {
+  const r = url.searchParams.get('r') || 'high1'
+  const f = url.searchParams.get('f') || 'playlist.m3u8'
+  let src = null
+  let headers = {}
+  if (r === 'high1') {
+    src = high1Url(url.searchParams.get('ch') || '3', f)
+    headers = { Referer: 'http://www.high1.com/' }
+  } else if (r === 'konjiam') {
+    src = konjiamUrl(url.searchParams.get('cam') || 'cam01', f)
+  } else if (r === 'muju') {
+    try {
+      const cam = url.searchParams.get('cam') || '07'
+      src = mujuUrl(cam, f, await mujuToken(cam))
+    } catch (error) {
+      return json({ error: String(error?.message ?? error) }, 502)
+    }
+  } else if (r === 'o2') {
+    try {
+      src = o2Url(f === 'playlist.m3u8' ? await o2File(url.searchParams.get('ch') || '0') : f)
+    } catch (error) {
+      return json({ error: String(error?.message ?? error) }, 502)
+    }
+  }
+  if (!src) return json({ error: 'unsupported' }, 400)
+
+  const t0 = Date.now()
+  try {
+    const res = await fetch(src, { ...FETCH_OPTS, headers: { ...FETCH_OPTS.headers, ...headers }, signal: AbortSignal.timeout(10000) })
+    const ttfb = Date.now() - t0
+    const body = await res.arrayBuffer()
+    return json({ station: 'tokyo-vm', src, status: res.status, ttfbMs: ttfb, totalMs: Date.now() - t0, bytes: body.byteLength, ...stats() })
+  } catch (error) {
+    return json({ src, error: String(error?.message ?? error), totalMs: Date.now() - t0, ...stats() }, 502)
+  }
+}
+
+function stats() {
+  const mem = process.memoryUsage()
+  return {
+    cache: { entries: cache.size, bytes: cacheBytes, maxBytes: CACHE_MAX_BYTES, ttlSec: CACHE_TTL_MS / 1000, hits: cacheHits, misses: cacheMisses, shared: cacheShared },
+    mem: { rssMB: Math.round(mem.rss / 1048576), heapUsedMB: Math.round(mem.heapUsed / 1048576) },
+    uptimeSec: Math.round(process.uptime()),
+  }
+}
+
+function json(data, status = 200) {
+  return { status, headers: { ...JSON_HEADERS }, body: JSON.stringify(data) }
+}
+
+// ───────────────────────── HTTP 서버 ─────────────────────────
+
+function send(req, res, result, cors) {
+  const headers = { ...cors, ...(result.headers || {}) }
+  if (result.body == null) {
+    res.writeHead(result.status, headers)
+    res.end()
+    return
+  }
+  res.writeHead(result.status, headers)
+  if (req.method === 'HEAD') res.end()
+  else res.end(result.body)
+}
+
+const server = http.createServer(async (req, res) => {
+  const started = Date.now()
+  const origin = req.headers.origin
+  const cors = { ...corsHeaders(origin), 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range', 'Access-Control-Expose-Headers': 'X-Relay-Cache, Content-Length' }
+  let result
+  const url = new URL(req.url, 'http://relay.local')
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors)
+    res.end()
+    return
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    result = { status: 405, headers: TEXT_HEADERS, body: 'method not allowed' }
+    send(req, res, result, cors)
+    return
+  }
+
+  const path = url.pathname.replace(/\/+$/, '')
+  try {
+    switch (path) {
+      case '/api/high1':
+        result = await handleHigh1(url)
+        break
+      case '/api/konjiam':
+        result = await handleKonjiam(url)
+        break
+      case '/api/muju':
+        result = await handleMuju(url)
+        break
+      case '/api/o2':
+        result = await handleO2(url)
+        break
+      case '/api/_diag':
+        result = await handleDiag(url)
+        break
+      case '':
+      case '/health':
+        result = { status: 200, headers: TEXT_HEADERS, body: 'ski-cctv relay (tokyo vm) ok' }
+        break
+      default:
+        result = { status: 404, headers: TEXT_HEADERS, body: 'not found' }
+    }
+  } catch (error) {
+    const status = error instanceof UpstreamError ? error.status : 502
+    const detail = url.searchParams.get('debug') ? `: ${error?.message ?? error}` : ''
+    result = { status, headers: TEXT_HEADERS, body: `upstream unreachable${detail}` }
+  }
+
+  const cacheTag = result.headers?.['X-Relay-Cache'] ? ` ${result.headers['X-Relay-Cache']}` : ''
+  console.log(`${req.method} ${path}${url.search} ${result.status} ${Date.now() - started}ms${cacheTag}`)
+  send(req, res, result, cors)
+})
+
+server.keepAliveTimeout = 65_000
+server.headersTimeout = 70_000
+server.listen(PORT, HOST, () => console.log(`ski-cctv relay listening on http://${HOST}:${PORT}`))
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    console.log(`${signal}: shutting down`)
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 5000).unref()
+  })
+}
+process.on('unhandledRejection', (error) => console.error('unhandledRejection', error))
