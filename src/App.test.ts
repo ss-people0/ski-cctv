@@ -554,3 +554,43 @@ test('a playing cam draws no alert badge inside the player itself', async () => 
   expect(app.find('.detail-hero .alert-bar').exists()).toBe(false)
   expect(app.find('.hero-alert').exists()).toBe(false) // 플레이어 안에는 특보가 없다
 })
+
+// 사용자 요청(2026-12-01): "비발디 cctv 안돼도 버튼 죽이지 말고 살려놓고 cctv상단에 작게 공지만 띄워주면 될꺼같음".
+test('비발디 상세는 캠 버튼을 모두 살려 두고 목록 위에 작은 안내만 띄운다', async () => {
+  const app = mount(App)
+  const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
+  await app.findAll('.resort-row')[resorts.findIndex((r) => r.id === 'vivaldi')].trigger('click')
+
+  expect(app.get('.cams-notice').text()).toContain('모바일 환경에서는 재생이 안 될 수 있어요')
+  expect(app.findAll('.pick')).toHaveLength(vivaldi.cams.length) // 캠 버튼은 하나도 죽이지 않는다
+  // 다른 스키장에는 이 안내가 없다.
+  await app.get('.topbar-back').trigger('click')
+  await app.findAll('.resort-row')[0].trigger('click')
+  expect(app.find('.cams-notice').exists()).toBe(false)
+})
+
+// 웰리힐리 공홈 '월별 운영일정' 달력(2026년 12월): 12/6~10 주간만, 12/11 야간 재개.
+test('월별 운영일정이 지나간 날(12/7)에는 웰리힐리 상세의 야간이 미운영으로 보인다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-07T10:00:00+09:00'))
+  const app = mount(App)
+  await app.findAll('.resort-row')[resorts.findIndex((r) => r.id === 'wellihilli')].trigger('click')
+
+  expect(app.get('.plan-line').text()).toContain('오늘은 주간만 운영해요')
+  const night = app.findAll('.hours > div').find((d) => d.text().includes('야간'))!
+  expect(night.classes()).toContain('off')
+  // 미운영 안내는 달력이 말해 준다('12월 4일부터'를 그대로 붙이지 않는다).
+  expect(night.text()).not.toContain('12월 4일부터')
+  expect(app.findAll('.hours-note').some((n) => n.text().includes('12월 운영일정'))).toBe(true)
+})
+
+test('야간이 재개되는 12/11에는 웰리힐리 상세의 야간이 켜진다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-11T10:00:00+09:00'))
+  const app = mount(App)
+  await app.findAll('.resort-row')[resorts.findIndex((r) => r.id === 'wellihilli')].trigger('click')
+
+  expect(app.get('.plan-line').text()).toContain('오늘은 주간·야간 운영해요')
+  const night = app.findAll('.hours > div').find((d) => d.text().includes('야간'))!
+  expect(night.classes()).not.toContain('off')
+})

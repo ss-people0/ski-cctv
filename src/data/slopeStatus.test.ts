@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { asOfLine, buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withManualHours, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
+import { asOfLine, buildSlopeBoard, dayPlan, dayPlanLine, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withManualHours, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -585,4 +585,69 @@ test('a promo ends at whichever comes first, the slope opening or its end date',
   expect(formatPromo(promo, closed, '2026-12-01')).toBe(promo.text)
   expect(formatPromo(promo, buildSlopeBoard(rows('OPEN'), TODAY), '2026-12-01')).toBeNull() // 슬로프가 먼저 열리면 날짜 전이라도 빠진다
   expect(formatPromo(promo, closed, '2026-12-21')).toBeNull() // 날짜가 지나도 빠진다
+})
+
+// 웰리힐리 공홈 '월별 운영일정' 달력(2026년 12월, 사용자 캡처 2026-12-01): 날짜별 주간·야간·심야.
+const WELLI_DEC = {
+  month: '2026-12',
+  summary: '12월 운영일정',
+  ranges: [
+    { from: '2026-12-04', to: '2026-12-05', day: true, night: true },
+    { from: '2026-12-06', to: '2026-12-10', day: true, night: false },
+    { from: '2026-12-11', to: '2026-12-24', day: true, night: true },
+    { from: '2026-12-25', to: '2026-12-26', day: true, night: true, dawn: true },
+    { from: '2026-12-27', to: '2026-12-31', day: true, night: true },
+  ],
+}
+
+test('월별 운영일정: 날짜마다 오늘 운영하는 시간대가 달라진다', () => {
+  expect(dayPlan(WELLI_DEC, '2026-12-04')).toEqual({ day: true, night: true, dawn: false })
+  expect(dayPlan(WELLI_DEC, '2026-12-06')).toEqual({ day: true, night: false, dawn: false }) // 주간만
+  expect(dayPlan(WELLI_DEC, '2026-12-10')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(WELLI_DEC, '2026-12-11')).toEqual({ day: true, night: true, dawn: false }) // 야간 재개
+  expect(dayPlan(WELLI_DEC, '2026-12-25')).toEqual({ day: true, night: true, dawn: true }) // 심야
+  expect(dayPlan(WELLI_DEC, '2026-12-26')).toEqual({ day: true, night: true, dawn: true })
+  expect(dayPlan(WELLI_DEC, '2026-12-27')).toEqual({ day: true, night: true, dawn: false })
+})
+
+test('월별 운영일정: 달력에 없는 날·다른 달은 아무것도 정하지 않는다', () => {
+  expect(dayPlan(WELLI_DEC, '2026-12-03')).toBeNull() // 개장 전(달력에 비어 있다)
+  expect(dayPlan(WELLI_DEC, '2027-01-05')).toBeNull() // 다른 달 — 다음 달 달력이 오면 그때 반영한다
+  expect(dayPlan(undefined, '2026-12-11')).toBeNull()
+})
+
+test('월별 운영일정: 오늘 운영 시간대를 한 줄로 알려 준다', () => {
+  expect(dayPlanLine(WELLI_DEC, '2026-12-04')).toBe('오늘은 주간·야간 운영해요')
+  expect(dayPlanLine(WELLI_DEC, '2026-12-07')).toBe('오늘은 주간만 운영해요')
+  expect(dayPlanLine(WELLI_DEC, '2026-12-25')).toBe('오늘은 주간·야간·심야 운영해요')
+  expect(dayPlanLine(WELLI_DEC, '2026-12-03')).toBeNull()
+})
+
+test('월별 운영일정: 주간만 운영하는 날 야간 줄은 미운영, 시작일 안내는 지운다', () => {
+  // 웰리힐리 12/4 개장 공지의 야간 줄(18:30~22:00, 12월 4일부터). 달력이 이유를 말해 주는 날에는
+  // '12월 4일부터'를 붙이지 않는다(12/6~10이 '미운영 · 12월 4일부터'로 보이면 안 된다).
+  const hours: SlopeHour[] = [
+    { label: '주간', value: '09:00~16:30' },
+    { label: '정설', value: '16:30~18:30' },
+    { label: '야간', value: '18:30~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
+  ]
+  const planOf = (today: string) => dayPlan(WELLI_DEC, today)
+  const sat = withOffLines(hours, '2026-12-07', { closed: false }, planOf('2026-12-07'))
+  expect(sat.map((h) => h.off)).toEqual([false, false, true])
+  expect(sat[2].offNote).toBeUndefined() // 달력이 이유를 말한다
+  const fri = withOffLines(hours, '2026-12-11', { closed: false }, planOf('2026-12-11'))
+  expect(fri.map((h) => h.off)).toEqual([false, false, false])
+  // 개장 전(12/1~3)은 개장일 전이라 그대로 '12월 4일부터'
+  const before = withOffLines(hours, '2026-12-02', { closed: true })
+  expect(before[2]).toMatchObject({ off: true, offNote: '12월 4일부터' })
+})
+
+test('월별 운영일정: 달력에 심야가 있는 날만 심야 줄을 켠다', () => {
+  const hours: SlopeHour[] = [
+    { label: '야간', value: '18:30~22:00' },
+    { label: '심야', value: '22:30~24:00' },
+  ]
+  const plan = (today: string) => dayPlan(WELLI_DEC, today)
+  expect(withOffLines(hours, '2026-12-25', { closed: false }, plan('2026-12-25')).map((h) => h.off)).toEqual([false, false])
+  expect(withOffLines(hours, '2026-12-27', { closed: false }, plan('2026-12-27')).map((h) => h.off)).toEqual([false, true])
 })

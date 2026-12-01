@@ -1,7 +1,7 @@
 // 스키장 웹캠 데이터
 // - 시즌마다 주소가 바뀌므로 코드가 아니라 이 파일만 고치면 되게 관리한다.
 // - status: 'active'(사용 중) | 'pending'(주소 미공개/오픈 전) | 'investigate'(방식 확인 필요)
-import type { CatalogSlope, NightStart, NoticeOpen, PromoNotice, SlopeHour, UpcomingOpening } from './slopeStatus';
+import type { CatalogSlope, MonthSchedule, NightStart, NoticeOpen, PromoNotice, SlopeHour, UpcomingOpening } from './slopeStatus';
 
 export type CamStatus = 'active' | 'pending' | 'investigate';
 
@@ -35,6 +35,8 @@ export interface Resort {
   noticeOpen?: NoticeOpen; // 공식 현황이 비어 있는 동안 공지 기준으로 보여 줄 개방 슬로프(강촌). 공식 값이 들어오면 자동으로 안 씀
   promo?: PromoNotice; // 기간이 정해진 할인·이벤트 안내(끝나는 조건이 오면 자동으로 빠짐)
   slopeCatalog?: CatalogSlope[]; // 공식 슬로프 안내에서 옮긴 전체 목록. 실시간 목록이 비어 있을 때만 화면에 쓴다
+  monthSchedule?: MonthSchedule; // 공홈 월별 운영일정 달력(날짜별 주간·야간·심야). 오늘 시간대의 '미운영'을 이걸로 정한다
+  camsNotice?: string; // 라이브 캠 목록 위에 작게 띄우는 안내(그 리조트에만). 캠 버튼은 그대로 살려 둔다
   cams: Cam[];
 }
 
@@ -266,12 +268,27 @@ export const resorts: readonly Resort[] = [
       { label: '정설', value: '16:30~18:30' },
       { label: '야간', value: '18:30~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
     ],
-    hoursNote: '26/27 개장 공지 기준 · 심야는 아직 공지 전(지난 시즌 금·토 22:30~24:00)',
+    hoursNote: '26/27 개장 공지 기준 · 심야 시각은 아직 공지 전',
     // 12/4(금) 개장일 하루 특가(공식 공지 2026-11-30, 사용자 승인 2026-12-01): 리프트 4시간·야간권 10,000원 / 7시간권 20,000원 / 렌탈 10,000원.
     // 같은 날 08:30 선착순 100명 오픈런 이벤트. 개장일까지만 보여 주고 12/5 0시(KST)부터 저절로 빠진다.
     promo: {
       text: '12월 4일(금) 개장 특가 — 리프트 4시간·야간권 1만원 / 7시간권 2만원 / 렌탈 1만원 · 08:30 선착순 100명 오픈런',
       untilDate: '2026-12-04',
+    },
+    // 공홈 '월별 운영일정' 달력(2026년 12월, 사용자 캡처 2026-12-01). 날짜별로 주간·야간·심야가 정해져 있다:
+    // 12/1~3 미개장 · 12/4~5 주간+야간 · 12/6~10 주간만(야간 미운영) · 12/11~24 주간+야간 ·
+    // 12/25~26 주간+야간+심야 · 12/27~31 주간+야간. hours의 야간 줄은 이 달력으로 켜고 끈다(withOffLines).
+    // 심야 시각은 아직 공지가 없어 시간표에 넣지 않고 안내 문구로만 전한다.
+    monthSchedule: {
+      month: '2026-12',
+      summary: '12월 운영일정 — 4~5일 주간·야간 / 6~10일 주간만 / 11~24일 주간·야간 / 25~26일 주간·야간·심야 / 27~31일 주간·야간',
+      ranges: [
+        { from: '2026-12-04', to: '2026-12-05', day: true, night: true },
+        { from: '2026-12-06', to: '2026-12-10', day: true, night: false },
+        { from: '2026-12-11', to: '2026-12-24', day: true, night: true },
+        { from: '2026-12-25', to: '2026-12-26', day: true, night: true, dawn: true },
+        { from: '2026-12-27', to: '2026-12-31', day: true, night: true },
+      ],
     },
     // 공식 홈페이지 '슬로프안내' 표에서 옮김(사용자 휴대폰 캡처, 2026-11-26). 사이트가 자동 접근을 막아 수집 대상이 아니다.
     slopeCatalog: [
@@ -295,12 +312,13 @@ export const resorts: readonly Resort[] = [
       { name: 'S1', level: '중급' },
       { name: 'S2', level: '초급' },
     ],
-    note: 'HLS(Wowza), CORS * (2026-11-24 확인). cam05는 404라 investigate. cam01은 목록에 없음.',
+    note: 'HLS(Wowza), CORS * (2026-11-24 확인). 공홈 실시간 HD웹캠 6대의 주소(cam02~cam07)를 그대로 쓴다 — 공식 CAM4「정상광장」이 cam05다(2026-12-01 공홈에서 1080p로 재생되는 것을 확인). cam01은 목록에 없음.',
     cams: [
       { id: 'wellihilli-d1',     name: 'D1',        type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam02.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'wellihilli-base',   name: '베이스 광장', type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam03.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'wellihilli-b2',     name: 'B2',        type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam04.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
-      { id: 'wellihilli-top',    name: '정상광장',   type: 'hls', status: 'investigate', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
+      // 11월에는 404였고(investigate), 12/1 공홈에서 정상 재생 → active로 바꿨다(2026-12-01 사용자 요청).
+      { id: 'wellihilli-top',    name: '정상광장',   type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'wellihilli-dplus',  name: 'D+',        type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam06.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'wellihilli-water',  name: '워터 플라넷', type: 'hls', status: 'active', url: 'https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
     ],
@@ -411,6 +429,9 @@ export const resorts: readonly Resort[] = [
     ],
     // 개장일(11/27)이 지나 화면에서 뺐다(2026-11-30 사용자 요청: 지난 개장일 공지는 삭제). 시즌 종료일만 남긴다.
     season: '3월 1일까지 운영 · 발라드·재즈부터 개방',
+    // 사용자 요청(2026-12-01): "비발디 cctv 안돼도 버튼 죽이지 말고 살려놓고 cctv상단에 작게 공지만 띄워주면 될꺼같음".
+    // 캠 버튼은 전부 그대로 누를 수 있게 두고, 목록 위에 이 한 줄만 조용히 띄운다.
+    camsNotice: '공홈 웹캠 연동 특성상 아이폰 등 모바일 환경에서는 재생이 안 될 수 있어요.',
     // 공식 '스키&보드 소개 > 슬로프 안내' 표에서 옮김(2026-11-27 확인). 난이도는 공식 표기 그대로.
     // 블루스는 공식 표기가 '초심'이라 그대로 두고, 락은 24/25 시즌부터 미운영이라 이름에 붙여 둔다.
     slopeCatalog: [

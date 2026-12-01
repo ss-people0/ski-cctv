@@ -12,6 +12,8 @@ const props = defineProps<{
   promo?: string | null
   upcomingLines: string[]
   nightLine?: string | null
+  planLine?: string | null // 오늘 운영 시간대 한 줄(공홈 월별 운영일정 달력 기준)
+  scheduleNote?: string | null // 이 달 전체 운영일정 안내
   now?: Date // 기준일 안내('오늘 현황은 아침 8시쯤…')를 판단할 시각. 테스트에서 고정한다
 }>()
 
@@ -110,7 +112,9 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
         </dd>
       </div>
     </dl>
+    <p v-if="planLine" class="plan-line">🗓️ {{ planLine }}</p>
     <p v-if="hoursNote" class="hours-note">{{ hoursNote }}</p>
+    <p v-if="scheduleNote" class="hours-note">{{ scheduleNote }}</p>
     <p v-if="nightLine" class="slope-upcoming night">🌙 {{ nightLine }}</p>
     <p v-for="line in upcomingLines" :key="line" class="slope-upcoming">🎿 {{ line }}</p>
   </div>
@@ -148,6 +152,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .hours .off dd { color: #b0b4c6; }
 .hours small { display: block; font-size: 0.7rem; font-weight: 600; }
 .hours-note { margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; word-break: keep-all; }
+.plan-line { margin: 8px 0 0; color: var(--blue-dark); font-size: 0.85rem; font-weight: 800; }
 .preseason { margin: -4px 0 8px; color: var(--muted); font-size: 0.8rem; }
 .season-note { margin: 8px 0 0; color: var(--text); font-size: 0.85rem; font-weight: 600; word-break: keep-all; }
 .promo { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: #FFF3DC; color: #8A5A16; font-size: 0.86rem; font-weight: 800; line-height: 1.35; word-break: keep-all; }

@@ -681,54 +681,113 @@ def wellihilli() -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ 8. 비발디파크
-VIVALDI_PAGE = "https://sonolc.sonohotelsresorts.com/daemyung.vp.skiworld.04_02_04.ds/dmparse.dm"
-VIVALDI_API = "https://sonolc.sonohotelsresorts.com/front.subMainAjax.getSlopeConditionAjax.dp/dmparse.dm"
+# 2026-12-01 소노 새 사이트(https://www.sonohotelsresorts.com/skiboard)로 개편. 공홈 '운영상황'이 쓰는
+# JSON을 그대로 부른다(인증·쿠키·토큰 없이 평범한 GET 200). 구 사이트 API(dmparse)는 개방 값(daytimeYn 등)이
+# 전부 null로 돌아와서 슬로프별 현황을 더는 주지 못한다.
+VIVALDI_PAGE = "https://www.sonohotelsresorts.com/skiboard"
+VIVALDI_API = (
+    "https://www.sonohotelsresorts.com/api/hms/user/management/statusSki/"
+    "mainTodayDetail/SKI_BOARD_VP?lang=ko&deviceType=PC&mobileAppYn=N"
+)
+
+# 공홈 API는 코스마다 난이도(courseCdNm)를 주지만, 우리 칩 색은 cams.ts slopeCatalog(공식 슬로프 안내 표)를
+# 정본으로 쓴다 — 공홈 API는 테크노Ⅰ·펑키를 '상급'으로 주는 등 두 곳이 달라서 그대로 쓰면 칩 색이 섞인다
+# (2026-12-01 사용자 요청). 락은 24/25 시즌부터 미운영이라 카탈로그 이름에 그렇게 붙어 있어 이름도 맞춘다
+# (안 맞추면 같은 코스가 두 줄로 갈라진다).
+VIVALDI_CATALOG: dict[str, tuple[str, str]] = {
+    "블루스": ("블루스", "초심"),
+    "발라드": ("발라드", "초급"),
+    "재즈": ("재즈", "중급"),
+    "레게": ("레게", "중상급"),
+    "클래식": ("클래식", "중상급"),
+    "펑키": ("펑키", "중상급"),
+    "테크노Ⅰ": ("테크노Ⅰ", "중상급"),
+    "테크노Ⅱ": ("테크노Ⅱ", "상급"),
+    "힙합Ⅰ": ("힙합Ⅰ", "중상급"),
+    "힙합Ⅱ": ("힙합Ⅱ", "중상급"),
+    "락": ("락(미운영)", "최상급"),
+}
+
+# 시간대: dateTimezoneList[]의 statusTimezoneCd가 주간(DAY)·야간(NIGHT)·심야(ALL_NIGHT),
+# 코스마다 dateCourseTimezoneList[]의 칸은 아이콘으로 어느 시간대인지 알아본다(응답 순서에 기대지 않는다).
+VIVALDI_TZ_BY_CODE = {"DAY": "day", "NIGHT": "night", "ALL_NIGHT": "dawn"}
+VIVALDI_TZ_BY_ICON = {"st-sun.svg": "day", "st-moon.svg": "night", "st-allnight.svg": "dawn"}
 
 
-# 공식 '26/27 스키장/스노위랜드 오픈 안내'(2026-11-24)에 적힌 오픈 슬로프. 사이트가 슬로프별 개방 값을
-# 비워 두는 동안 화면에 보여 줄 근거로만 쓴다(공지에 없는 코스는 넣지 않는다).
-# 공지의 '테크노'는 우리 목록의 테크노Ⅰ·테크노Ⅱ 중 어느 쪽인지 구분이 없어 넣지 않는다(추측 금지).
-VIVALDI_NOTICE_OPEN = ("발라드", "재즈")
+def _vivaldi_zone_field(zone: dict[str, Any]) -> str:
+    """시간대 항목 → day/night/dawn. 모르는 코드면 빈 값."""
+    return VIVALDI_TZ_BY_CODE.get((zone.get("statusTimezoneCd") or "").upper(), "")
 
 
-def parse_vivaldi_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """스키장 상황 JSON → [{name, level, day, night}].
+def _vivaldi_slot_field(slot: dict[str, Any]) -> str:
+    """코스에 붙은 시간대 칸(아이콘 st-sun/st-moon/st-allNight) → day/night/dawn. 모르는 아이콘이면 빈 값."""
+    icon = (slot.get("iconPath") or "").rsplit("/", 1)[-1].lower()
+    return VIVALDI_TZ_BY_ICON.get(icon, "")
 
-    응답 list에는 오늘 값이 아직 입력되지 않으면 daytimeYn/nightYn/dawnYn이 모두 null로 온다.
-    공식 화면은 그때도 슬로프마다 CLOSE(미개방) 아이콘을 그리므로, null도 같이 미개방(CLOSE)으로 적는다
-    (2026-11-28 사용자 요청: '?' 정보 미확인 대신 공홈처럼 '–' 미개방).
-    키가 아예 빠진 경우(개편 의심)만 상태를 넣지 않아 '정보 미확인'으로 남긴다.
+
+def _hhmm(raw: Any) -> str | None:
+    """'0900' → '09:00'. 숫자 네 자리가 아니면 None."""
+    digits = re.sub(r"\D", "", str(raw or ""))
+    return f"{digits[:2]}:{digits[2:]}" if len(digits) == 4 else None
+
+
+def parse_vivaldi_hours(zones: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """오늘의 주간·야간 시각 → [{'label': '주간', 'value': '09:00~17:30'}].
+
+    심야는 시각이 09:00/18:00 더미로 오므로 시간표에 넣지 않는다(운영 여부만 openYn으로 본다).
     """
-    def state(v: Any) -> str:
-        return "OPEN" if str(v) == "Y" else "CLOSE"
-
-    rows: list[dict[str, Any]] = []
-    for d in data.get("list") or []:
-        name = (d.get("slopeNm") or "").strip()
-        if not name:
+    hours: list[dict[str, Any]] = []
+    for zone in zones:
+        field = _vivaldi_zone_field(zone)
+        if field not in ("day", "night"):
             continue
-        row: dict[str, Any] = {"name": name}
-        if d.get("slopeGrade"):
-            row["level"] = d["slopeGrade"]
-        for key, field in (("daytimeYn", "day"), ("nightYn", "night")):
-            if key in d:
-                row[field] = state(d[key])
-        # 밤샘/새벽만 여는 날은 상태 칸이 하나뿐이라 state로 넘긴다(개방으로 보이게).
-        if state(d.get("dawnYn")) == "OPEN" and row.get("night") != "OPEN":
-            row["state"] = "OPEN"
-        rows.append(row)
+        bgn, end = _hhmm(zone.get("bgnTime")), _hhmm(zone.get("endTime"))
+        if not bgn or not end:
+            continue
+        hours.append({"label": "주간" if field == "day" else "야간", "value": f"{bgn}~{end}"})
+    return hours
+
+
+def parse_vivaldi_courses(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """오늘의 스키장 상세 JSON(body) → [{name, level, day, night, dawn}].
+
+    코스마다 dateCourseTimezoneList[]의 openCd가 그 시간대의 운영(OPEN)/운휴(CLOSE)다.
+    같은 코스가 시간대마다 courseList에 다시 나오므로 이름으로 한 줄로 모은다(순서는 주간 목록 그대로).
+    """
+    zones = [z for z in (body.get("dateTimezoneList") or []) if _vivaldi_zone_field(z)]
+    rows: list[dict[str, Any]] = []
+    index: dict[str, dict[str, Any]] = {}
+    for zi, zone in enumerate(zones):
+        field = _vivaldi_zone_field(zone)
+        for course in zone.get("courseList") or []:
+            name = (course.get("courseNm") or "").strip()
+            if not name:
+                continue
+            row = index.get(name)
+            if row is None:
+                display, level = VIVALDI_CATALOG.get(
+                    name, (name, (course.get("courseCdNm") or "").strip())
+                )
+                row = {"name": display}
+                if level:
+                    row["level"] = level
+                index[name] = row
+                rows.append(row)
+            slots = course.get("dateCourseTimezoneList") or []
+            slot = next((s for s in slots if _vivaldi_slot_field(s) == field), None)
+            if slot is None and len(slots) == len(zones):  # 아이콘이 낯설 때만 응답 순서로 대신 찾는다
+                slot = slots[zi]
+            if slot is None:
+                continue
+            row[field] = "OPEN" if (slot.get("openCd") or "").upper() == "OPEN" else "CLOSE"
     return rows
 
 
 def vivaldi() -> dict[str, Any]:
-    """구 소노 '스키장 상황' AJAX(JSON). 슬로프 이름·난이도는 항상 오지만 개방 값은 비어 있을 때가 있다.
-
-    신형 사이트(Nuxt)는 오늘 운영 시간대만 보여 주고 슬로프별 개방 값은 이 구 시스템에서만 준다.
-    """
+    """공홈 '오늘의 스키장' 상세 API(JSON). 오늘 기준일·운영시간·코스별 개방을 한 번에 준다."""
     out = base("vivaldi", "비발디파크", VIVALDI_PAGE)
-    status, body = get(VIVALDI_API, headers={
+    status, raw = get(VIVALDI_API, headers={
         "Referer": VIVALDI_PAGE,
-        "X-Requested-With": "XMLHttpRequest",
         "Accept": "application/json",
     })
     out["httpStatus"] = status
@@ -737,36 +796,38 @@ def vivaldi() -> dict[str, Any]:
         out["error"] = f"HTTP {status}"
         return out
     try:
-        data = json.loads(body)
+        data = json.loads(raw)
     except json.JSONDecodeError:
         out["status"] = "error"
         out["error"] = "JSON 아님(개편 의심)"
         return out
 
-    out["slopes"] = parse_vivaldi_rows(data)
-    listed = data.get("list") or []
-    # 오늘 값이 통째로 비어 있는 날(구 시스템이 슬로프별 값을 안 주는 상태)에는 공식 '오픈 안내'에 적힌
-    # 코스만 개방으로 적는다. 지어내지 않는다 — 비발디 공지(2026-11-24) "슬로프 3면 운영: 발라드(09시), 재즈·테크노(12시)".
-    # 공지가 바뀌어 코스가 늘면 이 목록도 함께 고친다.
-    blank = bool(listed) and all(d.get(k) is None for d in listed for k in ("daytimeYn", "nightYn", "dawnYn"))
-    if blank:
-        for row in out["slopes"]:
-            if (row.get("name") or "") in VIVALDI_NOTICE_OPEN:
-                row["day"] = "OPEN"
-                row["night"] = "CLOSE"
-                row["byNotice"] = True
-        out["note"] = (
-            "슬로프별 개방 값이 비어 있어 공식 오픈 안내(2026-11-24)의 "
-            f"{len(VIVALDI_NOTICE_OPEN)}면(발라드·재즈)만 개방으로 표시 — 공지의 '테크노'는 Ⅰ·Ⅱ 구분이 없어 제외"
-        )
-    # 값이 아예 비어 있던 날은 야간 운영 여부도 알 수 없다(null). 화면은 그때 공식 운영시간(19:00~23:00)을 그대로 쓴다.
-    out["nightOpen"] = None if blank else any(s.get("night") == "OPEN" for s in out["slopes"])
+    body = data.get("body") if isinstance(data, dict) else None
+    if not isinstance(body, dict) or not body:
+        out["status"] = "error"
+        out["error"] = "응답에 오늘 현황(body)이 없음(개편 의심)"
+        return out
+
+    # statusYmd는 'YYYYMMDD'로 온다 → 사이트가 밝힌 기준일(YYYY-MM-DD)로 적는다.
+    ymd = re.sub(r"\D", "", str(body.get("statusYmd") or ""))
+    if len(ymd) == 8:
+        out["sourceDate"] = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"
+
+    zones = body.get("dateTimezoneList") or []
+    out["hours"] = parse_vivaldi_hours(zones)
+    out["slopes"] = parse_vivaldi_courses(body)
+    # 야간: 공홈이 야간 시간대를 닫았다고 하면 오늘 야간은 운영하지 않는다.
+    night = next((z for z in zones if _vivaldi_zone_field(z) == "night"), None)
+    out["nightOpen"] = any(s.get("night") == "OPEN" for s in out["slopes"])
+    if night is not None and (night.get("openYn") or "").upper() != "Y":
+        out["nightOpen"] = False
+
     if not out["slopes"]:
         out["status"] = "partial"
-        out["note"] = "슬로프 목록이 비어 있음(개편 의심)"
-    elif not any(k in s for s in out["slopes"] for k in ("day", "night", "state")):
+        out["note"] = "코스 목록이 비어 있음(개편 의심)"
+    elif not any(k in s for s in out["slopes"] for k in ("day", "night", "dawn")):
         out["status"] = "partial"
-        out["note"] = "공식 스키장 상황에 개방 값 칸이 없음(개편 의심)"
+        out["note"] = "코스에 시간대별 운영 값이 없음(개편 의심)"
     return out
 
 

@@ -23,7 +23,8 @@ from collect_slopes import (
     parse_muju_courses,
     parse_o2_rows,
     parse_oakvalley,
-    parse_vivaldi_rows,
+    parse_vivaldi_courses,
+    parse_vivaldi_hours,
     parse_yongpyong_hours,
     parse_yongpyong_lifts,
     parse_yongpyong_rows,
@@ -371,51 +372,129 @@ class ParseJisanSlopesTest(unittest.TestCase):
         self.assertNotIn("level", rows[0])
 
 
-# 비발디파크 구 '스키장 상황' AJAX: 이름·난이도는 늘 오고, 개방 값은 입력 전이면 null이다.
-VIVALDI_JSON = {
-    "list": [
-        {"slopeNm": "블루스", "slopeGrade": "초심", "daytimeYn": "Y", "nightYn": "N", "dawnYn": "N"},
-        {"slopeNm": "발라드", "slopeGrade": "초급", "daytimeYn": "N", "nightYn": "N", "dawnYn": "N"},
-        {"slopeNm": "락", "slopeGrade": "최상급", "daytimeYn": None, "nightYn": None, "dawnYn": None},
-    ]
+# 비발디파크 공홈 '오늘의 스키장' 상세 API(2026-12-01 개편). 시간대마다 코스 목록이 다시 오고,
+# 코스마다 붙은 dateCourseTimezoneList[](아이콘 st-sun/st-moon/st-allNight)가 그 시간대의 운영/운휴다.
+def vivaldi_course(name, cd_name, day, night, dawn):
+    def slot(icon, open_cd):
+        return {"iconPath": f"/assets/img/icon/{icon}", "openCd": open_cd, "openCdNm": "운영" if open_cd == "OPEN" else "운휴"}
+    return {
+        "courseNm": name,
+        "courseCdNm": cd_name,
+        "dateCourseTimezoneList": [
+            slot("st-sun.svg", day),
+            slot("st-moon.svg", night),
+            slot("st-allNight.svg", dawn),
+        ],
+    }
+
+
+VIVALDI_BODY = {
+    "statusYmd": "20261201",
+    "dateTimezoneList": [
+        {
+            "statusTimezoneCd": "DAY",
+            "statusTimezoneNm": "주간",
+            "openYn": "Y",
+            "bgnTime": "0900",
+            "endTime": "1730",
+            "courseList": [
+                vivaldi_course("블루스", "초심", "CLOSE", "CLOSE", "CLOSE"),
+                vivaldi_course("발라드", "초급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("테크노Ⅰ", "상급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("락", "최상급", "CLOSE", "CLOSE", "CLOSE"),
+            ],
+        },
+        {
+            "statusTimezoneCd": "NIGHT",
+            "statusTimezoneNm": "야간",
+            "openYn": "Y",
+            "bgnTime": "1900",
+            "endTime": "2300",
+            "courseList": [
+                vivaldi_course("블루스", "초심", "CLOSE", "CLOSE", "CLOSE"),
+                vivaldi_course("발라드", "초급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("테크노Ⅰ", "상급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("락", "최상급", "CLOSE", "CLOSE", "CLOSE"),
+            ],
+        },
+        {
+            "statusTimezoneCd": "ALL_NIGHT",
+            "statusTimezoneNm": "심야",
+            "openYn": "N",
+            # 심야 칸의 시각은 09:00/18:00 더미 값이다 — 시간표에 쓰면 안 된다.
+            "bgnTime": "0900",
+            "endTime": "1800",
+            "courseList": [
+                vivaldi_course("블루스", "초심", "CLOSE", "CLOSE", "CLOSE"),
+                vivaldi_course("발라드", "초급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("테크노Ⅰ", "상급", "OPEN", "OPEN", "CLOSE"),
+                vivaldi_course("락", "최상급", "CLOSE", "CLOSE", "CLOSE"),
+            ],
+        },
+    ],
 }
 
 
-class ParseVivaldiRowsTest(unittest.TestCase):
-    def test_reads_y_n_and_treats_unfilled_values_as_closed_like_the_official_screen(self):
-        self.assertEqual(parse_vivaldi_rows(VIVALDI_JSON), [
-            {"name": "블루스", "level": "초심", "day": "OPEN", "night": "CLOSE"},
-            {"name": "발라드", "level": "초급", "day": "CLOSE", "night": "CLOSE"},
-            {"name": "락", "level": "최상급", "day": "CLOSE", "night": "CLOSE"},  # null도 공식 화면처럼 미개방
+class ParseVivaldiCoursesTest(unittest.TestCase):
+    def test_reads_open_cd_per_timezone_and_keeps_the_catalog_levels(self):
+        rows = parse_vivaldi_courses(VIVALDI_BODY)
+        self.assertEqual(rows, [
+            {"name": "블루스", "level": "초심", "day": "CLOSE", "night": "CLOSE", "dawn": "CLOSE"},
+            {"name": "발라드", "level": "초급", "day": "OPEN", "night": "OPEN", "dawn": "CLOSE"},
+            # 공홈 API는 테크노Ⅰ을 '상급'으로 주지만 우리 카탈로그(중상급)를 쓴다 — 칩 색이 섞이지 않게.
+            {"name": "테크노Ⅰ", "level": "중상급", "day": "OPEN", "night": "OPEN", "dawn": "CLOSE"},
+            {"name": "락(미운영)", "level": "최상급", "day": "CLOSE", "night": "CLOSE", "dawn": "CLOSE"},
         ])
 
-    def test_missing_state_keys_stay_unknown(self):
-        rows = parse_vivaldi_rows({"list": [{"slopeNm": "블루스", "slopeGrade": "초심"}]})
-        self.assertEqual(rows, [{"name": "블루스", "level": "초심"}])
+    def test_finds_the_timezone_slot_by_icon_even_when_the_order_changes(self):
+        course = vivaldi_course("재즈", "중급", "CLOSE", "OPEN", "CLOSE")
+        course["dateCourseTimezoneList"].reverse()  # allNight → moon → sun
+        body = {"dateTimezoneList": [{"statusTimezoneCd": "DAY", "courseList": [course]}]}
+        self.assertEqual(parse_vivaldi_courses(body)[0]["day"], "CLOSE")
+        body = {"dateTimezoneList": [{"statusTimezoneCd": "NIGHT", "courseList": [course]}]}
+        self.assertEqual(parse_vivaldi_courses(body)[0]["night"], "OPEN")
 
-    def test_dawn_only_slope_counts_as_open(self):
-        rows = parse_vivaldi_rows({"list": [{"slopeNm": "블루스", "daytimeYn": "N", "nightYn": "N", "dawnYn": "Y"}]})
-        self.assertEqual(rows, [{"name": "블루스", "day": "CLOSE", "night": "CLOSE", "state": "OPEN"}])
+    def test_unknown_course_keeps_the_official_level(self):
+        course = vivaldi_course("새코스", "중급", "OPEN", "CLOSE", "CLOSE")
+        rows = parse_vivaldi_courses({"dateTimezoneList": [{"statusTimezoneCd": "DAY", "courseList": [course]}]})
+        self.assertEqual(rows, [{"name": "새코스", "level": "중급", "day": "OPEN"}])
 
 
-class VivaldiNightTest(unittest.TestCase):
-    """오늘 값이 통째로 비어 있던 날은 야간 운영 여부도 모른다(null) → 화면은 공식 시간표(19:00~23:00)를 그대로 쓴다."""
+class VivaldiHoursTest(unittest.TestCase):
+    def test_takes_day_and_night_times_and_skips_the_dawn_dummy(self):
+        self.assertEqual(parse_vivaldi_hours(VIVALDI_BODY["dateTimezoneList"]), [
+            {"label": "주간", "value": "09:00~17:30"},
+            {"label": "야간", "value": "19:00~23:00"},
+        ])
 
-    BLANK = {"list": [{"slopeNm": "발라드", "slopeGrade": "초급", "daytimeYn": None, "nightYn": None, "dawnYn": None}]}
 
+class VivaldiCollectTest(unittest.TestCase):
     def collect(self, body):
-        with mock.patch.object(collect_slopes, "get", return_value=(200, json.dumps(body))):
+        payload = {"success": True, "error": None, "body": body}
+        with mock.patch.object(collect_slopes, "get", return_value=(200, json.dumps(payload))):
             return collect_slopes.vivaldi()
 
-    def test_blank_values_leave_night_unknown(self):
-        out = self.collect(self.BLANK)
-        self.assertIsNone(out["nightOpen"])
-        self.assertEqual(out["slopes"][0]["byNotice"], True)  # 공지 기준 2면으로 채운다
+    def test_source_date_hours_and_night_from_the_new_api(self):
+        out = self.collect(VIVALDI_BODY)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["sourceDate"], "2026-12-01")  # statusYmd '20261201'
+        self.assertEqual([h["label"] for h in out["hours"]], ["주간", "야간"])
+        self.assertTrue(out["nightOpen"])
 
-    def test_real_values_decide_night(self):
-        self.assertFalse(self.collect(VIVALDI_JSON)["nightOpen"])
-        night = {"list": [{"slopeNm": "발라드", "slopeGrade": "초급", "daytimeYn": "N", "nightYn": "Y", "dawnYn": "N"}]}
-        self.assertTrue(self.collect(night)["nightOpen"])
+    def test_night_zone_closed_turns_night_off_even_if_a_course_says_open(self):
+        body = json.loads(json.dumps(VIVALDI_BODY))
+        body["dateTimezoneList"][1]["openYn"] = "N"
+        self.assertFalse(self.collect(body)["nightOpen"])
+
+    def test_missing_body_is_an_error_not_an_empty_board(self):
+        with mock.patch.object(collect_slopes, "get", return_value=(200, json.dumps({"success": False, "body": None}))):
+            out = collect_slopes.vivaldi()
+        self.assertEqual(out["status"], "error")
+
+    def test_empty_course_list_is_partial(self):
+        body = {"statusYmd": "20261201", "dateTimezoneList": [{"statusTimezoneCd": "DAY", "courseList": []}]}
+        out = self.collect(body)
+        self.assertEqual(out["status"], "partial")
 
 
 # 무주 오픈슬로프 popup: 코스마다 5칸(새벽·오전·오후·야간·자정), 열린 칸에만 class="on". 난이도는 앞 주석.

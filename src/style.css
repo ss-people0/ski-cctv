@@ -123,6 +123,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 
 .cams-title { margin: 22px 0 10px; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
 .cams-hint { margin: -6px 4px 12px; color: var(--muted); font-size: 0.82rem; }
+/* 리조트별 캠 안내(비발디: 모바일에서 재생이 안 될 수 있음). 눈에 거슬리지 않게 목록 위에 작은 한 줄만. */
+.cams-notice { margin: -6px 4px 12px; padding: 6px 10px; border-radius: 10px; background: var(--ice-light); color: var(--muted); font-size: 0.78rem; font-weight: 600; line-height: 1.45; word-break: keep-all; }
 /* 캠 주소를 아직 찾지 못한 스키장: 빈 목록 대신 준비 중 안내 */
 .cams-soon { display: grid; justify-items: center; gap: 6px; padding: 24px 18px; border: 1px dashed #d8d4e9; border-radius: 20px; background: var(--surface); text-align: center; }
 .soon-mark { font-size: 1.5rem; line-height: 1; }

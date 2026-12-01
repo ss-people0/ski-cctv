@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { resorts } from './cams'
-import { formatPromo, formatUpcoming } from './slopeStatus'
+import { dayPlan, formatPromo, formatUpcoming } from './slopeStatus'
 
 // X6+ 통합시즌권은 26/27 시즌 6개 스키장만 들어간다(2026-11-30 사용자 확인).
 // 배지는 이 값을 보고 붙으므로, 목록에 6곳 밖의 스키장이 끼면 여기서 먼저 걸린다.
@@ -108,4 +108,45 @@ test('하이원 채널 1~18은 id·중계 주소·팝업 번호가 서로 맞는
     expect(cam.url).toContain(`?ch=${ch}&f=playlist.m3u8`)
     expect(cam.popupUrl).toBe(`http://www.high1.com/webcam/pop_webcam.do?ch=${ch}`)
   }
+})
+
+// 2026-12-01 사용자 요청: "웰팍 정상광장까지 확인해줭 공홈은 잘나온다".
+// 공홈 실시간 HD웹캠의 CAM4「정상광장」이 cam05 스트림이고(공홈에서 1080p로 재생 확인), 11월의 404는 풀렸다.
+test('웰리힐리 정상광장은 공홈과 같은 cam05 주소로 바로 재생된다', () => {
+  const welli = resorts.find((r) => r.id === 'wellihilli')!
+  const top = welli.cams.find((c) => c.id === 'wellihilli-top')!
+  expect(top.name).toBe('정상광장')
+  expect(top.status).toBe('active')
+  expect(top.type).toBe('hls')
+  if (top.type === 'hls') {
+    expect(top.url).toBe('https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8')
+  }
+})
+
+// 공홈 '월별 운영일정' 달력(2026년 12월, 사용자 캡처)을 그대로 옮겼는지 확인한다.
+test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
+  const schedule = resorts.find((r) => r.id === 'wellihilli')!.monthSchedule!
+  expect(schedule.month).toBe('2026-12')
+  expect(schedule.summary).toContain('12월 운영일정')
+  // 12/4~31은 주간이 모두 있고, 12/6~10만 야간이 빠지고 12/25~26만 심야가 붙는다.
+  for (const day of ['04', '05', '06', '10', '11', '24', '25', '26', '27', '31']) {
+    expect(dayPlan(schedule, `2026-12-${day}`), day).not.toBeNull()
+  }
+  expect(dayPlan(schedule, '2026-12-03')).toBeNull() // 12/1~3 미개장
+  const range = (from: string) => schedule.ranges.find((r) => r.from === from)!
+  expect(range('2026-12-04')).toMatchObject({ to: '2026-12-05', day: true, night: true })
+  expect(range('2026-12-06')).toMatchObject({ to: '2026-12-10', day: true, night: false })
+  expect(range('2026-12-11')).toMatchObject({ to: '2026-12-24', day: true, night: true })
+  expect(range('2026-12-25')).toMatchObject({ to: '2026-12-26', day: true, night: true, dawn: true })
+  expect(range('2026-12-27')).toMatchObject({ to: '2026-12-31', day: true, night: true })
+})
+
+// 사용자 요청: "비발디 cctv 안돼도 버튼 죽이지 말고 살려놓고 cctv상단에 작게 공지만".
+test('비발디는 캠 버튼을 모두 살린 채 목록 위에 작은 안내만 띄운다', () => {
+  const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
+  expect(vivaldi.cams.every((c) => c.status === 'active')).toBe(true)
+  expect(vivaldi.cams).toHaveLength(15)
+  expect(vivaldi.camsNotice).toContain('모바일 환경에서는 재생이 안 될 수 있어요')
+  // 안내는 비발디에만 붙는다.
+  expect(resorts.filter((r) => r.camsNotice).map((r) => r.id)).toEqual(['vivaldi'])
 })

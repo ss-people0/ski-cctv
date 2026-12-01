@@ -50,6 +50,49 @@ export interface SlopeHourLine extends SlopeHour {
   off?: boolean // 지금 그 시간대가 미운영(예: 평일 야간)
 }
 
+// ───────── 리조트가 공지한 월별 운영일정(날짜별 주간·야간·심야) ─────────
+
+// 공홈 '월별 운영일정' 달력 한 장을 그대로 옮긴다(웰리힐리 2026년 12월, 사용자 캡처 2026-12-01).
+// 화면은 오늘 날짜가 어느 구간에 들었는지 보고 그날 운영하는 시간대만 켠다
+// (예: 12/6~10 주간만 → 야간 미운영, 12/11 야간 재개, 12/25·26 심야).
+// 달력에 없는 날은 값이 없음(모르는 것)이라 기존 표시를 그대로 둔다 — 지어내지 않는다.
+export interface ScheduleRange {
+  from: string // YYYY-MM-DD (포함)
+  to: string // YYYY-MM-DD (포함)
+  day: boolean
+  night: boolean
+  dawn?: boolean // 심야
+}
+
+export interface MonthSchedule {
+  month: string // YYYY-MM — 이 달에만 적용한다
+  summary: string // 달력 안내 한 줄(공지 내용 그대로)
+  ranges: ScheduleRange[]
+}
+
+// 오늘 운영하는 시간대. 달력이 없거나 오늘이 구간 밖이면 null.
+export interface DayPlan {
+  day: boolean
+  night: boolean
+  dawn: boolean
+}
+
+export function dayPlan(schedule: MonthSchedule | undefined, today: string): DayPlan | null {
+  if (!schedule || !today.startsWith(`${schedule.month}-`)) return null
+  const range = schedule.ranges.find((r) => r.from <= today && today <= r.to)
+  return range ? { day: range.day, night: range.night, dawn: range.dawn === true } : null
+}
+
+// 오늘 운영 시간대를 한 줄로(운영시간 줄의 '미운영'이 왜인지 함께 보이게). 달력에 없는 날은 null.
+export function dayPlanLine(schedule: MonthSchedule | undefined, today: string): string | null {
+  const plan = dayPlan(schedule, today)
+  if (!plan) return null
+  const slots = [plan.day ? '주간' : null, plan.night ? '야간' : null, plan.dawn ? '심야' : null].filter(Boolean)
+  if (!slots.length) return '오늘은 운영하지 않아요'
+  if (slots.length === 1) return `오늘은 ${slots[0]}만 운영해요`
+  return `오늘은 ${slots.join('·')} 운영해요`
+}
+
 // ───────── 오늘 그 스키장이 운영 중인지 (운영시간 줄의 '미운영' 표시) ─────────
 
 // 운영시간 줄을 판단할 때 쓰는 오늘의 상태. 값이 없으면(undefined) 모르는 것이라 기존 표시를 그대로 둔다.
@@ -61,6 +104,7 @@ export interface OperatingSignals {
 
 const DAY_LABEL = /주간|오전|오후/ // 주간(오전)·오후처럼 나뉜 곳(오투·에덴밸리)도 주간으로 본다
 const NIGHT_LABEL = /^야간$/ // 심야는 'from'(시작일)으로만 판단한다
+const DAWN_LABEL = /^심야$/
 
 // 오늘 그 스키장이 실제로 운영 중인지 판단한다(2026-11-29 사용자 요청).
 // - 개방 슬로프가 하나라도 잡히면 운영 중 → 주간은 당일 주간 슬로프가, 야간은 당일 야간 슬로프가 열렸는지로 줄을 켜고 끈다.
@@ -133,17 +177,32 @@ export function withManualHours(
 // - 개장 전이거나 오늘 운영하지 않는 날이면 시간표 전체를 미운영으로 내린다(2026-11-29 사용자 요청).
 // - 'from'(운영 시작일)이 아직 안 된 줄(야간·심야)은 그 전까지 미운영, 시작일이 지나면 저절로 켜진다.
 // - 운영 중인데 당일 그 시간대 슬로프가 하나도 안 열렸으면 미운영(평일 야간 등).
+// plan(공지한 월별 운영일정)이 오늘을 덮으면 그날 운영하는 시간대만 켠다. 달력은 공지라 수집값보다 우선한다
+// (웰리힐리는 수집을 못 해 signals가 비어 있어 시간대 판단을 달력에 맡긴다).
 export function withOffLines(
   hours: readonly SlopeHour[] | undefined,
   today: string,
   signals?: OperatingSignals,
+  plan?: DayPlan | null,
 ): SlopeHourLine[] {
-  return (hours ?? []).map((hour) => ({ ...hour, off: hourOff(hour, today, signals) }))
+  return (hours ?? []).map((hour) => {
+    const off = hourOff(hour, today, signals, plan)
+    // 달력이 이유를 말해 주는 날에는 '12월 4일부터' 같은 시작일 안내가 그날의 이유가 아니다 → 지운다
+    // (12/6~10 야간이 '미운영 · 12월 4일부터'로 보이던 것을 막는다).
+    const staleFrom = plan && off && hour.from !== undefined && hour.from <= today
+    return { ...hour, off, ...(staleFrom ? { offNote: undefined } : {}) }
+  })
 }
 
-function hourOff(hour: SlopeHour, today: string, signals?: OperatingSignals): boolean {
+function hourOff(hour: SlopeHour, today: string, signals?: OperatingSignals, plan?: DayPlan | null): boolean {
   if (signals?.closed) return true
   if (hour.from !== undefined && hour.from > today) return true
+  if (plan) {
+    if (DAY_LABEL.test(hour.label)) return !plan.day
+    if (NIGHT_LABEL.test(hour.label)) return !plan.night
+    if (DAWN_LABEL.test(hour.label)) return !plan.dawn
+    return hour.off === true
+  }
   if (signals?.dayOpen === false && DAY_LABEL.test(hour.label)) return true
   if (NIGHT_LABEL.test(hour.label)) {
     if (signals?.nightOpen === true) return false // 야간 슬로프가 열렸으면 켠다

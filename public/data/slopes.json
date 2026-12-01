@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01T12:51:30+09:00",
+ "generatedAt": "2026-12-01T13:10:44+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -923,86 +923,104 @@
   {
    "id": "vivaldi",
    "name": "비발디파크",
-   "sourceUrl": "https://sonolc.sonohotelsresorts.com/daemyung.vp.skiworld.04_02_04.ds/dmparse.dm",
-   "fetchedAt": "2026-12-01T12:51:40+09:00",
-   "sourceDate": null,
+   "sourceUrl": "https://www.sonohotelsresorts.com/skiboard",
+   "fetchedAt": "2026-12-01T13:10:44+09:00",
+   "sourceDate": "2026-12-01",
    "status": "ok",
-   "hours": [],
+   "hours": [
+    {
+     "label": "주간",
+     "value": "09:00~17:30"
+    },
+    {
+     "label": "야간",
+     "value": "19:00~23:00"
+    }
+   ],
    "slopes": [
     {
      "name": "블루스",
      "level": "초심",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "발라드",
      "level": "초급",
      "day": "OPEN",
-     "night": "CLOSE",
-     "byNotice": true
+     "night": "OPEN",
+     "dawn": "CLOSE"
     },
     {
      "name": "재즈",
      "level": "중급",
      "day": "OPEN",
-     "night": "CLOSE",
-     "byNotice": true
+     "night": "OPEN",
+     "dawn": "CLOSE"
     },
     {
      "name": "클래식",
      "level": "중상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "레게",
      "level": "중상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "힙합Ⅰ",
      "level": "중상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "힙합Ⅱ",
      "level": "중상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "펑키",
-     "level": "상급",
+     "level": "중상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     },
     {
      "name": "테크노Ⅰ",
-     "level": "상급",
-     "day": "CLOSE",
-     "night": "CLOSE"
+     "level": "중상급",
+     "day": "OPEN",
+     "night": "OPEN",
+     "dawn": "CLOSE"
     },
     {
      "name": "테크노Ⅱ",
      "level": "상급",
-     "day": "CLOSE",
-     "night": "CLOSE"
+     "day": "OPEN",
+     "night": "OPEN",
+     "dawn": "CLOSE"
     },
     {
-     "name": "락",
+     "name": "락(미운영)",
      "level": "최상급",
      "day": "CLOSE",
-     "night": "CLOSE"
+     "night": "CLOSE",
+     "dawn": "CLOSE"
     }
    ],
    "lifts": [],
-   "note": "슬로프별 개방 값이 비어 있어 공식 오픈 안내(2026-11-24)의 2면(발라드·재즈)만 개방으로 표시 — 공지의 '테크노'는 Ⅰ·Ⅱ 구분이 없어 제외",
+   "note": null,
    "error": null,
    "httpStatus": 200,
-   "nightOpen": null
+   "nightOpen": true
   },
   {
    "id": "muju",

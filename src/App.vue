@@ -10,7 +10,7 @@ import X6Mark from './components/X6Mark.vue'
 import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
 import { resorts } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
-import { buildSlopeBoard, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
+import { buildSlopeBoard, dayPlan, dayPlanLine, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
 import { getForecast } from './data/forecast'
 import { fetchWeather, weatherFrom, type Weather } from './data/weather'
@@ -83,15 +83,20 @@ const currentSlopes = computed(() => {
   const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog, resort.noticeOpen)
   // 오늘 운영 중인지(개장 전인지) + 당일 주간·야간 슬로프가 열렸는지. 운영시간 줄의 '미운영'을 이걸로 정한다.
   const signals = operatingSignals(board, entry, today, resort)
+  // 공홈 '월별 운영일정' 달력이 오늘을 덮으면 그날 운영하는 시간대만 켠다(웰리힐리 12월).
+  const plan = dayPlan(resort.monthSchedule, today)
   return {
     board,
     // 자동 수집이 없는 스키장(지산·알펜시아·웰리힐리와 11/27 추가한 6곳)은 공식 공지에서 옮긴 운영시간을 그대로 쓴다.
     // 수집값이 있는 스키장(용평 등)도 시작일·미운영 안내처럼 공지에서만 아는 부분은 cams.ts에서 덮어쓴다(withManualHours).
     // 개장 전이면 주간·정설까지 모두 미운영, 운영 중이면 당일 그 시간대 슬로프가 열렸는지에 맞춰 켜고 끈다.
-    hours: withOffLines(withManualHours(board?.hours, resort.hours), today, signals),
+    hours: withOffLines(withManualHours(board?.hours, resort.hours), today, signals, plan),
     // 운영시간의 기준 안내(전시즌 기준 등). 수집값이 있으면 그쪽이 우선이라 손으로 쓴 안내는 뺀다.
     hoursNote: board?.hours.length ? null : (resort.hoursNote ?? null),
     season: resort.season ?? null,
+    // 오늘 운영 시간대 한 줄과, 이 달 전체 일정 안내(달력이 있을 때만).
+    planLine: dayPlanLine(resort.monthSchedule, today),
+    scheduleNote: plan ? (resort.monthSchedule?.summary ?? null) : null,
     // 기간이 정해진 할인·이벤트 안내. 끝나는 조건(드래곤 개장·12/4 당일 특가 등)이 오면 저절로 빠진다.
     promo: formatPromo(resort.promo, board, today),
     upcomingLines: formatUpcoming(resort.upcoming, today, board),
@@ -309,6 +314,8 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
           :promo="currentSlopes.promo"
           :upcoming-lines="currentSlopes.upcomingLines"
           :night-line="currentSlopes.nightLine"
+          :plan-line="currentSlopes.planLine"
+          :schedule-note="currentSlopes.scheduleNote"
         />
 
         <!-- 주간 날씨: 좌표가 있는 모든 스키장 -->
@@ -334,6 +341,8 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         <h3 class="cams-title">라이브 캠</h3>
         <template v-if="heroMode">
           <p class="cams-hint">이름을 누르면 위 화면에서 바로 나와요</p>
+          <!-- 리조트가 적어 둔 캠 안내(비발디: 모바일에서 WESP 재생이 안 될 수 있음). 캠 버튼은 그대로 살려 둔다. -->
+          <p v-if="currentResort.camsNotice" class="cams-notice">{{ currentResort.camsNotice }}</p>
           <CamPickList :resort="currentResort" />
         </template>
         <!-- 캠 주소를 아직 찾지 못한 스키장: 빈 목록 대신 준비 중 안내 + 공식 페이지 링크 -->
