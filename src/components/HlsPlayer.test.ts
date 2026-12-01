@@ -122,7 +122,14 @@ test('the browser default playback bar is gone, and a fullscreen button appears 
 
   const button = player.get('button.fullscreen')
   expect(button.attributes('aria-label')).toBe('전체화면')
-  expect(button.text()).toBe('⛶')
+  // 글자(⛶) 대신 정중앙에 오는 4모서리 SVG 아이콘을 쓴다(2026-12-01 사용자 지적: 아이콘이 치우쳐 보임).
+  const icon = button.get('svg.fullscreen-icon')
+  expect(icon.attributes('width')).toBe('18')
+  expect(icon.attributes('height')).toBe('18')
+  expect(icon.attributes('viewBox')).toBe('0 0 24 24')
+  expect(icon.attributes('aria-hidden')).toBe('true') // 낭독기에는 버튼 이름(aria-label)만 들린다
+  expect(icon.get('path').attributes('stroke')).toBe('currentColor')
+  expect(button.text()).toBe('') // 글리프가 남아 있지 않다
 })
 
 test('the fullscreen button asks the video element for fullscreen', async () => {

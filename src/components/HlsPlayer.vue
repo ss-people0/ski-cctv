@@ -154,7 +154,20 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <!-- 브라우저 기본 재생바가 없으니, 첫 프레임이 뜬 뒤 오른쪽 아래에 전체화면 버튼만 둔다. -->
-    <button v-if="ready" class="fullscreen" type="button" aria-label="전체화면" @click="enterFullscreen">⛶</button>
+    <button v-if="ready" class="fullscreen" type="button" aria-label="전체화면" @click="enterFullscreen">
+      <!-- 글자 ⛶는 폰트 베이스라인·좌우 여백 때문에 원 안에서 치우쳐 보여(2026-12-01 사용자 지적),
+           좌우·상하 대칭인 도형을 직접 그려 어떤 기기·폰트에서도 정중앙에 오게 한다. -->
+      <svg class="fullscreen-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M4 15v4a1 1 0 0 0 1 1h4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
     <span v-if="started && continuous" class="countdown live" aria-hidden="true">● LIVE</span>
     <span v-else-if="started" class="countdown" aria-hidden="true">미리보기 {{ remaining }}초</span>
   </div>
@@ -177,6 +190,8 @@ onBeforeUnmount(() => {
 .countdown { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
 /* 전체화면 버튼: 부모(HeroPlayer의 영상 판·CamCard의 화면)를 기준으로 오른쪽 아래에 붙는다.
    .player가 display: contents라 기준 상자가 없어, 닫기(✕) 버튼과 같은 반투명 원 스타일로 맞춘다. */
-.fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #000a; color: #fff; font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', system-ui, sans-serif; font-size: 1.4rem; line-height: 1; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+.fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #000a; color: #fff; line-height: 0; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+/* SVG는 인라인 기준선에 앉아 아래로 몇 px 밀리므로 block으로 바꿔 flex 중앙 정렬만 따르게 한다. */
+.fullscreen-icon { display: block; }
 .fullscreen:hover, .fullscreen:focus-visible { background: #000c; }
 </style>
