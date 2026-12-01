@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withManualHours, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
+import { asOfLine, buildSlopeBoard, formatNightStart, formatPromo, formatSlopeBadge, formatUpcoming, levelColor, operatingSignals, withManualHours, withOffLines, type ResortSlopeStatus, type SlopeHour } from './slopeStatus'
 
 const TODAY = '2026-11-25'
 
@@ -367,6 +367,18 @@ test('yesterday data (before the morning collection) keeps the real state and sh
   expect(board?.openCount).toBe(1)
   expect(board?.asOf).toBe('2026-11-24')
   expect(buildSlopeBoard(make({ sourceDate: TODAY, slopes: [{ name: 'a', day: 'OPEN' }] }), TODAY)?.asOf).toBeUndefined()
+})
+
+test('the basis-date line says whose date it is and whether today\'s values are up yet', () => {
+  // 2026-12-01 11:21 KST: 강촌 값이 어제(11/30) 것 — 아침 8시는 이미 지났으니 '아직 안 올라왔다'.
+  const lateMorning = new Date('2026-12-01T02:21:00Z')
+  expect(asOfLine('2026-11-30', lateMorning)).toBe('어제(11월 30일) 기준 현황이에요. 오늘 현황은 아직 안 올라왔어요.')
+  // 아침 8시 전에는 오늘 값이 아침에 올라온다고 알려 준다.
+  const beforeEight = new Date('2026-11-30T22:30:00Z') // 12-01 07:30 KST
+  expect(asOfLine('2026-11-30', beforeEight)).toBe('어제(11월 30일) 기준 현황이에요. 오늘 현황은 아침 8시쯤 바뀌어요.')
+  // 이틀 이상 지난 값은 날짜만 말하고, 기준일이 없으면 줄 자체가 없다.
+  expect(asOfLine('2026-11-28', lateMorning)).toBe('11월 28일 기준 현황이에요. 오늘 현황은 아직 안 올라왔어요.')
+  expect(asOfLine(undefined, lateMorning)).toBeNull()
 })
 
 test('manual notes merge into a collected timetable: the 야간 run stays off until its notice date and turns on by itself', () => {

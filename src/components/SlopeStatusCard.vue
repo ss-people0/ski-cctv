@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { levelColor, type ChipStatus, type SlopeBoard, type SlopeHourLine } from '../data/slopeStatus'
+import { asOfLine, levelColor, type ChipStatus, type SlopeBoard, type SlopeHourLine } from '../data/slopeStatus'
 
 // 상세 화면 슬로프 운영 현황: 개방 수·진행률 → 난이도별 칩(전체 하나의 토글로 접힘) → 범례 → 운영시간.
 // hours는 자동 수집값(board.hours)이 없을 때 Resort에 손으로 넣은 공식 운영시간이다.
@@ -12,6 +12,7 @@ const props = defineProps<{
   promo?: string | null
   upcomingLines: string[]
   nightLine?: string | null
+  now?: Date // 기준일 안내('오늘 현황은 아침 8시쯤…')를 판단할 시각. 테스트에서 고정한다
 }>()
 
 // 색만으로 구분하지 않도록 칩마다 기호 + 숨김 글자를 붙인다.
@@ -50,10 +51,7 @@ const countText = computed(() => {
 const unverified = computed(
   () => !!props.board && !props.board.preseason && props.board.groups.every((g) => g.chips.every((c) => c.status === 'unknown')),
 )
-const asOfText = computed(() => {
-  const d = props.board?.asOf
-  return d ? `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일` : ''
-})
+const asOfText = computed(() => asOfLine(props.board?.asOf, props.now))
 const percent = computed(() => (props.board?.total ? (props.board.openCount / props.board.total) * 100 : 0))
 </script>
 
@@ -75,7 +73,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <p v-if="board.preseason" class="preseason">올 시즌 오픈 전이에요. 공식 현황이 올라오면 자동으로 바뀌어요.</p>
       <p v-else-if="unverified" class="preseason">공식 사이트에 오늘 슬로프별 개방 값이 아직 없어요.</p>
       <p v-else-if="board.byNotice" class="preseason">공식 현황이 비어 있어 개장 공지 기준으로 보여 드려요.</p>
-      <p v-else-if="board.asOf" class="preseason">{{ asOfText }} 기준이에요. 오늘 현황은 아침 8시쯤 바뀌어요.</p>
+      <p v-else-if="asOfText" class="preseason">{{ asOfText }}</p>
 
       <!-- 접힘/펼침: 높이를 grid 행으로 부드럽게(0.25초). 접힌 동안은 보이지도 포커스되지도 않게 한다. -->
       <div class="slope-wrap" :class="{ open: !collapsed }">

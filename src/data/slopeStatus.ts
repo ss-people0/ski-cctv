@@ -244,7 +244,7 @@ export interface SlopeBoard {
   groups: LevelGroup[]
   hours: SlopeHourLine[]
   preseason: boolean // 사이트에 지난 시즌 값만 있거나 수집값이 없음 → 올 시즌 오픈 전으로 보고 전부 미개방
-  asOf?: string // 오늘 값이 아니면 그 기준일(YYYY-MM-DD) → 화면에 "N월 N일 기준" 표시
+  asOf?: string // 오늘 값이 아니면 그 기준일(YYYY-MM-DD) → 화면에 asOfLine() 안내 표시
   byNotice?: boolean // 공식 현황이 비어 있어 개장 공지에 적힌 슬로프로 대신 채웠다(강촌)
 }
 
@@ -385,6 +385,25 @@ export function levelColor(level: string): string {
 export function todayKst(now: Date = new Date()): string {
   const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000)
   return kst.toISOString().slice(0, 10)
+}
+
+// 지금 시각의 시간(0~23, KST)
+export function kstHour(now: Date = new Date()): number {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).getUTCHours()
+}
+
+// 기준일 안내 한 줄(오늘 값이 아닐 때). 그 값이 언제 것인지와 오늘 값이 왔는지를 함께 적는다.
+// - 어제 값이면 '어제(11월 30일)'처럼 말한다.
+// - 오늘 값은 아침 8시쯤 올라오므로, 8시 전에는 그렇게 알려 주고 8시가 지나면 '아직 안 올라왔다'고 적는다
+//   (지난 시각을 미래처럼 이르던 문구를 바로잡음 — 2026-12-01).
+export function asOfLine(asOf: string | null | undefined, now: Date = new Date()): string | null {
+  if (!asOf) return null
+  const today = todayKst(now)
+  const yesterday = new Date(Date.parse(today) - DAY_MS).toISOString().slice(0, 10)
+  const label = `${Number(asOf.slice(5, 7))}월 ${Number(asOf.slice(8, 10))}일`
+  const when = asOf === yesterday ? `어제(${label})` : label
+  const tail = kstHour(now) < 8 ? '오늘 현황은 아침 8시쯤 바뀌어요.' : '오늘 현황은 아직 안 올라왔어요.'
+  return `${when} 기준 현황이에요. ${tail}`
 }
 
 // 정적 JSON을 읽어 리조트 id → 상태 맵으로. 파일이 없거나 실패하면 빈 맵(페이지는 그대로 동작).

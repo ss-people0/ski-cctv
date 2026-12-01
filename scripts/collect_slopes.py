@@ -647,18 +647,22 @@ def alpensia() -> dict[str, Any]:
 
     updates = sorted({r.get("lastUpdusrPnttm") for r in records if r.get("lastUpdusrPnttm")})
     out["lastUpdate"] = updates
-    out["sourceDate"] = updates[-1][:10] if updates else None
+    updated = updates[-1][:10] if updates else None  # 사이트가 값을 마지막으로 고친 날
+    out["sourceDate"] = updated
 
     today = today_kst().isoformat()
     out["slopes"] = parse_alpensia_records(records, today)
 
-    if updates and updates[-1][:10] < today:
+    if updated and updated < today:
         if alpensia_current_season(out["slopes"], today):
             # 갱신일은 지났어도 기간이 이번 시즌이다 → 지난 시즌으로 숨기지 않는다.
-            out["note"] = f"갱신일 {out['sourceDate']} · 슬로프별 기간으로 오늘 운영 여부를 계산"
+            # 슬로프별 기간으로 오늘 운영 여부를 계산했으므로 화면의 기준일은 오늘이다
+            # (갱신일을 그대로 두면 "11월 27일 기준이에요"처럼 낡은 날짜가 뜬다 — 2026-12-01 사용자 지적).
+            out["sourceDate"] = today
+            out["note"] = f"갱신일 {updated} · 슬로프별 기간으로 오늘 운영 여부를 계산"
         else:
             out["status"] = "stale"
-            out["note"] = f"사이트 값이 {out['sourceDate']} 갱신 이후 그대로 — 지난 시즌 값일 수 있음"
+            out["note"] = f"사이트 값이 {updated} 갱신 이후 그대로 — 지난 시즌 값일 수 있음"
     return out
 
 

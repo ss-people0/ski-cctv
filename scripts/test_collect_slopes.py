@@ -75,6 +75,38 @@ class ElysianTest(unittest.TestCase):
         self.assertTrue(self.collect(night)["nightOpen"])
 
 
+class AlpensiaSourceDateTest(unittest.TestCase):
+    """갱신일이 오늘 이전이어도 기간이 이번 시즌이면 기준일은 오늘이다(화면에 낡은 날짜가 뜨지 않게)."""
+
+    def collect(self, open_day, close_day, updated="2026-11-27"):
+        rec = lambda title, data: {"ski700ConditionStatusTitle": title, "ski700ConditionStatusData": data,
+                                    "lastUpdusrPnttm": updated}
+        records = [
+            rec("알파 - 난이도", "초급"),
+            rec("알파 - 주간 - 오픈일", open_day),
+            rec("알파 - 주간 - 종료일", close_day),
+        ]
+        html = "var json = $.parseJSON('%s');" % json.dumps(records)
+        with mock.patch.object(collect_slopes, "get", return_value=(200, html)):
+            return collect_slopes.alpensia()
+
+    def test_current_season_uses_today_as_the_basis_date(self):
+        # 2026-12-01: 알파 주간이 11/28~12/07이라 오늘 값은 계산으로 나온다 → 화면에 "11월 27일 기준"을 띄우지 않는다.
+        with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 1)):
+            out = self.collect("2026-11-28", "2026-12-07")
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["sourceDate"], "2026-12-01")
+        self.assertEqual(out["lastUpdate"], ["2026-11-27"])  # 사이트 갱신일은 남겨 둔다
+        self.assertIn("2026-11-27", out["note"])
+        self.assertEqual(out["slopes"][0]["day"], "OPEN")
+
+    def test_last_season_values_stay_stale_with_their_own_date(self):
+        with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 1)):
+            out = self.collect("2026-02-24", "2026-03-02")
+        self.assertEqual(out["status"], "stale")
+        self.assertEqual(out["sourceDate"], "2026-11-27")
+
+
 class ParseJisanHoursTest(unittest.TestCase):
     """지산 운영시간: 표 위 '개장시간/정설시간'과 표 안 '주간/야간/심야' 줄 이름을 라벨로 쓴다."""
 

@@ -96,6 +96,19 @@ test('no collection yet (pre-season) still uses the normal format: 0 / N, bar, c
   expect(card.find('.hours').exists()).toBe(true) // 손으로 넣은 공식 운영시간은 그대로
 })
 
+test('yesterday\'s values carry their date, and the promise of a morning refresh is not kept after 8am', () => {
+  const yesterday = { ...board, asOf: '2026-11-30' }
+  const lateMorning = new Date('2026-12-01T02:21:00Z') // 12-01 11:21 KST
+  const card = mount(SlopeStatusCard, { props: { board: yesterday, upcomingLines: [], now: lateMorning } })
+  expect(card.get('.preseason').text()).toBe('어제(11월 30일) 기준 현황이에요. 오늘 현황은 아직 안 올라왔어요.')
+  // 아침 8시 전에 열면 오늘 값이 아침에 바뀐다고 알려 준다.
+  const early = mount(SlopeStatusCard, { props: { board: yesterday, upcomingLines: [], now: new Date('2026-11-30T22:30:00Z') } })
+  expect(early.get('.preseason').text()).toContain('아침 8시쯤 바뀌어요')
+  // 오늘 값이면 기준일 안내가 없다.
+  const fresh = mount(SlopeStatusCard, { props: { board, upcomingLines: [], now: lateMorning } })
+  expect(fresh.find('.preseason').exists()).toBe(false)
+})
+
 test('a board whose official feed has no open values says so instead of claiming all closed', () => {
   const unverified: SlopeBoard = {
     openCount: 0,
