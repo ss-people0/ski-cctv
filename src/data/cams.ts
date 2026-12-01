@@ -40,16 +40,16 @@ export interface Resort {
 
 // 용평 공식 플레이어가 트래픽 절감을 위해 15초 뒤 스트림을 끊으므로 웰리힐리에도 같은 제한을 쓴다.
 const PLAY_LIMIT_SEC = 15;
-// 하이원도 중계(Cloudflare Workers, relay/worker/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
+// 하이원도 중계(도쿄 VM, relay/vm/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
 const HIGH1_PLAY_LIMIT_SEC = 15;
-// 하이원 원본(http :1935)을 https로 넘겨주는 중계(relay/worker/, Cloudflare Workers). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
-const RELAY = 'https://ski-cctv-relay.tjdals3126.workers.dev/api';
+// 하이원 원본(http :1935)을 https로 넘겨주는 중계(relay/vm/, Oracle Cloud 도쿄 VM). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
+const RELAY = 'https://168-110-4-96.sslip.io/api';
 const HIGH1_RELAY = `${RELAY}/high1`;
 // 곤지암·무주·오투도 같은 중계(relay/api/konjiam·muju·o2.js)로 http 원본을 https로 받는다.
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;
 const O2_RELAY = `${RELAY}/o2`;
-// 중계를 거치는 캠은 무료 요청 한도(하루 10만 건)를 아끼려고 미리보기 시간 뒤 멈춘다.
+// 중계를 거치는 캠은 중계 서버 트래픽을 아끼려고 미리보기 시간 뒤 멈춘다.
 // 2026-11-28 사용자 요청으로 30초 → 15초(하이원·곤지암·무주·오투). 비발디(WESP)·직접 재생 캠은 그대로.
 const RELAY_PLAY_LIMIT_SEC = 15;
 // 비발디파크 공식 온라인캠은 20초 뒤 스스로 끊는다. 우리도 비슷한 길이(30초)만 보여 준다.
