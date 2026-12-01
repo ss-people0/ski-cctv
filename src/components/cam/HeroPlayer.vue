@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import type { Resort } from '../data/cams'
-import { VIVALDI_TOKEN } from '../data/cams'
-import { playingCamId } from '../playingCam'
+import type { Resort } from '../../data/cams'
+import { VIVALDI_TOKEN } from '../../data/cams'
+import { playingCamId } from '../../playingCam'
 import HlsPlayer from './HlsPlayer.vue'
 import VivaldiPlayer from './VivaldiPlayer.vue'
 

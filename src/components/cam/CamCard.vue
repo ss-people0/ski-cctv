@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import type { Cam, Resort } from '../data/cams'
-import { isPlayable } from '../data/sortResorts'
-import { playingCamId } from '../playingCam'
+import type { Cam, Resort } from '../../data/cams'
+import { isPlayable } from '../../data/sortResorts'
+import { playingCamId } from '../../playingCam'
 import HlsPlayer from './HlsPlayer.vue'
 
 const props = defineProps<{ resort: Resort; cam: Cam }>()

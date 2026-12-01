@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import AlertBanner from './components/AlertBanner.vue'
-import CamPickList from './components/CamPickList.vue'
-import HeroPlayer from './components/HeroPlayer.vue'
+import CamPickList from './components/cam/CamPickList.vue'
+import HeroPlayer from './components/cam/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
 import WeatherIcon from './components/WeatherIcon.vue'
 import WeeklyWeather from './components/WeeklyWeather.vue'

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Cam, Resort } from '../data/cams'
-import { isPlayable } from '../data/sortResorts'
-import { playingCamId } from '../playingCam'
+import type { Cam, Resort } from '../../data/cams'
+import { isPlayable } from '../../data/sortResorts'
+import { playingCamId } from '../../playingCam'
 
 // 상세 CCTV 목록: 이름만 눌러도 위쪽 플레이어(HeroPlayer)에서 바로 재생된다. cam.group 순서대로 묶는다.
 const props = defineProps<{ resort: Resort }>()
