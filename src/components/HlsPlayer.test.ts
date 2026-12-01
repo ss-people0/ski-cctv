@@ -1,10 +1,27 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import HlsPlayer from './HlsPlayer.vue'
 
-afterEach(() => vi.useRealTimers())
-
 const PROPS = { url: 'https://example.test/live.m3u8', playLimitSec: 15, label: '테스트 캠' }
+
+// jsdom의 document.hidden은 읽기 전용이라 테스트에서 갈아 끼운다.
+function setHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+}
+
+// jsdom에는 HLS(MSE)가 없어 늘 '지원 안 함' 경로로 간다. 여기서는 네이티브 재생 경로로 고정해
+// src를 비우는 정리 동작까지 확인한다(load()는 jsdom에 구현이 없어 막아 둔다).
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe')
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  setHidden(false)
+})
 
 async function playFor(continuous: boolean, seconds: number) {
   vi.useFakeTimers()
@@ -54,4 +71,53 @@ test('playing also clears the loading card, and ready is reported only once', as
 
   expect(player.find('.loading').exists()).toBe(false)
   expect(player.emitted('ready')).toHaveLength(1)
+})
+
+test('hiding the screen stops the preview at once and the countdown does not keep running', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  expect(player.get('video').attributes('src')).toBe(PROPS.url)
+  await player.get('video').trigger('loadedmetadata')
+  vi.advanceTimersByTime(3_000) // 3초쯤 보고 있다가
+
+  setHidden(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await player.vm.$nextTick()
+
+  expect(player.emitted('end')).toHaveLength(1) // 바로 끝난다(부모가 플레이어를 걷어 낸다)
+  expect(player.get('video').attributes('src')).toBeUndefined() // 남은 요청도 끊는다
+
+  vi.advanceTimersByTime(30_000)
+  expect(player.emitted('end')).toHaveLength(1) // 멈춘 뒤에는 카운트다운이 더 돌지 않는다
+})
+
+test('a late frame after the screen was hidden reports neither ready nor error', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  setHidden(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await player.vm.$nextTick()
+  const ends = player.emitted('end')?.length ?? 0
+
+  await player.get('video').trigger('playing')
+  await player.get('video').trigger('error')
+  vi.advanceTimersByTime(20_000)
+
+  expect(player.emitted('ready')).toBeUndefined()
+  expect(player.emitted('end')).toHaveLength(ends)
+  expect(player.emitted('error')).toBeUndefined()
+})
+
+test('becoming visible again does not restart a stopped preview', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  await player.get('video').trigger('loadedmetadata')
+  setHidden(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+
+  setHidden(false)
+  document.dispatchEvent(new Event('visibilitychange'))
+  vi.advanceTimersByTime(15_000)
+
+  expect(player.emitted('end')).toHaveLength(1)
 })

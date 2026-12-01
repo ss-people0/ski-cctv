@@ -37,7 +37,8 @@ const NOTICES = {
   closed: '',
 }
 function stop(outcome: keyof typeof NOTICES) {
-  notice.value = NOTICES[outcome]
+  // 화면을 껐거나 다른 앱으로 가서 멈춘 경우(visibilitychange·HlsPlayer의 end)는 안내를 남기지 않는다.
+  notice.value = document.hidden ? '' : NOTICES[outcome]
   playingCamId.value = null
 }
 </script>

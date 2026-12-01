@@ -31,8 +31,10 @@ async function stop(outcome: 'ended' | 'error' | 'closed') {
   if (!isPlaying.value) return // 이미 꺼진 카드의 늦은 이벤트가 다른 영상을 끄지 않게 한다.
   const hadFocus = screen.value?.contains(document.activeElement)
   playingCamId.value = null
-  hasError.value = outcome === 'error'
-  ended.value = outcome === 'ended'
+  // 화면을 껐거나 다른 앱으로 가서 멈췄으면(visibilitychange·HlsPlayer의 end) 안내를 남기지 않는다.
+  const quiet = document.hidden
+  hasError.value = !quiet && outcome === 'error'
+  ended.value = !quiet && outcome === 'ended'
   await nextTick()
   if (hadFocus) card.value?.querySelector<HTMLElement>('.play')?.focus()
 }

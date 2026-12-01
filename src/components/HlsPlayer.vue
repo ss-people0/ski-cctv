@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Hls from 'hls.js'
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { previewHlsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
 const props = defineProps<{ url: string; playLimitSec: number; label: string; continuous?: boolean }>()
@@ -13,6 +14,8 @@ const started = shallowRef(false)
 const ready = shallowRef(false)
 let hls: Hls | undefined
 let timer: ReturnType<typeof setInterval> | undefined
+// 정리(화면 꺼짐·언마운트) 뒤에 늦게 도착하는 이벤트는 무시한다.
+let stopped = false
 
 // clearTimeout과 clearInterval은 같은 id 목록을 공유하므로 둘 다 호출해도 안전하다.
 function clearTimer() {
@@ -22,13 +25,42 @@ function clearTimer() {
 
 // 영상이 실제로 그려질 수 있는 순간(첫 프레임)에 로딩 화면을 걷는다. 상위(상단 플레이어)에도 알린다.
 function markReady() {
-  if (ready.value) return
+  if (ready.value || stopped) return
   ready.value = true
   emit('ready')
 }
 
+// 타이머와 다운로드를 멈추고 플레이어를 정리한다. 두 번 불러도 한 번만 정리한다.
+function stopPlayback() {
+  if (stopped) return
+  stopped = true
+  clearTimer()
+  hls?.destroy()
+  hls = undefined
+  const el = video.value
+  if (!el) return
+  el.pause()
+  // 네이티브 재생은 src를 비워야 남은 요청이 멈춘다.
+  el.removeAttribute('src')
+  el.load()
+}
+
+// 화면을 끄거나 다른 앱·탭으로 가면(visibilitychange) 즉시 멈춘다: 안 보이는 채로 계속 받아오지 않게.
+// 부모(HeroPlayer·CamCard)는 end를 받아 플레이어를 걷어 내므로 카운트다운도 함께 정리된다.
+function stopWhenHidden() {
+  if (!document.hidden || stopped) return
+  stopPlayback()
+  emit('end')
+}
+
+// 정리 중 src를 비우며 나는 error는 알리지 않는다.
+function onError() {
+  if (!stopped) emit('error')
+}
+
 // 메타데이터가 오면 시청 제한 카운트다운을 시작한다.
 function startLimit() {
+  if (stopped) return
   clearTimer()
   started.value = true
   remaining.value = props.playLimitSec
@@ -49,10 +81,12 @@ onMounted(() => {
   const el = video.value!
   // 로딩이 멈춰도 요청이 계속되지 않게 같은 시간 안에 끊는다.
   timer = setTimeout(() => emit('error'), props.playLimitSec * 1000)
+  document.addEventListener('visibilitychange', stopWhenHidden)
   if (Hls.isSupported()) {
-    hls = new Hls()
+    // 미리보기는 볼 시간만큼만 미리 받는다(continuous 라이브는 hls.js 기본 버퍼 정책).
+    hls = new Hls(previewHlsConfig(props.playLimitSec, props.continuous))
     hls.on(Hls.Events.ERROR, (_event, data) => {
-      if (data.fatal) emit('error')
+      if (data.fatal && !stopped) emit('error')
     })
     hls.loadSource(props.url)
     hls.attachMedia(el)
@@ -64,11 +98,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  clearTimer()
-  hls?.destroy()
-  // 네이티브 재생은 src를 비워야 네트워크 요청이 멈춘다.
-  video.value?.removeAttribute('src')
-  video.value?.load()
+  document.removeEventListener('visibilitychange', stopWhenHidden)
+  stopPlayback()
 })
 </script>
 
@@ -86,7 +117,7 @@ onBeforeUnmount(() => {
       @loadedmetadata="startLimit"
       @loadeddata="markReady"
       @playing="markReady"
-      @error="emit('error')"
+      @error="onError"
     />
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
     <div v-if="!ready" class="loading" role="status">

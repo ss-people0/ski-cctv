@@ -164,6 +164,21 @@ test('yongpyong: the hero plays continuously (live) and stops when the screen is
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
 })
 
+test('yongpyong: a cam stopped by the screen going dark leaves no "preview over" notice', async () => {
+  const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
+  await app.findAll('.resort-row')[0].trigger('click')
+  await app.findAll('.pick')[0].trigger('click')
+
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+  document.dispatchEvent(new Event('visibilitychange'))
+  app.getComponent({ name: 'HlsPlayer' }).vm.$emit('end') // 플레이어의 end가 뒤이어 와도 안내는 남기지 않는다
+  await app.vm.$nextTick()
+
+  expect(playingCamId.value).toBeNull()
+  expect(app.find('.hero-notice').exists()).toBe(false)
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
+})
+
 test('high1: the hero stops after the 15s preview instead of looping (relay traffic)', async () => {
   const app = mount(App, { global: { stubs: { HlsPlayer: true } } })
   await app.findAll('.resort-row').find((r) => r.text().includes('하이원'))!.trigger('click')

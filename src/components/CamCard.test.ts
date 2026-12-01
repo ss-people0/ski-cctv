@@ -8,6 +8,7 @@ const hls = vi.hoisted(() => ({
   isSupported: vi.fn(() => true),
   loadSource: vi.fn(),
   destroy: vi.fn(),
+  config: undefined as undefined | Record<string, unknown>,
   onError: undefined as undefined | ((event: string, data: { fatal: boolean }) => void),
 }))
 
@@ -17,6 +18,9 @@ vi.mock('hls.js', () => ({
     static Events = { ERROR: 'hlsError' }
     loadSource = hls.loadSource
     destroy = hls.destroy
+    constructor(config?: Record<string, unknown>) {
+      hls.config = config
+    }
     attachMedia() {}
     on(_event: string, handler: typeof hls.onError) {
       hls.onError = handler
@@ -35,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   playingCamId.value = null
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -71,6 +76,33 @@ describe('CamCard', () => {
     expect(hls.destroy).toHaveBeenCalledOnce()
     expect(card.find('video').exists()).toBe(false)
     expect(card.find('button').exists()).toBe(true)
+  })
+
+  test('the preview asks hls.js to prefetch only the seconds it shows', async () => {
+    const card = mount(CamCard, { props: { resort, cam: hlsCam } })
+    await card.get('button').trigger('click')
+
+    expect(hls.config).toMatchObject({
+      maxBufferLength: 15,
+      maxMaxBufferLength: 20,
+      liveSyncDurationCount: 2,
+      backBufferLength: 0,
+    })
+  })
+
+  test('hiding the screen releases the stream without saying the preview is over', async () => {
+    const card = mount(CamCard, { props: { resort, cam: hlsCam } })
+    await card.get('button').trigger('click')
+
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+
+    expect(hls.destroy).toHaveBeenCalledOnce()
+    expect(card.find('video').exists()).toBe(false)
+    expect(card.text()).not.toContain('끝났어요')
+    expect(card.get('.play').text()).toContain('재생') // 처음 상태의 재생 버튼으로 돌아온다
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
   })
 
   test('unmounting a playing hls cam releases the stream', async () => {
