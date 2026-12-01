@@ -337,3 +337,26 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - 남은 일: 1월 달력이 나오면 `monthSchedule`을 1월 값으로 교체(지금은 달이 바뀌면 달력이 자동으로 빠지고 기존 표시로 돌아간다). 심야 시각이 공지되면 `hours`에 한 줄 추가.
 
 **테스트**: `npm test` 212개(새 15개: 파서·아이콘 역순·hours 심야 제외·달력 날짜·비발디 안내·12/7 vs 12/11 화면), `python3 -m unittest discover scripts` 66개, `npm run build` 통과.
+
+## 2026-12-01 정리: 13개 스키장 `officialPage`를 웹캠 페이지 → 공홈 대문으로 통일
+
+사용자 요청: "13개 스키장 마크의 공홈 링크가 CCTV 페이지로 가는 것을 다 공식 홈페이지로". 상세 헤더의 로고(`a.bar-symbol`)와 캠 준비 중 안내의 `공식 페이지에서 보기`(`a.soon-link`)가 `officialPage`를 쓰므로, 캠 주소(`cams[].url`)와 섞지 않고 **대문만** 넣는다. `officialPage`에 웹캠·CCTV·슬로프 현황 딥링크가 다시 들어오지 않게 `src/data/cams.test.ts`에 회귀 테스트(`webcam|cctv|web-cam|sketchMovie|slopeView|slopeOpen|skiLift|realTimeNews` 금지 + 13곳 서로 다른 https)를 넣었다. 헤더 로고 `aria-label`도 '공식 웹캠 바로가기' → '공식 홈페이지 바로가기'.
+
+| id | 이전 | 지금 | 비고 |
+|---|---|---|---|
+| yongpyong | `/kor/guide/realTimeNews/ypResortWebcam.do` | https://www.yongpyong.co.kr/ | |
+| jisan | `/w/ski/slopes/webcam.asp` | https://www.jisanresort.co.kr/w/ski/ | **도메인 루트는 3회 리다이렉트로 골프(`/w/golf/`)에 떨어진다** → 스키 섹션 |
+| phoenix | `/page/pyeongchang/guide/operation/sketchMovie` | https://phoenixhnr.co.kr/ | 루트가 meta refresh로 `/page/main` |
+| high1 | `/ski/slopeView.do?key=748&mode=p` | https://www.high1.com/ski/index.do | 200·리다이렉트 0(루트는 `/www/index.do`로 1회) |
+| wellihilli | `/home/customer/webcam` | https://www.wellihillipark.com/ | |
+| alpensia | `/guide/web-cam.do` | https://www.alpensia.com/ | meta refresh → `main.do`(모바일은 m.) |
+| gangchon | `/about-gangchon/ski#guide-to-using-slopes` | https://www.elysian.co.kr/about-gangchon/ski | 루트는 강촌·제주 선택 인트로(`/intro`)라 강촌 스키 페이지 유지, 앵커만 제거 |
+| vivaldi | `/skiboard/info` | https://www.sonohotelsresorts.com/skiboard | 스키&보드 섹션 메인(비발디는 소노 사이트 안에서 운영) |
+| muju | `https://www.mdysresort.com/` | 그대로 | 루트가 frameset → `index_2026_winter_renew.asp` |
+| o2 | `/SKI/slopeOpen.jsp` | https://o2resort.com/ | 루트 JS → `main.xhtml` |
+| konjiam | `m.konjiamresort.co.kr/ski/skiLift.dev` | https://www.konjiamresort.co.kr/ | JS가 UA 보고 `/main.dev`·`m.…/main.dev`로 보냄 |
+| oakvalley | `https://www.oakvalley.co.kr/` | https://oakvalley.co.kr/ | www가 301 → 비www |
+| edenvalley | `https://www.edenvalley.co.kr/` | https://www.edenvalley.co.kr/main.asp | **루트는 meta refresh로 `golf.edenvalley.co.kr`(골프 사이트)로 넘어간다** → 리조트 메인 `main.asp` |
+
+- 2026-12-01 16:05 실측: 13곳 모두 https·최종 200(리다이렉트는 위 표의 것만). `npm test` 214개, `npm run build` 통과, `130e678` 푸시 → `Deploy to GitHub Pages` success(46595104271). 라이브 번들(`assets/index-B0TymqdW.js`)에 옛 웹캠 주소 0건, 화면에서 용평·에덴밸리 로고 링크 href 확인.
+- 다음에 링크가 깨지면 이 표의 값부터 다시 확인한다. 특히 지산·에덴밸리 루트는 시즌에 따라 어디로 보낼지 바뀔 수 있다.
