@@ -71,6 +71,10 @@ watch(() => currentResort.value?.id, collapseAlerts) // 다른 화면으로 가�
 
 // 캠이 있는 스키장은 모두: 아래 이름 목록에서 누르면 위 화면(HeroPlayer)에서 재생한다.
 const heroMode = computed(() => !!currentResort.value?.cams.length)
+
+// PC 2단 상세(왼쪽 2/3 = 일러스트·슬로프·날씨·연락처, 오른쪽 1/3 = 라이브 캠). 모든 스키장 상세에 켠다(2026-12-01, 용평에서 확인 뒤 확대).
+// 실제 2단은 style.css의 1024px 이상 규칙에서만 걸리고, 모바일·태블릿은 예전 한 줄 배치 그대로다.
+const pcSplit = computed(() => !!currentResort.value)
 // 영상을 켜면 상단 화면(=플레이어)이 헤더 바로 아래에 같이 붙는다.
 const heroPlaying = computed(() => heroMode.value && !!playingCamId.value)
 
@@ -193,7 +197,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
 </script>
 
 <template>
-  <main>
+  <main :class="{ 'pc-split-page': pcSplit }">
     <!-- 상세 헤더: ← · 스키장 이름 · 로고. 스크롤해도 화면 맨 위에 붙어 있다. -->
     <header v-if="currentResort" class="topbar detail-bar" :class="{ 'with-player': heroPlaying }">
       <button type="button" class="topbar-back" aria-label="스키장 목록으로" @click="goBack">←</button>
@@ -264,83 +268,89 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
       </button>
     </nav>
 
-    <section v-if="currentResort" class="resort-detail">
-      <div class="detail-hero" :class="{ playing: heroPlaying }">
-        <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
-        <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다(두 건 이상이어도 전부 사라지고 끄면 돌아온다) -->
-        <template v-if="currentAlerts.length && !heroPlaying">
-          <AlertBanner v-if="!stacked" :alerts="currentAlerts" />
-          <template v-else>
-            <!-- 접힌 머리글은 펼쳐진 동안에도 아래에 그대로 둔다: 줄이 내려오며 덮고 접힐 때 다시 드러나, 그 사이 일러스트가 비치지 않는다 -->
-            <AlertBanner
-              summary
-              :alerts="currentAlerts"
-              :tone="alertTone"
-              v-bind="alertsOpen ? { inert: true, 'aria-hidden': true } : {}"
-              @toggle="expandAlerts"
-            />
-            <div
-              class="alert-drop"
-              :class="{ open: alertsOpen }"
-              :style="{ '--alert-lines': alertLines.length }"
-              v-bind="alertsOpen ? {} : { inert: true }"
-              :aria-hidden="!alertsOpen"
-            >
-              <AlertBanner v-for="line in alertLines" :key="line[0].kind" flow :alerts="line" />
-            </div>
+    <section v-if="currentResort" class="resort-detail" :class="{ 'pc-split': pcSplit }">
+      <!-- 일러스트·이름·슬로프·날씨·연락처(PC 왼쪽 2/3). 모바일에서는 상자를 만들지 않아 예전처럼 한 줄로 이어진다(style.css .detail-main). -->
+      <div class="detail-main">
+        <div class="detail-hero" :class="{ playing: heroPlaying }">
+          <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
+          <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다(두 건 이상이어도 전부 사라지고 끄면 돌아온다) -->
+          <template v-if="currentAlerts.length && !heroPlaying">
+            <AlertBanner v-if="!stacked" :alerts="currentAlerts" />
+            <template v-else>
+              <!-- 접힌 머리글은 펼쳐진 동안에도 아래에 그대로 둔다: 줄이 내려오며 덮고 접힐 때 다시 드러나, 그 사이 일러스트가 비치지 않는다 -->
+              <AlertBanner
+                summary
+                :alerts="currentAlerts"
+                :tone="alertTone"
+                v-bind="alertsOpen ? { inert: true, 'aria-hidden': true } : {}"
+                @toggle="expandAlerts"
+              />
+              <div
+                class="alert-drop"
+                :class="{ open: alertsOpen }"
+                :style="{ '--alert-lines': alertLines.length }"
+                v-bind="alertsOpen ? {} : { inert: true }"
+                :aria-hidden="!alertsOpen"
+              >
+                <AlertBanner v-for="line in alertLines" :key="line[0].kind" flow :alerts="line" />
+              </div>
+            </template>
           </template>
-        </template>
-        <span v-if="weather" class="weather-chip" :title="weather.label"
-          ><WeatherIcon :code="weather.code" :is-day="weather.isDay" :size="26" :label="weather.label" />{{
-            weather.temp
-          }}°</span
-        >
-        <!-- X6+ 통합시즌권: 일러스트가 보일 때만 우측 하단에 로고만 띄워 왼쪽 아래 날씨 칩과 균형을 맞춘다(영상 재생 중엔 숨김). -->
-        <X6Mark v-if="currentResort.seasonPass && !heroPlaying" class="hero-pass" />
-        <HeroPlayer v-if="heroMode" :resort="currentResort" />
-      </div>
-      <div class="detail-head">
-        <h2>{{ currentResort.name }}</h2>
-        <span class="region">{{ currentResort.region }}</span>
-      </div>
-
-      <div class="detail-body">
-        <SlopeStatusCard
-          v-if="currentSlopes"
-          :board="currentSlopes.board"
-          :hours="currentSlopes.hours"
-          :hours-note="currentSlopes.hoursNote"
-          :season="currentSlopes.season"
-          :promo="currentSlopes.promo"
-          :upcoming-lines="currentSlopes.upcomingLines"
-          :night-line="currentSlopes.nightLine"
-          :plan-line="currentSlopes.planLine"
-          :schedule-note="currentSlopes.scheduleNote"
-        />
-
-        <!-- 주간 날씨: 좌표가 있는 모든 스키장 -->
-        <WeeklyWeather
-          v-if="currentResort.coord"
-          :key="currentResort.id"
-          :resort-id="currentResort.id"
-          :name="currentResort.name"
-          :lat="currentResort.coord.lat"
-          :lon="currentResort.coord.lon"
-        />
-
-        <div v-if="currentResort.emergency?.length" class="emergency">
-          <span class="emergency-title">🚨 사고 시 연락처</span>
-          <div v-for="contact in currentResort.emergency" :key="contact.label" class="emergency-row">
-            <span class="e-label">{{ contact.label }}</span>
-            <span class="e-tels">
-              <a v-for="tel in contact.tels" :key="tel" class="e-tel" :href="`tel:${firstTel(tel)}`">{{ tel }}</a>
-            </span>
-          </div>
+          <span v-if="weather" class="weather-chip" :title="weather.label"
+            ><WeatherIcon :code="weather.code" :is-day="weather.isDay" :size="26" :label="weather.label" />{{
+              weather.temp
+            }}°</span
+          >
+          <!-- X6+ 통합시즌권: 일러스트가 보일 때만 우측 하단에 로고만 띄워 왼쪽 아래 날씨 칩과 균형을 맞춘다(영상 재생 중엔 숨김). -->
+          <X6Mark v-if="currentResort.seasonPass && !heroPlaying" class="hero-pass" />
+          <HeroPlayer v-if="heroMode" :resort="currentResort" />
+        </div>
+        <div class="detail-head">
+          <h2>{{ currentResort.name }}</h2>
+          <span class="region">{{ currentResort.region }}</span>
         </div>
 
+        <div class="detail-body">
+          <SlopeStatusCard
+            v-if="currentSlopes"
+            :board="currentSlopes.board"
+            :hours="currentSlopes.hours"
+            :hours-note="currentSlopes.hoursNote"
+            :season="currentSlopes.season"
+            :promo="currentSlopes.promo"
+            :upcoming-lines="currentSlopes.upcomingLines"
+            :night-line="currentSlopes.nightLine"
+            :plan-line="currentSlopes.planLine"
+            :schedule-note="currentSlopes.scheduleNote"
+          />
+
+          <!-- 주간 날씨: 좌표가 있는 모든 스키장 -->
+          <WeeklyWeather
+            v-if="currentResort.coord"
+            :key="currentResort.id"
+            :resort-id="currentResort.id"
+            :name="currentResort.name"
+            :lat="currentResort.coord.lat"
+            :lon="currentResort.coord.lon"
+          />
+
+          <div v-if="currentResort.emergency?.length" class="emergency">
+            <span class="emergency-title">🚨 사고 시 연락처</span>
+            <div v-for="contact in currentResort.emergency" :key="contact.label" class="emergency-row">
+              <span class="e-label">{{ contact.label }}</span>
+              <span class="e-tels">
+                <a v-for="tel in contact.tels" :key="tel" class="e-tel" :href="`tel:${firstTel(tel)}`">{{ tel }}</a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 라이브 캠(PC 오른쪽 1/3). 모바일에서는 본문 바로 아래에 이어진다. -->
+      <div class="detail-cams">
         <h3 class="cams-title">라이브 캠</h3>
         <template v-if="heroMode">
-          <p class="cams-hint">이름을 누르면 위 화면에서 바로 나와요</p>
+          <p class="cams-hint">이름을 누르면 <span class="hint-up">위</span><span class="hint-left">왼쪽</span> 화면에서 바로 나와요</p>
           <!-- 리조트가 적어 둔 캠 안내(비발디: 모바일에서 WESP 재생이 안 될 수 있음). 캠 버튼은 그대로 살려 둔다. -->
           <p v-if="currentResort.camsNotice" class="cams-notice">{{ currentResort.camsNotice }}</p>
           <CamPickList :resort="currentResort" />

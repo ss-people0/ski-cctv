@@ -594,3 +594,48 @@ test('야간이 재개되는 12/11에는 웰리힐리 상세의 야간이 켜진
   const night = app.findAll('.hours > div').find((d) => d.text().includes('야간'))!
   expect(night.classes()).not.toContain('off')
 })
+
+// ───────── PC 2단 상세(용평 먼저 시험): 왼쪽 2/3 = 일러스트·슬로프·날씨·연락처, 오른쪽 1/3 = 라이브 캠 ─────────
+
+test('detail: live cams sit in their own column (.detail-cams) after the main block, so mobile order stays hero → body → cams', async () => {
+  const app = mount(App)
+  await app.findAll('.resort-row')[0].trigger('click') // 모나용평
+
+  const detail = app.get('.resort-detail')
+  const parts = detail.element.children
+  expect([...parts].map((el) => el.className.split(' ')[0])).toEqual(['detail-main', 'detail-cams'])
+  expect(app.find('.detail-main .detail-hero').exists()).toBe(true)
+  expect(app.find('.detail-main .detail-body .slope-info').exists()).toBe(true)
+  expect(app.find('.detail-cams .cams-title').exists()).toBe(true)
+  expect(app.find('.detail-cams .cam-picks').exists()).toBe(true)
+  expect(app.find('.detail-main .cam-picks').exists()).toBe(false) // 캠 목록은 본문 안에 없다
+  expect(app.find('.detail-main .cams-title').exists()).toBe(false)
+})
+
+test('detail: a resort with no cams still shows the "soon" notice inside .detail-cams', async () => {
+  const noCam = resorts.findIndex((r) => !r.cams.length)
+  expect(noCam).toBeGreaterThanOrEqual(0)
+  const app = mount(App)
+  const target = resorts.filter((r) => !r.cams.length)[0]
+  await app.findAll('.resort-row').find((row) => row.text().includes(target.name))!.trigger('click')
+
+  expect(app.find('.detail-cams .cams-soon').exists()).toBe(true)
+  expect(app.find('.detail-main .cams-soon').exists()).toBe(false)
+})
+
+test('PC two-column layout applies to every resort detail (pc-split on the page and the detail), not to the list', async () => {
+  const app = mount(App)
+  expect(app.get('main').classes()).not.toContain('pc-split-page') // 목록 화면엔 붙지 않는다
+
+  const rows = app.findAll('.resort-row')
+  expect(rows).toHaveLength(resorts.length)
+  for (let i = 0; i < rows.length; i++) {
+    await app.findAll('.resort-row')[i].trigger('click')
+    expect(app.get('.resort-detail').classes(), `${i}번째 스키장`).toContain('pc-split')
+    expect(app.get('main').classes()).toContain('pc-split-page')
+    expect(app.find('.detail-cams .cams-title').exists()).toBe(true) // 캠이 없는 곳도 오른쪽 칸에 안내가 들어간다
+    expect(app.find('.detail-main .cams-title').exists()).toBe(false)
+    await app.get('.topbar-back').trigger('click')
+  }
+  expect(app.get('main').classes()).not.toContain('pc-split-page')
+})

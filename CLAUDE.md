@@ -370,3 +370,14 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **서버가 바뀐 것**: Caddy(전용 계정 `caddy`, 2.11.9)·중계(`DynamicUser`, Node 22.23.5)가 root/opc가 아닌 권한으로 돈다. 요청 제한(IP당 1분 240회·429)·`/api/_diag`·`?debug=1`은 VM 안 호출만·보안 헤더. OS 방화벽·SELinux enforcing 그대로, 성능 기록(PCP)·`rpcbind` 등 끔. 서버가 멈추면 수집도 멈추니(3시간 넘으면 화면이 특보 띠 숨김) 급하면 cron-job.org 정지를 푼다.
 - **미완 — OS 보안 패치 84개는 사용자가 안 하기로 했다**(2026-12-01). 하게 되면 README "보안 구성"의 순서(부트 볼륨 백업 → 메모리 상한 `systemd-run` → 재부팅)를 따른다. 한 달에 한 번쯤 다시 묻는다. (처음에 "보안 패치 없음"이라고 했던 건 조회가 끝나지 못해 목록이 빈 것이었다 — 틀린 말이었다.)
 - **함정**: ① zsh에서 `K="ssh -i …"`로 명령을 변수에 담으면 한 덩어리로 인식돼 실행이 안 된다 → 함수로 만든다. ② 서버에서 `ausearch`는 표준입력을 먹어 뒤에 오는 heredoc 스크립트를 끊는다 → `</dev/null`. ③ 서버에서 `dnf` 전체 저장소 조회는 250MB를 넘겨 강제 종료되고 CPU가 1/8코어라 느리다 → `systemd-run`으로 메모리 상한을 걸고 `ol9_baseos_latest`+`ol9_UEKR8`만. ④ 클립보드로 토큰을 넘길 땐 명령어를 먼저 입력창에 치고 **토큰은 마지막에 복사**한다(명령어를 복사하면 토큰이 덮어써진다).
+
+## 2026-12-01 정리: 상세 화면 PC 2단(왼쪽 2/3 · 오른쪽 1/3)
+
+사용자 요청: PC에서는 상세를 **왼쪽 2/3 = 라이브 캠을 뺀 나머지(일러스트·이름·슬로프·날씨·연락처), 오른쪽 1/3 = 라이브 캠 목록**으로 나누고, **모바일은 영향 없게.** 용평에서 먼저 시험 → 사용자 확인 → 13곳 확대 → 배포 순서로 했다(시험용 표시는 지웠고 지금은 상세면 모두 켜짐).
+
+- **구조(`App.vue`)**: `section.resort-detail`(+`.pc-split`) 안에 `.detail-main`(`.detail-hero`·`.detail-head`·`.detail-body`)과 `.detail-cams`(`h3.cams-title`·`.cams-hint`·`.cams-notice`·`CamPickList` 또는 `.cams-soon`). 라이브 캠은 예전엔 `.detail-body` 안 맨 아래였고, 이제는 본문 밖 형제다. `main`에는 상세일 때 `pc-split-page` 클래스.
+- **모바일·태블릿(1023px 이하)은 예전과 똑같다**: `.detail-main { display: contents }`(상자를 안 만듦) + `.detail-cams { display: flex; flex-direction: column }`(예전 `.detail-body`의 쌓이는 방식). **`.detail-main`을 block으로 바꾸면 안 된다** — 영상이 켜지면 위에 붙는(`.detail-hero.playing` sticky) 범위가 `.detail-main` 안으로 줄어, 모바일에서 아래 캠 목록을 누르는 동안 영상이 풀려 사라진다. 수정 전후 모바일(폭 500px) 위치·높이를 같은 스크립트로 재서 용평(전체 1396)·하이원(1604) 모두 숫자가 똑같음을 확인했다.
+- **PC(1024px 이상, `style.css` 맨 아래쪽 `@media (min-width: 1024px)` 블록 하나)**: `main.pc-split-page { max-width: 1280px }`, `.resort-detail.pc-split`는 grid `2fr 1fr`·간격 24px. 왼쪽 칸은 행 높이만큼 늘려(`align-self: stretch`) 영상 sticky가 긴 목록을 내리는 동안에도 유지되고, 일러스트·영상은 높이 440px 상한. 오른쪽 `.detail-cams`는 sticky(헤더 아래 12px) + 화면 높이 안에서 내부 스크롤(하이원 18·비발디 15처럼 긴 곳). 안내 문구는 모바일 "위 화면" / PC "왼쪽 화면"(CSS로 `.hint-up`·`.hint-left` 전환). **이 블록 밖의 규칙은 건드리지 않았다.**
+- **함정**: 영상이 켜지면 헤더 가림막(`.detail-bar.with-player::before`)이 헤더 아래로 52px 내려와, sticky로 붙은 오른쪽 목록 제목이 가려졌다 → `.detail-cams`에 `z-index: 22`(영상은 25). 헤더 가림막을 건드리는 작업을 하면 이 둘이 같이 맞는지 본다.
+- 테스트 217개(상세 구조 3개 추가: 캠이 `.detail-cams`에 있고 본문 밖, 캠 없는 곳도 안내가 오른쪽 칸, 모든 스키장에 `pc-split`). 13곳을 PC 폭(1280)에서 열어 가로 넘침·오른쪽 칸 이탈 없음, 영상 재생 중 두 칸 모두 고정됨을 확인했다.
+- **미확인**: 사파리·실제 큰 모니터에서의 모습, 1024~1100px 폭(왼쪽 칸이 좁아 슬로프 운영시간 3칸이 빡빡할 수 있음), PC에서 영상 전체화면 버튼, 특보 드롭다운과의 상호작용(일러스트 안이라 문제없을 것으로 봄). 개발 중 브라우저 창 폭이 도구 지정값과 다르게 바뀌는 일이 있어 측정 때마다 `innerWidth`를 같이 읽었다.
