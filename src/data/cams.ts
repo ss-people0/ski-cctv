@@ -181,6 +181,9 @@ export const resorts: readonly Resort[] = [
     // 개장일(11/22)이 지나 화면에서 뺐다(2026-11-30 사용자 요청: 지난 개장일 공지는 삭제). 순차 개방 중이라는 사실만 남긴다.
     // 같은 공지의 슬로프/리프트 오픈 일정: 11/22 도도·호크1 → 11/27 스패로우 → 12/11 챔피언 …
     season: '도도·호크1부터 순차 개방 중',
+    // 공지 14515(2026-11-26) "12월 11일(금) … 챔피언" 그대로 넣는다(사용자 승인 2026-12-01).
+    // 공지 글자는 '챔피언'이지만 공식 슬로프 현황 표(slopes.json)의 칩 이름은 '챔피온'이라, 그 칩에 '개방 예정'이 붙게 이름을 맞춘다.
+    upcoming: [{ name: '챔피온', date: '2026-12-11' }],
     cams: [
       { id: 'phoenix-bulsae', name: '불새마루', type: 'hls', status: 'active', url: 'https://streaming.phoenixhnr.co.kr/hls/ht_01_01.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'phoenix-penguin', name: '펭귄', type: 'hls', status: 'active', url: 'https://streaming.phoenixhnr.co.kr/hls/bc_01.m3u8', playLimitSec: PLAY_LIMIT_SEC },
@@ -264,6 +267,12 @@ export const resorts: readonly Resort[] = [
       { label: '야간', value: '18:30~22:00', from: '2026-12-04', offNote: '12월 4일부터' },
     ],
     hoursNote: '26/27 개장 공지 기준 · 심야는 아직 공지 전(지난 시즌 금·토 22:30~24:00)',
+    // 12/4(금) 개장일 하루 특가(공식 공지 2026-11-30, 사용자 승인 2026-12-01): 리프트 4시간·야간권 10,000원 / 7시간권 20,000원 / 렌탈 10,000원.
+    // 같은 날 08:30 선착순 100명 오픈런 이벤트. 개장일까지만 보여 주고 12/5 0시(KST)부터 저절로 빠진다.
+    promo: {
+      text: '12월 4일(금) 개장 특가 — 리프트 4시간·야간권 1만원 / 7시간권 2만원 / 렌탈 1만원 · 08:30 선착순 100명 오픈런',
+      untilDate: '2026-12-04',
+    },
     // 공식 홈페이지 '슬로프안내' 표에서 옮김(사용자 휴대폰 캡처, 2026-11-26). 사이트가 자동 접근을 막아 수집 대상이 아니다.
     slopeCatalog: [
       { name: 'A1 펀파크', level: '최상급' },
@@ -320,6 +329,9 @@ export const resorts: readonly Resort[] = [
     ],
     // 야간 운영 기간은 공식 종합이용요금 기준 2026-12-19~2027-02-13. 그 밖의 날은 주간만 운영한다.
     season: '알파 슬로프부터 개방 · 다음은 브라보 슬로프',
+    // 11/29부터 브라보 슬로프 오픈 전날까지 리프트·장비 대여 50% 할인(공식 인스타그램 @alpensia_official, 사용자 승인 2026-12-01).
+    // 슬로프 현황(slopes.json)의 칩 이름과 똑같이 '브라보'를 적어 두어, 브라보가 개방으로 잡히면 이 줄이 저절로 빠진다.
+    promo: { text: '11월 29일~브라보 슬로프 개장 전까지 리프트·장비 대여 50% 할인', untilSlope: '브라보' },
     note: '방송이 새로 시작되면 videoId가 바뀔 수 있다. 채널: UCrmFQpznvkrLQSjJG1wGdGg',
     cams: [
       { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'hU6FtSnVEyw' }, // 2026-11-24 11:11 UTC 시작한 방송(이전 IBGo-_Y3-g4는 종료)

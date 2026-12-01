@@ -255,14 +255,23 @@ export interface NoticeOpen {
   slopes: readonly string[] // 공지에 적힌 개방 슬로프 이름 — cams.ts slopeCatalog와 똑같이 적는다
 }
 
-// 할인·이벤트처럼 기간이 정해진 안내. 끝나는 조건(예: 드래곤 슬로프 개장)이 오면 화면에서 저절로 빠진다.
+// 할인·이벤트처럼 기간이 정해진 안내. 끝나는 조건(예: 드래곤 슬로프 개장, 12/4 하루 특가)이 오면 화면에서 저절로 빠진다.
 export interface PromoNotice {
   text: string
   untilSlope?: string // 이 슬로프가 개방으로 잡히면 안내를 뺀다
+  untilDate?: string // 이 날(YYYY-MM-DD, KST)까지 보여 주고 다음 날 0시부터 뺀다(개장일 하루 특가 등)
 }
 
-export function formatPromo(promo: PromoNotice | undefined, board?: SlopeBoard | null): string | null {
+// 오늘(today, KST) 기준으로 보여 줄 안내 문구. 보여 줄 게 없으면 null.
+// - untilDate는 그날 당일까지 보이고(next day 0시부터 사라짐), 문자열 비교로 충분하다.
+// - untilSlope는 슬로프 현황(board)에서 그 이름이 개방으로 잡히면 사라진다.
+export function formatPromo(
+  promo: PromoNotice | undefined,
+  board?: SlopeBoard | null,
+  today: string = todayKst(),
+): string | null {
   if (!promo) return null
+  if (promo.untilDate && today > promo.untilDate) return null
   const open = new Set(
     (board?.groups ?? []).flatMap((g) => g.chips).filter((c) => c.status === 'open').map((c) => c.name),
   )

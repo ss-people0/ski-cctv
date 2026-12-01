@@ -92,8 +92,8 @@ const currentSlopes = computed(() => {
     // 운영시간의 기준 안내(전시즌 기준 등). 수집값이 있으면 그쪽이 우선이라 손으로 쓴 안내는 뺀다.
     hoursNote: board?.hours.length ? null : (resort.hoursNote ?? null),
     season: resort.season ?? null,
-    // 기간이 정해진 할인·이벤트 안내. 끝나는 조건(드래곤 개장 등)이 오면 저절로 빠진다.
-    promo: formatPromo(resort.promo, board),
+    // 기간이 정해진 할인·이벤트 안내. 끝나는 조건(드래곤 개장·12/4 당일 특가 등)이 오면 저절로 빠진다.
+    promo: formatPromo(resort.promo, board, today),
     upcomingLines: formatUpcoming(resort.upcoming, today, board),
     nightLine: formatNightStart(resort.nightStart, today, entry?.nightOpen),
   }

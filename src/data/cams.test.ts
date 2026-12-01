@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { resorts } from './cams'
-import { formatUpcoming } from './slopeStatus'
+import { formatPromo, formatUpcoming } from './slopeStatus'
 
 // X6+ 통합시즌권은 26/27 시즌 6개 스키장만 들어간다(2026-11-30 사용자 확인).
 // 배지는 이 값을 보고 붙으므로, 목록에 6곳 밖의 스키장이 끼면 여기서 먼저 걸린다.
@@ -42,6 +42,35 @@ test('시각이 없는 개장 공지는 날짜만 보여준다', () => {
 test('개장한 리조트의 지난 개장 공지는 남기지 않는다', () => {
   const past = resorts.flatMap((r) => (r.upcoming ?? []).filter((u) => u.name === '스키장' && u.date <= '2026-11-30'))
   expect(past).toEqual([])
+})
+
+// 2026-12-01 사용자 승인: 알펜시아 50% 할인 · 웰리힐리 12/4 개장 특가 · 휘닉스 챔피온 12/11 예정.
+// 알펜시아 할인은 슬로프 현황의 칩 이름과 이름이 정확히 같아야 브라보가 열릴 때 저절로 빠진다.
+test('알펜시아 50% 할인은 브라보 슬로프가 개장하면 끝난다', () => {
+  const alpensia = resorts.find((r) => r.id === 'alpensia')!
+  expect(alpensia.promo?.untilSlope).toBe('브라보')
+  expect(alpensia.promo?.untilDate).toBeUndefined() // 날짜가 아니라 브라보 개장이 끝나는 조건이다
+  expect(alpensia.promo?.text).toContain('50%')
+  expect(formatPromo(alpensia.promo, null, '2026-12-01')).toBe(alpensia.promo?.text)
+})
+
+// 12/4 개장일 하루 특가는 개장일까지만 보이고 12/5 0시(KST)부터 사라진다.
+test('웰리힐리 12/4 개장 특가는 개장일까지만 보인다', () => {
+  const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
+  expect(wellihilli.promo?.untilDate).toBe('2026-12-04')
+  expect(formatPromo(wellihilli.promo, null, '2026-12-04')).toBe(wellihilli.promo?.text)
+  expect(formatPromo(wellihilli.promo, null, '2026-12-05')).toBeNull()
+  const text = wellihilli.promo?.text ?? ''
+  for (const part of ['4시간', '7시간권 2만원', '렌탈 1만원', '08:30', '100명']) expect(text).toContain(part)
+})
+
+// 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
+test('휘닉스 챔피온 12/11 개장 예정을 안내한다', () => {
+  const phoenix = resorts.find((r) => r.id === 'phoenix')!
+  expect(phoenix.upcoming).toContainEqual({ name: '챔피온', date: '2026-12-11' })
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).toContain('챔피온 12월 11일 오픈 예정')
+  // 12/11이 지나면 다른 안내처럼 데이터를 지우지 않아도 저절로 빠진다.
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-11')).not.toContain('챔피온 12월 11일 오픈 예정')
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).

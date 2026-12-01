@@ -549,9 +549,28 @@ test('a promo line disappears once the slope that ends it opens', () => {
   const promo = { text: '11월 29일~드래곤 슬로프 개장 전까지 리프트·장비 대여 50% 할인', untilSlope: '드래곤' }
   const notice = { from: '2026-11-28', slopes: ['래빗'] }
   const open = buildSlopeBoard(make({ status: 'partial', sourceDate: TODAY, slopes: [] }), TODAY, undefined, catalog, notice)
-  expect(formatPromo(promo, open)).toBe(promo.text)
+  expect(formatPromo(promo, open, TODAY)).toBe(promo.text)
 
   const live = make({ sourceDate: TODAY, slopes: [{ name: '드래곤', day: 'OPEN' }, { name: '래빗', day: 'OPEN' }] })
-  expect(formatPromo(promo, buildSlopeBoard(live, TODAY))).toBeNull()
-  expect(formatPromo(undefined, open)).toBeNull()
+  expect(formatPromo(promo, buildSlopeBoard(live, TODAY), TODAY)).toBeNull()
+  expect(formatPromo(undefined, open, TODAY)).toBeNull()
+})
+
+// 개장일 하루짜리 특가처럼 날짜로 끝나는 안내(2026-12-01 사용자 승인, 웰리힐리 12/4).
+test('an end date keeps a promo visible through that day, then hides it from the next day', () => {
+  const promo = { text: '12월 4일(금) 개장 특가', untilDate: '2026-12-04' }
+  expect(formatPromo(promo, null, '2026-12-01')).toBe(promo.text)
+  expect(formatPromo(promo, null, '2026-12-04')).toBe(promo.text) // 특가 당일까지는 보인다
+  expect(formatPromo(promo, null, '2026-12-05')).toBeNull() // 12/5 0시(KST)부터 사라진다
+  // 날짜 조건이 없으면 오늘이 언제든 그대로 보인다(강촌처럼 슬로프 개장으로만 끝나는 안내).
+  expect(formatPromo({ text: '상시 할인' }, null, '2027-02-01')).toBe('상시 할인')
+})
+
+test('a promo ends at whichever comes first, the slope opening or its end date', () => {
+  const promo = { text: '브라보 개장 전까지 50% 할인', untilSlope: '브라보', untilDate: '2026-12-20' }
+  const rows = (bravo: string) => make({ sourceDate: TODAY, slopes: [{ name: '알파', day: 'OPEN' }, { name: '브라보', day: bravo }] })
+  const closed = buildSlopeBoard(rows('CLOSE'), TODAY)
+  expect(formatPromo(promo, closed, '2026-12-01')).toBe(promo.text)
+  expect(formatPromo(promo, buildSlopeBoard(rows('OPEN'), TODAY), '2026-12-01')).toBeNull() // 슬로프가 먼저 열리면 날짜 전이라도 빠진다
+  expect(formatPromo(promo, closed, '2026-12-21')).toBeNull() // 날짜가 지나도 빠진다
 })
