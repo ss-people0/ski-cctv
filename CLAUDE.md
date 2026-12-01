@@ -298,3 +298,24 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **테스트**: `hlsConfig.test.ts`(설정 값·상한·0/음수·continuous), `HlsPlayer.test.ts`(화면 꺼짐 시 즉시 end·`src` 제거·카운트다운 중단·늦은 이벤트 무시·다시 보여도 재시작 안 함), `CamCard.test.ts`(hls 생성 인자로 설정 전달·화면 꺼짐 시 안내 없이 정리), `App.test.ts`(용평 상단에서는 \"미리보기가 끝났어요\" 안내가 남지 않음). `npm test` 197개, `npm run build` 통과.
 - **배포·확인(2026-12-01)**: 커밋 `4cb1b3e` → `Deploy to GitHub Pages` `46567553149` success(CI에서 `npm test`·`npm run build`도 통과). 라이브 `https://ss-people0.github.io/ski-cctv/`에서 **용평 핑크 슬로프**(continuous, 4.5초 조각) `readyState 4`·`currentTime` 15초 동안 31.2→46.2초로 계속 진행·버퍼 앞 11초·`● LIVE` 유지, **휘닉스 불새마루**(continuous, 5초 조각·20초 창)도 오류 없이 버퍼 14.3초, **곤지암·하이원·무주**(중계, previewOnly) 미리보기 15초 정상 재생 후 종료 안내, 종료 뒤 `.ts` 요청 0건(정리 확인). 10초 조각 중계(무주)는 미리보기 한 번에 조각 4개(≈40초 — 라이브 20초 오프셋 포함)만 받았다(상한 15초로 2조각 뒤부터 더 받지 않음).
 - **못 확인한 것**: 실제 백그라운드 전환은 이 자동화 브라우저에서 탭을 바꿔도 `visibilitychange`가 오지 않아(리스너로 확인, 이벤트 0건) 재현하지 못했다 — 아이폰에서 홈/화면 잠금으로 확인 필요. 아이폰 Safari(네이티브 HLS) 경로도 동일.
+
+## 2026-12-01 정리: 전체화면 아이콘 정중앙 정렬 (글자 → SVG)
+
+**무엇을**: 사용자가 전체화면 버튼 사진을 보내며 "아이콘이 원 안에서 센터가 안 맞는다"고 함. `HlsPlayer.vue`의 `.fullscreen` 버튼이 `⛶`(U+26F6) 글자를 `display: grid; place-items: center`로 넣고 있었는데, 글리프는 폰트 베이스라인·좌우 사이드베어링 때문에 상자 안에서 위·왼쪽으로 치우쳐 보인다(기기·폰트마다 다르게). **글자를 버리고 대칭인 인라인 SVG로 교체**(`width/height 18`, `viewBox 0 0 24 24`, `path` 4모서리, `stroke=currentColor`, `stroke-width 2`, `display: block`) + 버튼은 `display: flex; align-items: center; justify-content: center; padding: 0; line-height: 0`. 버튼 크기(40px)·색(#000a)·위치(오른쪽 아래 12px)는 그대로, 아이콘 잉크 크기도 이전과 같다(≈13.5px, 40px 버튼의 1/3).
+- **테스트**: `HlsPlayer.test.ts`가 `button.text() === '⛶'` 대신 SVG(`svg.fullscreen-icon`의 width/height/viewBox/aria-hidden/stroke)와 `button.text() === ''`를 검사한다. `npm test` 201개 통과, `npm run build` 통과.
+- **배포·확인(2026-12-01)**: 커밋 `68f18fc` → `Deploy to GitHub Pages` `46572177741` success. 라이브 `https://ss-people0.github.io/ski-cctv/`(모나용평 핑크 슬로프 재생 중)에서 `getBoundingClientRect`로 **버튼 중심과 SVG 중심이 정확히 일치**(dx·dy = 0.000, 40×40 · 18×18), 40px 버튼 캡처의 흰 픽셀 bbox 중심 19.5/19.5 = 버튼 중심, 픽셀 가중 무게중심 19.50/19.52. 라이브 JS가 로컬 빌드와 같은 `assets/index-DbXMIrJX.js`(안에 `fullscreen-icon` 포함)임도 확인.
+- **메모**: 빌드가 `dist/weather-icons`에서 `ENOTEMPTY`로 실패하면 `rm -rf dist` 후 다시 빌드(이번 세션 1회 발생, `dist`는 gitignore 대상).
+
+## 2026-12-01 확인: 비발디파크 공홈 새 사이트 (수집기 교체 근거 — 아직 코드는 안 바꿈)
+
+사용자가 "확인해봐"라고만 해서 **`collect_slopes.py`·`cams.ts`는 그대로 두고 확인만** 했다. 다음에 바꿀 때 이 값을 쓰면 된다(2026-12-01 12:57 KST 실측).
+
+- **새 사이트**: `https://www.sonohotelsresorts.com/skiboard`(스키&보드) · `https://www.sonohotelsresorts.com/skiboard/status`(운영상황). Nuxt SPA, 값은 아래 JSON API로 온다. **인증·쿠키·토큰 없이 평범한 GET으로 200**(curl로 확인).
+  - `…/api/hms/user/management/statusSki/mainTodayDetail/SKI_BOARD_VP?lang=ko&deviceType=PC&mobileAppYn=N` — **이게 수집기용**: `dateTimezoneList[]`(주간·야간·심야, `openYn`, `bgnTime`·`endTime`) → 각 항목 `courseList[]`에 코스 11개, 코스마다 `courseNm`·`courseCdNm`(난이도)·`courseCd`, `dateCourseTimezoneList[]`(시간대별 `openCd` = `OPEN`/`CLOSE`, `openCdNm` = 운영/운휴). `statusYmd` = 오늘 날짜.
+  - `…/statusSki/mainToday/SKI_BOARD_VP` — 시간대만(`courseList` 빈 배열).
+  - `…/statusSki/list?bgnYmd=20261201&statusSeq=1&searchFrom=20261201&searchTo=20261210` — `/skiboard/status` 페이지용 날짜 목록(역시 `courseList` 빈 배열, 날짜별 상세는 다른 호출).
+  - `…/statusCam/detail/1` — 공홈 온라인캠 7대의 `label`·`chn`·`remark`(시리얼)·`status`.
+- **구 API**(`sonolc.sonohotelsresorts.com/front.subMainAjax.getSlopeConditionAjax.dp/dmparse.dm`)는 **아직 200이지만 `daytimeYn`·`nightYn`·`dawnYn`이 전부 null** → 지금 수집기는 "값이 비었다"고 보고 공지 기반(발라드·재즈)으로만 표시한다. 그래서 라이브 화면이 **"2 / 11개 개방"** 인데, 공홈 실제 값은 아래처럼 4면이다.
+- **2026-12-01 12:57 공홈 값**: 운영시간 주간 09:00~17:30 · 야간 19:00~23:00 · 심야 미운영(`openYn: N`). 개방 **발라드·재즈·테크노Ⅰ·테크노Ⅱ(4면, 주간·야간 모두 운영)**, 운휴 블루스·클래식·레게·힙합Ⅰ·힙합Ⅱ·펑키·락(7면), 심야는 전 코스 운휴. → **테크노 1·2는 지금 운영 중**이고 야간에도 연다(수집기 교체 시 화면이 2면 → 4면, 야간 미개방 표시도 사라져야 맞다).
+- **옮길 때 주의**: 코스 이름 11개가 `cams.ts`의 `slopeCatalog`와 그대로 맞는다(`락`만 카탈로그가 `락(미운영)`). 다만 난이도가 두 곳에서 다르다 — 공홈 API는 **테크노Ⅰ·펑키를 '상급'**으로 주는데 우리 카탈로그는 둘 다 '중상급'(공식 슬로프 안내 표 기준). 수집기 값을 쓰려면 어느 쪽을 정본으로 할지 정해야 칩 색이 안 섞인다. `심야` 칸의 `bgnTime`은 09:00·`endTime` 18:00처럼 뜻 없는 값이 오므로 `openYn`/`openCd`만 믿는다.
+- **공홈 온라인캠(실시간)은 지금도 재생된다**(데스크톱 Chrome): `onlinecam` 팝업의 7대(스키장 전경·발라드·재즈·테크노·블루스·힙합·스키장 정상) 모두 `readyState 4`·`currentTime` 진행·640×360, `wespJSSDKEncV4.min.js` + blob 영상, 20초 자동 종료. 다만 **버튼 이름과 실제 스트림 캡션이 어긋난다**(예: 버튼 '재즈' → 화면 '1.스키월드 광장', 버튼 '스키장 정상' → '2.테크노 상단(테크노 16)'). 공홈 API의 chn·remark도 우리 `cams.ts`(옛 mice API에서 옮긴 15대)와 다르다 — 예: 공홈 '스키장 전경' chn1/XU0121A37907, '재즈' chn1/TW0014A15451. 우리 앱의 비발디 캠도 이 브라우저에서는 재생됐다(blob 영상, `readyState 4`) → 사용자 아이폰에서만 안 되는 증상은 이 환경에서 재현 못 했다(WESP가 MSE 기반이라 iOS Safari 쪽 문제로 보이나 미확인).
