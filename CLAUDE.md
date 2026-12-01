@@ -67,7 +67,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - 파비콘 링크에는 `?v=2` 캐시 버스트가 붙어 있다. 이미지를 다시 바꾸면 `index.html`의 버전을 올린다.
 - `public/og-image-v2.jpg` — 1200×630 공유 이미지(아이스 블루·흑백 스노보더·WATCH YOUR RIDE·LIVE CAM). 로고를 여기에 얹지 않는다. 메타 태그는 이 파일을 가리킨다. `public/og-image.jpg`는 같은 이미지의 사본으로, 예전 URL로 들어오는 크롤러·이미 공유된 링크가 404가 되지 않게 남겨 둔다(파일명을 바꾼 이유는 카카오톡·사파리 등 메신저 크롤러 캐시 우회다 — 이미지를 다시 바꾸면 새 파일명으로 올린다).
 - `src/components/CamCard.vue` — **지금은 안 쓴다**(2026-11-28부터 모든 스키장이 `CamPickList`+`HeroPlayer`; 삭제 대기, 사용자가 `!`로 직접 지움). 예전 설명: type·status별 카드. ▶재생(미리보기) 버튼, 재생 중 카운트다운/이름 유지, 끝나면 "다시 보기", ✕ 닫기. 하이원은 https에서 `.popup` 새 창 링크.
-- `src/components/HlsPlayer.vue` — hls.js 재생, `playLimitSec` 카운트다운 + 종료/오류 emit, 정리.
+- `src/components/HlsPlayer.vue` — hls.js 재생, `playLimitSec` 카운트다운 + 종료/오류 emit, 정리. **버퍼(2026-12-01)**: 미리보기 모드는 `hlsConfig.ts`의 `previewHlsConfig`로 `maxBufferLength 15`·`maxMaxBufferLength 20`·`liveSyncDurationCount 2`·`backBufferLength 0`만 미리 받는다(기본 30/600/3/30 — 볼 시간보다 많이 받지 않게). 상단 라이브(`continuous`)는 끊김이 없어야 해서 hls.js 기본 버퍼 정책 그대로. **화면 꺼짐(2026-12-01)**: `visibilitychange`에서 `document.hidden`이면 타이머·hls 다운로드를 바로 정리하고 `end`를 알린다(`HeroPlayer`·`CamCard`는 그때 "미리보기가 끝났어요" 안내를 남기지 않는다).
 - `src/playingCam.ts` — 재생 중 카드 id(전역, 한 번에 하나만).
 - `src/App.vue` — 목록/상세 전환(`selectedId`), 슬로프/날씨 로드, 스크롤 헤더.
 - `src/style.css` — 파스텔 라이트 테마 토큰 + 레이아웃.
@@ -288,3 +288,13 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - 목록 카드 문구는 13곳 공통 함수라 용평 먼저 순서를 건너뛰고 한꺼번에 바뀌었다.
 - **미확인**: 실제 휴대폰에서 0.28초 속도로 눌러 본 것(데스크톱 에뮬레이션·프레임 측정까지), 영상 재생 화면과 드롭다운의 상호작용, 320px 폭, 특보 5건 이상, 지산 등 용평 외 구역 이름("이천시" 등 가정).
 - **테스트**: `npm test` 177개, `python3 -m unittest discover scripts` 61개.
+
+## 2026-12-01 정리: HLS 미리보기 버퍼 축소 · 화면 꺼지면 즉시 정지
+
+**무엇을**: 15초 미리보기 UX는 그대로 두고, 그보다 훨씬 많이 미리 받던 hls.js 기본 버퍼를 볼 시간만큼 줄였다(사용자 요청). 두 번째로, 화면을 끄거나 다른 앱·탭으로 가면 즉시 다운로드를 멈춘다(전에는 `HeroPlayer`만 `playingCamId`를 비워 멈췄고, 재생 중이던 `HlsPlayer` 자체는 정리되지 않았다).
+
+- **버퍼**(`src/components/hlsConfig.ts` `previewHlsConfig(playLimitSec, continuous)`): 미리보기 모드에서 `maxBufferLength: min(playLimitSec, 15)`(기본 30), `maxMaxBufferLength: min(playLimitSec + 5, 20)`(기본 600), `liveSyncDurationCount: 2`(기본 3 — 라이브 끝에서 두 구간 뒤에서 시작해 처음 받는 양이 준다), `backBufferLength: 0`(기본 30 — 본 구간은 바로 버린다). **`continuous`(용평 등 상단 라이브)는 `{}`를 돌려 hls.js 기본값을 그대로 쓴다** — 이어 붙이는 재생이 끊기면 안 되므로 손대지 않았다.
+- **화면 꺼짐**(`HlsPlayer.vue`): `document.addEventListener('visibilitychange', stopWhenHidden)`. `document.hidden`이면 타이머·`hls.destroy()`·`video.pause()`·`src` 비우기(`load()`)까지 한 번에 정리하고 `emit('end')` → 부모가 플레이어를 걷어 낸다. 정리 뒤 늦게 오는 `playing`/`error` 이벤트는 `stopped` 플래그로 무시한다(안 하면 `src`를 비울 때 나는 error가 \"지금은 영상을 볼 수 없어요\"로 뜬다). 다시 보이게 돼도 스스로 재생을 되살리지 않는다. `HeroPlayer.stop()`·`CamCard.stop()`은 `document.hidden`일 때 안내 문구를 비운다(화면 꺼짐은 \"미리보기가 끝났어요\"가 아니므로).
+- **테스트**: `hlsConfig.test.ts`(설정 값·상한·0/음수·continuous), `HlsPlayer.test.ts`(화면 꺼짐 시 즉시 end·`src` 제거·카운트다운 중단·늦은 이벤트 무시·다시 보여도 재시작 안 함), `CamCard.test.ts`(hls 생성 인자로 설정 전달·화면 꺼짐 시 안내 없이 정리), `App.test.ts`(용평 상단에서는 \"미리보기가 끝났어요\" 안내가 남지 않음). `npm test` 197개, `npm run build` 통과.
+- **배포·확인(2026-12-01)**: 커밋 `4cb1b3e` → `Deploy to GitHub Pages` `46567553149` success(CI에서 `npm test`·`npm run build`도 통과). 라이브 `https://ss-people0.github.io/ski-cctv/`에서 **용평 핑크 슬로프**(continuous, 4.5초 조각) `readyState 4`·`currentTime` 15초 동안 31.2→46.2초로 계속 진행·버퍼 앞 11초·`● LIVE` 유지, **휘닉스 불새마루**(continuous, 5초 조각·20초 창)도 오류 없이 버퍼 14.3초, **곤지암·하이원·무주**(중계, previewOnly) 미리보기 15초 정상 재생 후 종료 안내, 종료 뒤 `.ts` 요청 0건(정리 확인). 10초 조각 중계(무주)는 미리보기 한 번에 조각 4개(≈40초 — 라이브 20초 오프셋 포함)만 받았다(상한 15초로 2조각 뒤부터 더 받지 않음).
+- **못 확인한 것**: 실제 백그라운드 전환은 이 자동화 브라우저에서 탭을 바꿔도 `visibilitychange`가 오지 않아(리스너로 확인, 이벤트 0건) 재현하지 못했다 — 아이폰에서 홈/화면 잠금으로 확인 필요. 아이폰 Safari(네이티브 HLS) 경로도 동일.
