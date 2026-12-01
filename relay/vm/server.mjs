@@ -18,7 +18,7 @@ import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url
 const PORT = Number(process.env.PORT || 3000)
 const HOST = process.env.HOST || '127.0.0.1'
 
-const CACHE_MAX_BYTES = 64 * 1024 * 1024 // VM RAM이 작아 64MB까지만
+const CACHE_MAX_BYTES = 32 * 1024 * 1024 // VM RAM이 작아 32MB까지만
 const CACHE_TTL_MS = 45 * 1000
 const MAX_SEGMENT_BYTES = 8 * 1024 * 1024 // 이보다 큰 조각은 캐시하지 않고 그대로 흘려보낸다
 const MAX_UPSTREAM = 6 // 원본에 동시에 열어 두는 요청 수(메모리 상한)
@@ -367,10 +367,56 @@ function json(data, status = 200) {
   return { status, headers: { ...JSON_HEADERS }, body: JSON.stringify(data) }
 }
 
+// ───────────────────────── 보안: 횟수 제한 · 내부 전용 · 보안 헤더 ─────────────────────────
+
+const RATE_WINDOW_MS = 60 * 1000
+const RATE_MAX_PER_WINDOW = 240 // 한 사람이 1분에 240번(영상 1개 ≈ 60번)까지. 같은 와이파이 여럿이 봐도 넉넉하다
+const RATE_MAX_CLIENTS = 5000 // 장부가 메모리를 먹지 않게 상한
+
+const rateBook = new Map() // ip -> { count, resetAt }
+
+/** Caddy가 붙여 주는 X-Forwarded-For의 마지막 값 = 실제 접속자. 헤더가 없으면 Caddy를 안 거친 내부 호출(VM 안에서 직접). */
+function clientIp(req) {
+  const forwarded = req.headers['x-forwarded-for']
+  if (!forwarded) return null
+  return String(forwarded).split(',').pop().trim() || null
+}
+
+/** 내부 호출(VM 안에서 curl 127.0.0.1:3000)만 true. 밖에서 오는 요청은 항상 Caddy를 거쳐 헤더가 붙는다. */
+function isInternal(req) {
+  return clientIp(req) === null
+}
+
+/** 한도를 넘으면 true. 내부 호출은 제한하지 않는다. */
+function overRateLimit(req) {
+  const ip = clientIp(req)
+  if (ip === null) return false
+  const now = Date.now()
+  let entry = rateBook.get(ip)
+  if (!entry || now >= entry.resetAt) {
+    if (!entry && rateBook.size >= RATE_MAX_CLIENTS) return true // 장부가 가득 차면 새 접속자는 거절(폭주 방어)
+    entry = { count: 0, resetAt: now + RATE_WINDOW_MS }
+    rateBook.set(ip, entry)
+  }
+  entry.count++
+  return entry.count > RATE_MAX_PER_WINDOW
+}
+
+setInterval(() => {
+  const now = Date.now()
+  for (const [ip, entry] of rateBook) if (now >= entry.resetAt) rateBook.delete(ip)
+}, RATE_WINDOW_MS).unref()
+
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'cross-origin', // 우리 사이트(다른 출처)가 영상을 가져가야 한다
+}
+
 // ───────────────────────── HTTP 서버 ─────────────────────────
 
 function send(req, res, result, cors) {
-  const headers = { ...cors, ...(result.headers || {}) }
+  const headers = { ...SECURITY_HEADERS, ...cors, ...(result.headers || {}) }
   if (result.body == null) {
     res.writeHead(result.status, headers)
     res.end()
@@ -389,8 +435,12 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://relay.local')
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, cors)
+    res.writeHead(204, { ...SECURITY_HEADERS, ...cors })
     res.end()
+    return
+  }
+  if (overRateLimit(req)) {
+    send(req, res, { status: 429, headers: { ...TEXT_HEADERS, 'Retry-After': '30' }, body: 'too many requests' }, cors)
     return
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -415,7 +465,8 @@ const server = http.createServer(async (req, res) => {
         result = await handleO2(url)
         break
       case '/api/_diag':
-        result = await handleDiag(url)
+        // 서버 내부 상태·원본 주소가 나오므로 VM 안에서 직접 부를 때만 열어 둔다.
+        result = isInternal(req) ? await handleDiag(url) : { status: 404, headers: TEXT_HEADERS, body: 'not found' }
         break
       case '':
       case '/health':
@@ -426,7 +477,7 @@ const server = http.createServer(async (req, res) => {
     }
   } catch (error) {
     const status = error instanceof UpstreamError ? error.status : 502
-    const detail = url.searchParams.get('debug') ? `: ${error?.message ?? error}` : ''
+    const detail = isInternal(req) && url.searchParams.get('debug') ? `: ${error?.message ?? error}` : ''
     result = { status, headers: TEXT_HEADERS, body: `upstream unreachable${detail}` }
   }
 

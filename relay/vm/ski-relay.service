@@ -6,20 +6,36 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=opc
-Group=opc
+# 관리자 권한이 있는 opc 대신 실행할 때만 만들어지는 임시 전용 계정(2026-12-01 보안 점검).
+DynamicUser=yes
 WorkingDirectory=/opt/ski-relay
-ExecStart=/usr/local/bin/node --max-old-space-size=200 /opt/ski-relay/server.mjs
+ExecStart=/usr/local/bin/node --max-old-space-size=160 /opt/ski-relay/server.mjs
 Restart=always
 RestartSec=3
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOST=127.0.0.1
 # VM RAM이 498MB뿐이라 서비스가 폭주하면 VM 전체가 아니라 이 서비스만 정리되게 한다.
-MemoryHigh=300M
-MemoryMax=400M
+MemoryHigh=250M
+MemoryMax=320M
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+UMask=0077
 StandardOutput=journal
 StandardError=journal
 

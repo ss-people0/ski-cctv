@@ -27,6 +27,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# SSH 개인 열쇠(서버 접속용) — 절대 올리지 않는다
+*.key
+*.pem
 
 # Test
 coverage

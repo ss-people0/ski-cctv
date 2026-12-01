@@ -27,7 +27,9 @@ sudo mkdir -p /etc/caddy /var/lib/caddy
 sudo install -m 644 /tmp/vm/Caddyfile /etc/caddy/Caddyfile
 sudo /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -5
 
-echo "== 6. caddy.service =="
+echo "== 6. caddy 전용 계정 + caddy.service (root가 아닌 caddy 계정으로 돌린다) =="
+getent passwd caddy >/dev/null || sudo useradd --system --user-group --home-dir /var/lib/caddy --no-create-home --shell /sbin/nologin caddy
+sudo chown -R caddy:caddy /var/lib/caddy && sudo chmod 750 /var/lib/caddy
 sudo install -m 644 /tmp/vm/caddy.service /etc/systemd/system/caddy.service
 sudo systemctl daemon-reload
 sudo systemctl enable caddy.service

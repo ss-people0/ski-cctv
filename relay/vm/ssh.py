@@ -9,13 +9,13 @@ Usage:
 import sys, os
 import paramiko
 
-KEY = os.path.join(os.path.dirname(__file__), "../../../../downloads/ssh-key-2026-12-01.key")
+KEY = os.path.expanduser("~/.ssh/ski-relay-ed25519")  # 저장소 밖(2026-12-01 열쇠 교체, 옛 RSA 열쇠는 폐기)
 HOST = "168.110.4.96"
 USER = "opc"
 
 
 def client():
-    k = paramiko.RSAKey.from_private_key_file(os.path.abspath(KEY))
+    k = paramiko.Ed25519Key.from_private_key_file(KEY)
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     c.connect(HOST, username=USER, pkey=k, timeout=25, banner_timeout=25, auth_timeout=25)

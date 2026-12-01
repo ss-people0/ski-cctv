@@ -1,0 +1,13 @@
+[Unit]
+Description=5분마다 기상특보 수집 워크플로 시작 (cron-job.org 대체)
+
+[Timer]
+# 매 5분(:00 :05 :10 …), 최대 20초 무작위로 늦춰 정확히 같은 초에 몰리지 않게 한다.
+OnCalendar=*:0/5
+RandomizedDelaySec=20
+AccuracySec=1s
+# 서버가 꺼졌다 켜져도 밀린 횟수를 한꺼번에 보내지 않는다(어차피 5분 뒤에 다시 온다).
+Persistent=false
+
+[Install]
+WantedBy=timers.target
