@@ -177,6 +177,6 @@ onBeforeUnmount(() => {
 .countdown { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
 /* 전체화면 버튼: 부모(HeroPlayer의 영상 판·CamCard의 화면)를 기준으로 오른쪽 아래에 붙는다.
    .player가 display: contents라 기준 상자가 없어, 닫기(✕) 버튼과 같은 반투명 원 스타일로 맞춘다. */
-.fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #0009; color: #fff; font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', system-ui, sans-serif; font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0.8; transition: opacity 0.15s; }
+.fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #0009; color: #fff; font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', system-ui, sans-serif; font-size: 1.4rem; line-height: 1; cursor: pointer; opacity: 0.8; transition: opacity 0.15s; }
 .fullscreen:hover, .fullscreen:focus-visible { opacity: 1; }
 </style>
