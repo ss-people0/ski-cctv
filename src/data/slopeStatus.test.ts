@@ -651,3 +651,19 @@ test('월별 운영일정: 달력에 심야가 있는 날만 심야 줄을 켠�
   expect(withOffLines(hours, '2026-12-25', { closed: false }, plan('2026-12-25')).map((h) => h.off)).toEqual([false, false])
   expect(withOffLines(hours, '2026-12-27', { closed: false }, plan('2026-12-27')).map((h) => h.off)).toEqual([false, true])
 })
+
+// 비발디: 수집값은 주간·야간만 주고, 정설·심야는 공지(cams.ts hours)에만 있다.
+// 화면 순서는 공지 순서(주간 → 정설 → 야간 → 심야)를 따라야 한다(2026-12-01 라이브에서 정설이 야간 뒤로 밀렸다).
+test('공지에만 있는 시간대는 그 자리에 끼어 들어간다(주간·정설·야간·심야 순)', () => {
+  const collected = [
+    { label: '주간', value: '09:00~17:30' },
+    { label: '야간', value: '19:00~23:00' },
+  ]
+  const manual = [
+    { label: '주간', value: '09:00~17:30' },
+    { label: '정설', value: '17:30~19:00' },
+    { label: '야간', value: '19:00~23:00' },
+    { label: '심야', value: '23:00~03:00', from: '2026-12-18' },
+  ]
+  expect(withManualHours(collected, manual).map((h) => h.label)).toEqual(['주간', '정설', '야간', '심야'])
+})

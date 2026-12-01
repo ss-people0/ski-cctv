@@ -159,7 +159,7 @@ export function withManualHours(
   if (!collected?.length) return [...(manual ?? [])]
   if (!manual?.length) return [...collected]
   const byLabel = new Map(manual.map((hour) => [hour.label, hour]))
-  const merged = collected.map((hour) => {
+  const merged: SlopeHour[] = collected.map((hour) => {
     const m = byLabel.get(hour.label)
     if (!m) return hour
     return {
@@ -169,8 +169,23 @@ export function withManualHours(
       ...(m.note ? { note: m.note } : {}),
     }
   })
-  const labels = new Set(collected.map((hour) => hour.label))
-  return [...merged, ...manual.filter((hour) => !labels.has(hour.label))]
+  // 공지에만 있는 줄(비발디 정설·심야)은 공지 순서상 앞 줄 **바로 뒤**에 끼워 넣는다.
+  // 수집값 순서는 그대로 두고, 위치만 공지를 따른다(2026-12-01 라이브에서 정설이 야간 뒤로 밀렸다).
+  const present = new Set(merged.map((hour) => hour.label))
+  manual.forEach((hour, index) => {
+    if (present.has(hour.label)) return
+    let insertAt = merged.length
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const at = merged.findIndex((row) => row.label === manual[i].label)
+      if (at >= 0) {
+        insertAt = at + 1
+        break
+      }
+    }
+    merged.splice(insertAt, 0, hour)
+    present.add(hour.label)
+  })
+  return merged
 }
 
 // 운영시간 표시: 수집값(slopes.json)·손으로 넣은 값(cams.ts) 모두 이 함수를 거쳐 '미운영'을 정한다.
