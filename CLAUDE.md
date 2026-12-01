@@ -166,7 +166,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - `window.scrollTo`, `HTMLMediaElement.load`는 jsdom에서 "Not implemented" 로그만 뜨고 테스트는 통과.
 - CamCard는 `--surface` 등 CSS 토큰 사용 → 테마 바꾸면 자동 반영.
 - 삭제 명령(rm/git rm)이 안전 훅에 막힘 → 파일 삭제는 사용자가 터미널 `!` 로 직접.
-- **미사용 파일 `public/photos/`**(옛 사진, 2.8MB)가 남아있음 — 훅 때문에 못 지움. 정리하려면: `git rm -r public/photos` 후 커밋.
+- **`public/photos/`(옛 스키장 사진 7장)와 `public/hero.jpg`는 2026-12-01에 지웠다** — 쓰지 않는데 출처가 불분명한 사진이 공개 사이트에 그대로 배포되고 있어서(저작권 점검). 다시 넣지 말 것: 상세·목록의 그림은 사용자가 직접 그린 `public/illustrations/`만 쓴다. 이력에는 남아 있다.
 - 가끔 자동 수집 커밋(`chore: update slope status`)이 원격 main에 먼저 올라가 있음 → push 전 `git fetch` 후 rebase.
 - 배포 워크플로 확인은 `gh run watch`.
 - 수집 워크플로 수동 실행(`gh workflow run`)은 자동 권한 판정에 막힘 → 필요하면 사용자에게 GitHub Actions에서 직접 눌러 달라고 하거나 허락받기.
