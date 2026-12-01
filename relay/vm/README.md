@@ -20,10 +20,24 @@
 
 ## 메모리 (RAM 498MB)
 
-`.ts` 조각만 인메모리에 **최대 64MB**, TTL 45초, 오래된 것부터 제거(LRU).
+`.ts` 조각만 인메모리에 **최대 32MB**, TTL 45초, 오래된 것부터 제거(LRU).
 같은 조각을 동시에 여러 명이 요청하면 원본에는 한 번만 가고(in-flight Promise 공유) 나머지는 그 결과를 받는다.
 원본 동시 요청은 6개로 제한하고, 8MB가 넘는 조각은 캐시하지 않는다.
-Node는 `--max-old-space-size=200`, systemd는 `MemoryHigh=300M`/`MemoryMax=400M`로 묶어 두었다.
+Node는 `--max-old-space-size=160`, systemd는 `MemoryHigh=250M`/`MemoryMax=320M`로 묶어 두었다.
+
+### 2026-12-01 사고와 재발 방지
+
+가동 20분 만에 VM이 응답 불능이 되었다. 원인은 중계가 아니라 **`oracle-cloud-agent-updater`가 띄운 `dnf`**(RSS 114MB)가
+498MB RAM에서 스왑 스래싱(초당 2~7MB 스왑 인/아웃)을 일으킨 것이다. SSH는 TCP 22만 열린 채 배너가 오지 않았고,
+OCI 콘솔에서 Reboot을 걸어 약 20분 뒤(강제 전원 차단 후) 복구했다. 이후 아래를 적용했다.
+
+- `dnf-makecache.timer`·`dnf-makecache.service`·`packagekit.service` → disable + mask
+- `oracle-cloud-agent-updater.service` → stop + disable (패키지 자동 업데이트 중지. 관리 에이전트 본체는 그대로 둔다)
+- 스왑 1GB 추가: 기존 `/.swapfile` 498MB + `/swapfile` 1024MB = 총 1.5GB (`/etc/fstab` 등록)
+- 중계 캐시 64MB → 32MB, `--max-old-space-size` 200 → 160, `MemoryHigh=250M`/`MemoryMax=320M`
+
+복구·점검이 필요하면 `harden.sh`(위 설정을 다시 적용)와 `stability.sh`(3라운드 부하 + 메모리 샘플)를 쓴다.
+`free -m`에서 `available`이 100MB 아래로 떨어지고 스왑 사용이 계속 늘면 같은 증상이 다시 오는 중이다.
 
 ## 배포·운영
 
@@ -56,3 +70,5 @@ sudo setsebool -P httpd_can_network_connect 1
 - `setup-services.sh` — 유닛 설치·시작(1회용)
 - `ssh.py` — SSH/SFTP 도우미(키는 저장소 밖 `downloads/ssh-key-2026-12-01.key`)
 - `verify-https.sh`, `test-load.sh`, `test-dedup.sh` — 공인 HTTPS 실측·부하·요청 합치기 확인
+- `harden.sh` — 배경 업데이터 중지·스왑 1GB·캐시 32MB 적용(사고 뒤 재적용할 때)
+- `stability.sh` — 3라운드 부하(6채널×6동시) + 메모리 샘플
