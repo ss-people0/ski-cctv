@@ -10,8 +10,9 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 155개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
-  - **`src/components/*.test.ts`(7개 파일·62개 테스트)는 사용자 지시로 2026-12-01에 지웠다**(CamCard·HlsPlayer·hlsConfig·SlopeStatusCard·VivaldiPlayer·WeatherIcon·WeeklyWeather). 아래 옛 기록에 나오는 그 테스트들은 이력(`git log -- src/components`)에서만 볼 수 있다. 화면 구조·플레이어 동작은 이제 `src/App.test.ts`와 `src/data/*.test.ts`가 주로 맡는다.
+- `npm test` — Vitest(jsdom). 현재 173개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
+  - **`src/components/*.test.ts` 중 4개 파일(44개 테스트)은 사용자 지시로 2026-12-01에 지웠다**: `CamCard`(안 쓰는 컴포넌트)·`SlopeStatusCard`·`WeatherIcon`·`WeeklyWeather`. 아래 옛 기록에 나오는 그 테스트들은 이력(`git log -- src/components`)에서만 볼 수 있다.
+  - **영상 플레이어 테스트 3개(`HlsPlayer`·`hlsConfig`·`VivaldiPlayer`, 18개)는 사용자 지시로 남겼다.** 플레이어(재생·화면 꺼짐 정지·전체화면 버튼·버퍼 설정)를 고칠 땐 이 테스트가 안전망이다.
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
 - `npm run dev -- --host --port 5199` — 휴대폰 확인용(같은 와이파이에서 `http://<맥 IP>:5199`).
 
