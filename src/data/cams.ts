@@ -19,7 +19,7 @@ export interface Resort {
   id: string;
   name: string;
   region: string;
-  officialPage: string;
+  officialPage: string; // 공식 홈페이지(또는 스키 메인). 웹캠·CCTV 페이지가 아니라 사이트 대문으로 둔다(2026-12-01 사용자 요청)
   seasonPass?: SeasonPass; // 이 스키장이 들어가는 통합시즌권. 있으면 목록 카드·상세 일러스트에 배지가 붙는다
   note?: string;
   coord?: { lat: number; lon: number }; // 날씨 조회용 스키장 위치
@@ -71,7 +71,7 @@ export const resorts: readonly Resort[] = [
     id: 'yongpyong',
     name: '모나용평',
     region: '강원 평창',
-    officialPage: 'https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do',
+    officialPage: 'https://www.yongpyong.co.kr/',
     seasonPass: 'X6+', // 2026-11-30 사용자 확인: X6+ 통합시즌권 6곳
     coord: { lat: 37.6459, lon: 128.6815 }, // 평창 대관령면
     symbol: 'symbols/yongpyong.png',
@@ -114,7 +114,7 @@ export const resorts: readonly Resort[] = [
     id: 'jisan',
     name: '지산리조트',
     region: '경기 이천',
-    officialPage: 'https://www.jisanresort.co.kr/w/ski/slopes/webcam.asp',
+    officialPage: 'https://www.jisanresort.co.kr/w/ski/', // 도메인 루트는 골프(/w/golf/)로 보내서 스키 섹션을 쓴다
     seasonPass: 'X6+',
     coord: { lat: 37.2566, lon: 127.3607 }, // 이천 마장면
     symbol: 'symbols/jisan.png',
@@ -165,7 +165,7 @@ export const resorts: readonly Resort[] = [
     id: 'phoenix',
     name: '휘닉스 평창',
     region: '강원 평창',
-    officialPage: 'https://phoenixhnr.co.kr/page/pyeongchang/guide/operation/sketchMovie',
+    officialPage: 'https://phoenixhnr.co.kr/',
     coord: { lat: 37.5847, lon: 128.3233 }, // 평창 봉평면
     symbol: 'symbols/phoenix.svg',
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
@@ -202,7 +202,7 @@ export const resorts: readonly Resort[] = [
     id: 'high1',
     name: '하이원리조트',
     region: '강원 정선',
-    officialPage: 'https://www.high1.com/ski/slopeView.do?key=748&mode=p',
+    officialPage: 'https://www.high1.com/ski/index.do',
     seasonPass: 'X6+',
     coord: { lat: 37.2096, lon: 128.8257 }, // 정선 고한읍
     symbol: 'symbols/high1.png',
@@ -253,7 +253,7 @@ export const resorts: readonly Resort[] = [
     id: 'wellihilli',
     name: '웰리힐리파크',
     region: '강원 횡성',
-    officialPage: 'https://www.wellihillipark.com/home/customer/webcam',
+    officialPage: 'https://www.wellihillipark.com/',
     seasonPass: 'X6+',
     coord: { lat: 37.5066, lon: 128.2707 }, // 횡성 둔내면
     symbol: 'symbols/wellihilli.png',
@@ -329,7 +329,7 @@ export const resorts: readonly Resort[] = [
     id: 'alpensia',
     name: '알펜시아',
     region: '강원 평창',
-    officialPage: 'https://www.alpensia.com/guide/web-cam.do',
+    officialPage: 'https://www.alpensia.com/',
     seasonPass: 'X6+',
     coord: { lat: 37.6565, lon: 128.6815 }, // 평창 대관령면
     symbol: 'symbols/alpensia.png',
@@ -361,7 +361,7 @@ export const resorts: readonly Resort[] = [
     id: 'gangchon',
     name: '엘리시안강촌',
     region: '강원 춘천',
-    officialPage: 'https://www.elysian.co.kr/about-gangchon/ski#guide-to-using-slopes',
+    officialPage: 'https://www.elysian.co.kr/about-gangchon/ski', // 루트는 강촌·제주 선택 인트로라 강촌 스키 메인을 쓴다
     seasonPass: 'X6+',
     coord: { lat: 37.8139, lon: 127.6386 }, // 춘천 남산면
     symbol: 'symbols/gangchon.png',
@@ -416,7 +416,7 @@ export const resorts: readonly Resort[] = [
     id: 'vivaldi',
     name: '비발디파크',
     region: '강원 홍천',
-    officialPage: 'https://www.sonohotelsresorts.com/skiboard/info',
+    officialPage: 'https://www.sonohotelsresorts.com/skiboard',
     coord: { lat: 37.6481, lon: 127.6841 }, // 홍천 서면 팔봉리
     symbol: 'symbols/vivaldi.png',
     // 공식 스키&보드 이용안내(2026-11-27 확인): 운영기간 2026.11.27~2027.3.1, 정설 17:30~19:00,
@@ -556,7 +556,7 @@ export const resorts: readonly Resort[] = [
     id: 'o2',
     name: '오투',
     region: '강원 태백',
-    officialPage: 'https://o2resort.com/SKI/slopeOpen.jsp',
+    officialPage: 'https://o2resort.com/',
     coord: { lat: 37.1706, lon: 128.9475 }, // 태백 서학로
     symbol: 'symbols/o2.png',
     // 공식 슬로프 오픈현황: 주간(오전) 09:00~13:00 / (오후) 12:30~16:30 / 야간 18:00~21:30.
@@ -609,7 +609,7 @@ export const resorts: readonly Resort[] = [
     id: 'konjiam',
     name: '곤지암',
     region: '경기 광주',
-    officialPage: 'https://m.konjiamresort.co.kr/ski/skiLift.dev',
+    officialPage: 'https://www.konjiamresort.co.kr/',
     coord: { lat: 37.3372, lon: 127.2953 }, // 광주 도척면
     symbol: 'symbols/konjiam.png',
     // 공식 공지(2026-11-19): 개장 일정은 제설·기상·안전 점검 후 공지 → 11-29 기준 날짜 미공지. 지금은 개장 전이라 야간·심야가 미운영이다.
@@ -659,7 +659,7 @@ export const resorts: readonly Resort[] = [
     id: 'oakvalley',
     name: '오크밸리',
     region: '강원 원주',
-    officialPage: 'https://www.oakvalley.co.kr/',
+    officialPage: 'https://oakvalley.co.kr/', // www는 301로 한 번 더 넘어간다
     coord: { lat: 37.4343, lon: 127.8175 }, // 원주 지정면 오크밸리1길 66
     symbol: 'symbols/oakvalley.png',
     // 공식 26/27 시즌권 공지: 스키장 2026.12.11~2027.2.20, 일반 활주 I·F·G + I-1 퍼니런파크·D 게이트, 리프트 2기.
@@ -688,7 +688,7 @@ export const resorts: readonly Resort[] = [
     id: 'edenvalley',
     name: '에덴밸리',
     region: '경남 양산',
-    officialPage: 'https://www.edenvalley.co.kr/',
+    officialPage: 'https://www.edenvalley.co.kr/main.asp', // 루트는 골프 사이트로 넘어가서 리조트 메인을 쓴다
     coord: { lat: 35.4291, lon: 128.9845 }, // 양산 원동면 어실로
     symbol: 'symbols/edenvalley.png',
     // 공식 26/27 시즌권 안내: 12월 중순 개장 예정, 첫 개방은 베이직(초급)·우라누스(중급), 운영 13:30~23:00(정설 17:30~19:00).

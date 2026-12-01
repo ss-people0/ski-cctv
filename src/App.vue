@@ -204,7 +204,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         :href="currentResort.officialPage"
         target="_blank"
         rel="noopener noreferrer"
-        :aria-label="`${currentResort.name} 공식 웹캠 바로가기, 새 창`"
+        :aria-label="`${currentResort.name} 공식 홈페이지 바로가기, 새 창`"
       >
         <img class="symbol" :src="currentResort.symbol" alt="" />
       </a>

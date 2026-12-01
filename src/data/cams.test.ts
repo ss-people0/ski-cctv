@@ -150,3 +150,15 @@ test('비발디는 캠 버튼을 모두 살린 채 목록 위에 작은 안내�
   // 안내는 비발디에만 붙는다.
   expect(resorts.filter((r) => r.camsNotice).map((r) => r.id)).toEqual(['vivaldi'])
 })
+
+// 사용자 요청(2026-12-01): 상세 상단 로고와 '공식 페이지에서 보기'가 웹캠·CCTV 페이지가 아니라
+// 각 스키장 공식 홈페이지(또는 스키 메인)로 열려야 한다. 캠 주소는 cams[].url이 맡는다.
+test('공식 페이지 링크는 웹캠·CCTV 페이지가 아니라 스키장 공식 홈페이지로 간다', () => {
+  const deepLink = /(webcam|cctv|web-cam|sketchMovie|slopeView|slopeOpen|skiLift|realTimeNews)/i
+  for (const resort of resorts) {
+    expect(resort.officialPage, resort.id).toMatch(/^https:\/\//)
+    expect(deepLink.test(resort.officialPage), `${resort.id} → ${resort.officialPage}`).toBe(false)
+  }
+  // 13곳 모두 서로 다른 대문을 가리킨다(복붙 실수 방지).
+  expect(new Set(resorts.map((r) => r.officialPage)).size).toBe(resorts.length)
+})
