@@ -42,3 +42,9 @@ npm run build
 ## 배포
 
 `main`에 푸시하면 GitHub Actions가 테스트하고 GitHub Pages에 올립니다. 처음 한 번 **Settings → Pages → Source**를 **GitHub Actions**로 바꿔야 합니다.
+
+## 라이선스
+
+- **코드**: Copyright (c) 2026 **ss-people0**, [PolyForm Noncommercial License 1.0.0](./LICENSE) — **비상업 목적으로만** 쓸 수 있습니다.
+- **직접 만든 일러스트·아이콘·로고**: 모든 권리 보유(코드 라이선스에 포함되지 않음).
+- **리조트 이름·로고, 웹캠 영상, X6+ 로고** 등은 각 소유자의 것입니다. 자세한 구분은 [NOTICE.md](./NOTICE.md)를 보세요.
