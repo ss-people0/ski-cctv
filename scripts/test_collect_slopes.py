@@ -690,6 +690,36 @@ class StickOpenTest(unittest.TestCase):
         failed = {"id": "yongpyong", "status": "error", "error": "HTTP 500", "slopes": []}
         self.assertEqual(stick_open(failed, prev, self.TODAY), prev)
 
+    # 2026-12-02: 비발디파크 재즈가 기상 상황으로 임시 중단됐는데 stick_open이 어제의 OPEN을 붙잡아
+    # 사이트에 계속 운영 중으로 떴다. 공홈 API가 오늘 날짜로 CLOSE를 주므로 그 값을 그대로 쓴다.
+    def test_live_status_resort_takes_todays_close(self):
+        prev = self.entry([{"name": "재즈", "day": "OPEN", "night": "OPEN"}, {"name": "발라드", "day": "OPEN"}], sourceDate="2026-12-01")
+        new = self.entry([{"name": "재즈", "day": "CLOSE", "night": "CLOSE"}, {"name": "발라드", "day": "OPEN"}], sourceDate="2026-12-02")
+        self.assertEqual(
+            [s["day"] for s in stick_open(new, prev, dt.date(2026, 12, 2), "vivaldi")["slopes"]],
+            ["CLOSE", "OPEN"],
+        )
+
+    # 재즈가 다시 OPEN으로 돌아오면 그날 저절로 운영 중으로 표시된다(자동 해제).
+    def test_live_status_resort_opens_again_by_itself(self):
+        prev = self.entry([{"name": "재즈", "day": "CLOSE", "night": "CLOSE"}], sourceDate="2026-12-02")
+        back = self.entry([{"name": "재즈", "day": "OPEN", "night": "OPEN"}], sourceDate="2026-12-03")
+        out = stick_open(back, prev, dt.date(2026, 12, 3), "vivaldi")
+        self.assertEqual(out["slopes"], [{"name": "재즈", "day": "OPEN", "night": "OPEN"}])
+
+    def test_live_status_resort_still_keeps_values_on_failure_or_old_date(self):
+        prev = self.entry([{"name": "재즈", "day": "OPEN"}], sourceDate="2026-12-01")
+        failed = {"id": "vivaldi", "status": "error", "error": "HTTP 500", "slopes": []}
+        self.assertEqual(stick_open(failed, prev, self.TODAY, "vivaldi"), prev)
+        # 공홈이 오늘 날짜를 안 밝힌 값은 실시간으로 믿지 않고 기존 규칙(어제 개방 유지)을 쓴다.
+        stale = self.entry([{"name": "재즈", "day": "CLOSE"}], sourceDate=None)
+        self.assertEqual(stick_open(stale, prev, self.TODAY, "vivaldi")["slopes"][0]["day"], "OPEN")
+
+    def test_other_resorts_keep_the_sticky_rule(self):
+        prev = self.entry([{"name": "핑크", "day": "OPEN"}], sourceDate="2026-12-01")
+        new = self.entry([{"name": "핑크", "day": "CLOSE"}], sourceDate="2026-12-02")
+        self.assertEqual(stick_open(new, prev, dt.date(2026, 12, 2), "yongpyong")["slopes"][0]["day"], "OPEN")
+
     def test_ignores_last_season_values_and_off_season(self):
         last_season = self.entry([{"name": "1", "slot": "주간", "state": "OPEN"}], sourceDate="2026-03-01")
         new = self.entry([{"name": "1", "slot": "주간", "state": "CLOSE"}], sourceDate="2026-11-27")

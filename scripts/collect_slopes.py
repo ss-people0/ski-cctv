@@ -1146,6 +1146,13 @@ def keep_uncollected(collected: list[dict[str, Any]], previous_path: str) -> lis
 STICKY_MONTHS = {11, 12, 1, 2}
 SAME_SEASON_DAYS = 7  # 화면(slopeStatus.ts)과 같은 기준: 이보다 오래된 기준일은 지난 시즌 값
 
+# 공홈이 그날의 운영/운휴를 실시간으로 내려 주는 리조트는 '한 번 연 슬로프는 계속 개방' 규칙에서 뺀다.
+# 2026-12-02: 비발디파크가 기상 상황으로 재즈를 임시 중단했는데(공지 227699 · 공홈 API는 재즈 CLOSE)
+# stick_open이 어제의 OPEN을 붙잡아 사이트에 계속 운영 중으로 떴다. 이 API는 statusYmd(오늘)와
+# 코스별 openCd를 그대로 주므로 그 값을 쓴다 → 재즈가 다시 OPEN으로 돌아오면 그날 저절로 운영 중이 된다.
+# 수집이 실패했을 때 지난 값을 남기는 동작은 그대로다(화면이 비지 않게).
+LIVE_STATUS_RESORTS = {"vivaldi"}
+
 
 def _is_this_season(entry: dict[str, Any], today: dt.date) -> bool:
     if entry.get("status") not in ("ok", "partial") or not entry.get("slopes"):
@@ -1166,12 +1173,19 @@ def _keep_day_open(row: dict[str, Any], prev_rows: dict[tuple, dict[str, Any]]) 
     return kept
 
 
-def stick_open(new: dict[str, Any], prev: dict[str, Any] | None, today: dt.date) -> dict[str, Any]:
-    """시즌 중(STICKY_MONTHS)엔 지난 수집에서 연 주간 슬로프를 개방으로 유지하고, 수집이 실패하면 지난 값을 그대로 둔다."""
+def stick_open(
+    new: dict[str, Any], prev: dict[str, Any] | None, today: dt.date, resort_id: str | None = None
+) -> dict[str, Any]:
+    """시즌 중(STICKY_MONTHS)엔 지난 수집에서 연 주간 슬로프를 개방으로 유지하고, 수집이 실패하면 지난 값을 그대로 둔다.
+
+    `LIVE_STATUS_RESORTS`(공홈이 오늘 값을 실시간으로 주는 곳)는 오늘 날짜로 수집됐으면 CLOSE도 그대로 쓴다.
+    """
     if today.month not in STICKY_MONTHS or prev is None or not _is_this_season(prev, today):
         return new
     if new.get("status") in ("error", "skipped") or not new.get("slopes"):
         return prev
+    if resort_id in LIVE_STATUS_RESORTS and new.get("sourceDate") == today.isoformat():
+        return new
     prev_rows = {(r.get("name"), r.get("slot")): r for r in prev["slopes"]}
     return {**new, "slopes": [_keep_day_open(r, prev_rows) for r in new["slopes"]]}
 
@@ -1214,7 +1228,7 @@ def main() -> int:
     if args.out:
         previous = read_previous(args.out)
         today = today_kst()
-        result["resorts"] = [stick_open(r, previous.get(r["id"]), today) for r in result["resorts"]]
+        result["resorts"] = [stick_open(r, previous.get(r["id"]), today, r["id"]) for r in result["resorts"]]
         result["resorts"] = keep_uncollected(result["resorts"], args.out)
     text = json.dumps(result, ensure_ascii=False, indent=None if args.compact else 1)
     if args.out:

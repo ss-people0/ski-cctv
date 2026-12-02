@@ -17,9 +17,23 @@ test('X6+ 통합시즌권은 용평·하이원·지산·웰리힐리·강촌·�
 })
 
 // 손으로 넣는 오픈 예정 데이터가 화면 문구까지 제대로 이어지는지 확인한다.
-test('용평 레드 12월 2일 오픈 예정은 08:30 시각까지 함께 보여준다', () => {
-  const yongpyong = resorts.find((r) => r.id === 'yongpyong')
-  expect(formatUpcoming(yongpyong?.upcoming, '2026-11-28')).toContain('레드 12월 2일 08:30 오픈 예정')
+test('오픈 예정은 날짜와 시각을 함께 보여준다', () => {
+  expect(formatUpcoming([{ name: '스키장', date: '2026-12-04', time: '09:00' }], '2026-12-02')).toEqual([
+    '스키장 12월 4일 09:00 오픈 예정',
+  ])
+})
+
+// 2026-12-02: 용평 레드가 08:30에 열렸다(공식 슬로프 현황 OPEN) → 화면에서만 빠지는 게 아니라 데이터에서도 지운다.
+test('용평 레드는 12/2 개방으로 오픈 예정에서 빠졌다', () => {
+  const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
+  expect(yongpyong.upcoming ?? []).toEqual([])
+  expect(formatUpcoming(yongpyong.upcoming, '2026-12-02')).toEqual([])
+})
+
+// 2026-12-02 기준으로 이미 지난 오픈 예정 공지를 데이터에 남기지 않는다(날짜가 지나도 이 검사는 그대로 유효).
+test('지난 날짜의 오픈 예정 공지는 남기지 않는다', () => {
+  const past = resorts.flatMap((r) => (r.upcoming ?? []).filter((u) => u.date < '2026-12-02'))
+  expect(past).toEqual([])
 })
 
 test('오픈 예정 시각은 HH:MM 형식으로만 적는다', () => {
@@ -54,6 +68,17 @@ test('알펜시아 50% 할인은 브라보 슬로프가 개장하면 끝난다',
   expect(formatPromo(alpensia.promo, null, '2026-12-01')).toBe(alpensia.promo?.text)
 })
 
+// 2026-12-02: 비발디파크 공지 227699(적용 12/2~추후 안내 시까지) — 리프트·렌탈 회원 55% / 일반 40% 할인.
+// 끝나는 날이 정해지지 않아 untilDate 없이 두고, 공지가 바뀌면 사람이 지운다.
+test('비발디 12/2 할인은 55%·40%를 담고 날짜로 끝나지 않는다', () => {
+  const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
+  expect(vivaldi.promo?.untilDate).toBeUndefined()
+  expect(vivaldi.promo?.untilSlope).toBeUndefined()
+  for (const part of ['12월 2일', '55%', '40%', '리프트', '렌탈']) expect(vivaldi.promo?.text).toContain(part)
+  expect(formatPromo(vivaldi.promo, null, '2026-12-02')).toBe(vivaldi.promo?.text)
+  expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 추후 안내 시까지 유지
+})
+
 // 12/4 개장일 하루 특가는 개장일까지만 보이고 12/5 0시(KST)부터 사라진다.
 test('웰리힐리 12/4 개장 특가는 개장일까지만 보인다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
@@ -65,6 +90,16 @@ test('웰리힐리 12/4 개장 특가는 개장일까지만 보인다', () => {
 })
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
+// 2026-12-02: 오크밸리 공식 API 설명 "※ 12/11 (금) 야간 개장 예정" — 야간을 12/11부터 운영으로 두고 '미공지' off를 풀었다.
+test('오크밸리 야간은 12/11부터 운영으로 안내한다', () => {
+  const oakvalley = resorts.find((r) => r.id === 'oakvalley')!
+  const night = oakvalley.hours!.find((h) => h.label === '야간')!
+  expect(night.from).toBe('2026-12-11')
+  expect(night.off).toBeUndefined()
+  expect(night.offNote).toBe('12월 11일부터')
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 11일 오픈 예정')
+})
+
 test('휘닉스 챔피온 12/11 개장 예정을 안내한다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   expect(phoenix.upcoming).toContainEqual({ name: '챔피온', date: '2026-12-11' })
