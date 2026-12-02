@@ -197,3 +197,13 @@ test('공식 페이지 링크는 웹캠·CCTV 페이지가 아니라 스키장 �
   // 13곳 모두 서로 다른 대문을 가리킨다(복붙 실수 방지).
   expect(new Set(resorts.map((r) => r.officialPage)).size).toBe(resorts.length)
 })
+
+// 슬로프 네비(beta) 버튼은 지금 만든 용평·웰리힐리에만 붙는다(2026-12-02 사용자 요청). 다른 스키장은 아직 네비가 없다.
+test('슬로프 네비 주소는 용평·웰리힐리에만 있고 우리 미리보기 사이트를 가리킨다', () => {
+  const withNavi = resorts.filter((r) => r.navi)
+  expect(withNavi.map((r) => r.id)).toEqual(['yongpyong', 'wellihilli'])
+  for (const r of withNavi) {
+    expect(r.navi, r.id).toMatch(/^https:\/\/ss-people0\.github\.io\/ski-navi-preview\//)
+    expect(r.emergency?.length, `${r.id}: 버튼은 사고 시 연락처 카드 안에 붙는다`).toBeGreaterThan(0)
+  }
+})

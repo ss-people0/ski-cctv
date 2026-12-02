@@ -24,6 +24,7 @@ export interface Resort {
   note?: string;
   coord?: { lat: number; lon: number }; // 날씨 조회용 스키장 위치
   emergency?: { label: string; tels: string[] }[]; // 사고 시 스키장 내 연락처(라벨당 번호 1개 이상)
+  navi?: string; // 슬로프 네비(beta) 주소. 있으면 사고 시 연락처 카드 제목 줄 오른쪽에 버튼이 붙는다(2026-12-02: 용평·웰리힐리만)
   symbol?: string; // 상세 상단의 공식 페이지 링크에 쓰는 리조트 심볼(public 기준 경로). 없으면 링크를 숨긴다
   hours?: SlopeHour[]; // 공식 공지에서 옮긴 운영시간. 자동 수집(slopes.json)이 없는 리조트에만 쓴다
   preopen?: boolean; // 이번 시즌 개장 전(개장일이 아직 공지되지 않은 곳). 화면은 주간·정설까지 모두 '미운영'으로 내리고,
@@ -75,6 +76,7 @@ export const resorts: readonly Resort[] = [
     seasonPass: 'X6+', // 2026-11-30 사용자 확인: X6+ 통합시즌권 6곳
     coord: { lat: 37.6459, lon: 128.6815 }, // 평창 대관령면
     symbol: 'symbols/yongpyong.png',
+    navi: 'https://ss-people0.github.io/ski-navi-preview/',
     emergency: [
       { label: '본부', tels: ['033-330-7362'] },
       { label: '상황실', tels: ['033-330-8253'] },
@@ -256,6 +258,7 @@ export const resorts: readonly Resort[] = [
     seasonPass: 'X6+',
     coord: { lat: 37.5066, lon: 128.2707 }, // 횡성 둔내면
     symbol: 'symbols/wellihilli.png',
+    navi: 'https://ss-people0.github.io/ski-navi-preview/wellihilli/',
     emergency: [{ label: '패트롤실', tels: ['033-340-3696'] }],
     // 공식 공지 "26/27 WINTER SEASON OPEN 2026.12.4. FRI. 09:00"(사용자 휴대폰 캡처, 2026-11-26).
     upcoming: [{ name: '스키장', date: '2026-12-04', time: '09:00' }],

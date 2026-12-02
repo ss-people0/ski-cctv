@@ -334,14 +334,26 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
             :lon="currentResort.coord.lon"
           />
 
-          <div v-if="currentResort.emergency?.length" class="emergency">
-            <span class="emergency-title">🚨 사고 시 연락처</span>
-            <div v-for="contact in currentResort.emergency" :key="contact.label" class="emergency-row">
-              <span class="e-label">{{ contact.label }}</span>
-              <span class="e-tels">
-                <a v-for="tel in contact.tels" :key="tel" class="e-tel" :href="`tel:${firstTel(tel)}`">{{ tel }}</a>
-              </span>
+          <div v-if="currentResort.emergency?.length" class="emergency-wrap">
+            <div class="emergency">
+              <span class="emergency-title">🚨 사고 시 연락처</span>
+              <div v-for="contact in currentResort.emergency" :key="contact.label" class="emergency-row">
+                <span class="e-label">{{ contact.label }}</span>
+                <span class="e-tels">
+                  <a v-for="tel in contact.tels" :key="tel" class="e-tel" :href="`tel:${firstTel(tel)}`">{{ tel }}</a>
+                </span>
+              </div>
             </div>
+            <!-- 슬로프 네비(beta): 연락처 카드 오른쪽 큰 카드. 좁은 화면에서는 아래로 내려온다. 지금은 용평·웰리힐리만. -->
+            <a v-if="currentResort.navi" class="navi-card" :href="currentResort.navi" target="_blank" rel="noopener noreferrer">
+              <span class="navi-icon" aria-hidden="true">🧭</span>
+              <span class="navi-text">
+                <span class="navi-name">슬로프 네비</span>
+                <span class="navi-beta">beta</span>
+                <span class="navi-sub">어디로 갈지 길을 알려줘요</span>
+              </span>
+              <span class="navi-go" aria-hidden="true">›</span>
+            </a>
           </div>
         </div>
       </div>
