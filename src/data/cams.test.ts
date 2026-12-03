@@ -110,6 +110,20 @@ test('휘닉스 챔피온 12/4 개장 예정을 안내한다', () => {
   expect(formatUpcoming(phoenix.upcoming, '2026-12-04')).not.toContain('챔피온 12월 4일 오픈 예정')
 })
 
+// 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
+// 12월 3일(목)부터 임시파크 운영 중단. 재개 일정이 없어 untilDate 없이 두고, 파크 재개 공지가 나오면 사람이 지운다.
+// 같은 카드의 12/4 챔피온 개방 안내는 그대로 남아야 한다.
+test('휘닉스는 12/3부터 임시파크 운영 중단을 안내하고 챔피온 12/4 개방 안내는 그대로 둔다', () => {
+  const phoenix = resorts.find((r) => r.id === 'phoenix')!
+  const text = phoenix.promo?.text ?? ''
+  for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단', '일반 슬로프는 정상 운영']) expect(text).toContain(part)
+  expect(phoenix.promo?.untilDate).toBeUndefined()
+  expect(phoenix.promo?.untilSlope).toBeUndefined()
+  expect(formatPromo(phoenix.promo, null, '2026-12-03')).toBe(text)
+  expect(formatPromo(phoenix.promo, null, '2026-12-20')).toBe(text) // 재개 공지 전까지 유지
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-03')).toContain('챔피온 12월 4일 오픈 예정')
+})
+
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).
 // 같은 그룹은 한 덩어리로 이어져야 하고, 그룹을 쓰는 리조트는 모든 캠에 그룹이 있어야 한다.
 test('캠 묶음(group)은 이름마다 한 덩어리로 이어지고, 묶는 리조트는 빠진 캠이 없다', () => {
