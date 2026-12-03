@@ -361,7 +361,9 @@ export const resorts: readonly Resort[] = [
     promo: { text: '11월 29일~브라보 슬로프 개장 전까지 리프트·장비 대여 50% 할인', untilSlope: '브라보' },
     note: '방송이 새로 시작되면 videoId가 바뀔 수 있다. 채널: UCrmFQpznvkrLQSjJG1wGdGg',
     cams: [
-      { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'hU6FtSnVEyw' }, // 2026-11-24 11:11 UTC 시작한 방송(이전 IBGo-_Y3-g4는 종료)
+      // 2026-12-03 교체: hU6FtSnVEyw 방송이 종료되어(재생 오류) 알펜시아리조트 공식 채널의 새 라이브 kE62d_yM-t8로 바꿨다.
+      // 이전 이력: IBGo-_Y3-g4 종료 → 2026-11-24 11:11 UTC 시작한 hU6FtSnVEyw → 2026-12-03 종료.
+      { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'kE62d_yM-t8' },
     ],
   },
 
