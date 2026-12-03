@@ -91,21 +91,23 @@ test('웰리힐리 12/4 개장 특가는 개장일까지만 보인다', () => {
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
 // 2026-12-02: 오크밸리 공식 API 설명 "※ 12/11 (금) 야간 개장 예정" — 야간을 12/11부터 운영으로 두고 '미공지' off를 풀었다.
-test('오크밸리 야간은 12/11부터 운영으로 안내한다', () => {
+// 2026-12-03: 공식 인스타 12/2 게시물로 개장일이 12/17로 바뀌었고(API 설명은 12/11 문구 그대로), 시간표도 공지로 확정됐다.
+test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
   const oakvalley = resorts.find((r) => r.id === 'oakvalley')!
   const night = oakvalley.hours!.find((h) => h.label === '야간')!
-  expect(night.from).toBe('2026-12-11')
+  expect(night.from).toBe('2026-12-17')
   expect(night.off).toBeUndefined()
-  expect(night.offNote).toBe('12월 11일부터')
-  expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 11일 오픈 예정')
+  expect(night.offNote).toBe('12월 17일부터')
+  expect(oakvalley.hoursNote).toBeUndefined() // 26/27 시간표가 공지로 확정돼 '지난 시즌 기준' 안내를 뺐다
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 17일 오픈 예정')
 })
 
-test('휘닉스 챔피온 12/11 개장 예정을 안내한다', () => {
+test('휘닉스 챔피온 12/4 개장 예정을 안내한다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
-  expect(phoenix.upcoming).toContainEqual({ name: '챔피온', date: '2026-12-11' })
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).toContain('챔피온 12월 11일 오픈 예정')
-  // 12/11이 지나면 다른 안내처럼 데이터를 지우지 않아도 저절로 빠진다.
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-11')).not.toContain('챔피온 12월 11일 오픈 예정')
+  expect(phoenix.upcoming).toContainEqual({ name: '챔피온', date: '2026-12-04' })
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).toContain('챔피온 12월 4일 오픈 예정')
+  // 12/4가 지나면 다른 안내처럼 데이터를 지우지 않아도 저절로 빠진다.
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-04')).not.toContain('챔피온 12월 4일 오픈 예정')
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).
