@@ -568,6 +568,31 @@ test('an empty official list with a notice (강촌) shows the notice slopes open
   expect(before?.preseason).toBe(true)
 })
 
+// 2026-12-04 웰리힐리: 개장 공지 기준으로 보여 주는 중에 D+(12/5 오픈 예정)를 올렸다.
+// 공지 목록에 없는 슬로프라도 오픈 예정이면 회색 '미개방'이 아니라 노란 '개방 예정'이어야 한다.
+test('a slope that is only upcoming shows as upcoming inside the notice list, not as closed', () => {
+  const catalog = [
+    { name: 'D1', level: '초급' },
+    { name: 'D+', level: '초급' },
+    { name: 'B2', level: '중급' },
+  ]
+  const notice = { from: '2026-12-04', slopes: ['D1', 'B2'] }
+  const upcoming = [{ name: 'D+', date: '2026-12-05' }]
+  const entry = make({ status: 'partial', sourceDate: '2026-12-04', slopes: [] })
+  const board = buildSlopeBoard(entry, '2026-12-04', upcoming, catalog, notice)
+
+  expect(board?.byNotice).toBe(true)
+  expect(board?.openCount).toBe(2)
+  expect(board?.groups.flatMap((g) => g.chips).map((c) => [c.name, c.status])).toEqual([
+    ['D1', 'open'],
+    ['D+', 'upcoming'],
+    ['B2', 'open'],
+  ])
+  // 안내 문구도 함께 나간다. 오픈 당일(12/5)부터는 문구가 빠진다(칩은 개방될 때까지 '개방 예정').
+  expect(formatUpcoming(upcoming, '2026-12-04', board)).toEqual(['D+ 12월 5일 오픈 예정'])
+  expect(formatUpcoming(upcoming, '2026-12-05', board)).toEqual([])
+})
+
 test('the notice list is ignored as soon as the official site reports slopes of its own', () => {
   const catalog = [{ name: '팬더', level: '초급' }, { name: '래빗', level: '초급' }, { name: '드래곤', level: '중급' }]
   const notice = { from: '2026-11-28', slopes: ['팬더', '래빗'] }

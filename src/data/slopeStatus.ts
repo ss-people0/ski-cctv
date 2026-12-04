@@ -410,7 +410,13 @@ export function buildSlopeBoard(
   const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>, suspendedNames: ReadonlySet<string>): SlopeChip => {
     if (preseason) return { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
     // 공지에 있는 3면만 개방, 나머지는 미개방. 공지에 없는 코스를 '정보 미확인(?)'으로 남기지 않는다.
-    if (notice) return { name, status: notice.has(name) ? 'open' : 'closed', nightOnly: false }
+    // 공지 목록에 아직 없지만 오픈 예정으로 올린 슬로프는 '미개방'이 아니라 노란 '개방 예정'으로 보여 준다(웰리힐리 D+ 12/5).
+    if (notice)
+      return {
+        name,
+        status: notice.has(name) ? 'open' : upcomingNames.has(name) ? 'upcoming' : 'closed',
+        nightOnly: false,
+      }
     return toChip(name, rows, upcomingNames, suspendedNames)
   }
 
