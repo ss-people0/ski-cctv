@@ -36,9 +36,12 @@ test('지난 날짜의 오픈 예정 공지는 남기지 않는다', () => {
   expect(past).toEqual([])
 })
 
+// 2026-12-04: 웰리힐리·휘닉스가 모두 개장해 시각이 붙은 오픈 예정이 없어졌다. 형식은 함수로 계속 지킨다.
 test('오픈 예정 시각은 HH:MM 형식으로만 적는다', () => {
+  expect(formatUpcoming([{ name: '스키장', date: '2026-12-04', time: '09:00' }], '2026-12-01')).toEqual([
+    '스키장 12월 4일 09:00 오픈 예정',
+  ])
   const times = resorts.flatMap((r) => (r.upcoming ?? []).map((u) => u.time).filter((t): t is string => t != null))
-  expect(times.length).toBeGreaterThan(0)
   for (const time of times) expect(time).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/)
 })
 
@@ -102,18 +105,28 @@ test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
   expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 17일 오픈 예정')
 })
 
-test('휘닉스 챔피온 12/4 개장 예정을 안내한다', () => {
+// 2026-12-04 당일 개장 확인: 공식 슬로프 현황에 D1·B2만 공지대로 개방으로 보인다(수집이 안 되는 곳이라 공지 기준).
+test('웰리힐리는 12/4 개장해 D1·B2를 개방으로 보여 주고 오픈 예정은 뺴다', () => {
+  const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
+  expect(wellihilli.upcoming).toBeUndefined()
+  expect(wellihilli.noticeOpen).toEqual({ from: '2026-12-04', slopes: ['D1', 'B2 중급 모글'] })
+  // 공지 슬로프 이름은 카탈로그와 글자까지 같아야 칩이 한 면으로 묶인다.
+  const names = new Set((wellihilli.slopeCatalog ?? []).map((s) => s.name))
+  for (const slope of wellihilli.noticeOpen!.slopes) expect(names.has(slope)).toBe(true)
+})
+
+// 2026-12-04 당일 공식 슬로프 현황에서 챔피온이 주간·야간 모두 OPEN → 오픈 예정에서 빼고, 임시파크 중단 안내는 그대로 둔다.
+test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 임시파크 중단 안내는 남는다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
-  expect(phoenix.upcoming).toContainEqual({ name: '챔피온', date: '2026-12-04' })
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).toContain('챔피온 12월 4일 오픈 예정')
-  // 12/4가 지나면 다른 안내처럼 데이터를 지우지 않아도 저절로 빠진다.
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-04')).not.toContain('챔피온 12월 4일 오픈 예정')
+  expect(phoenix.upcoming ?? []).not.toContainEqual({ name: '챔피온', date: '2026-12-04' })
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).not.toContain('챔피온 12월 4일 오픈 예정')
+  const text = phoenix.promo?.text ?? ''
+  for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단', '일반 슬로프는 정상 운영']) expect(text).toContain(part)
 })
 
 // 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
 // 12월 3일(목)부터 임시파크 운영 중단. 재개 일정이 없어 untilDate 없이 두고, 파크 재개 공지가 나오면 사람이 지운다.
-// 같은 카드의 12/4 챔피온 개방 안내는 그대로 남아야 한다.
-test('휘닉스는 12/3부터 임시파크 운영 중단을 안내하고 챔피온 12/4 개방 안내는 그대로 둔다', () => {
+test('휘닉스는 12/3부터 임시파크 운영 중단을 안내한다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   const text = phoenix.promo?.text ?? ''
   for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단', '일반 슬로프는 정상 운영']) expect(text).toContain(part)
@@ -121,7 +134,6 @@ test('휘닉스는 12/3부터 임시파크 운영 중단을 안내하고 챔피�
   expect(phoenix.promo?.untilSlope).toBeUndefined()
   expect(formatPromo(phoenix.promo, null, '2026-12-03')).toBe(text)
   expect(formatPromo(phoenix.promo, null, '2026-12-20')).toBe(text) // 재개 공지 전까지 유지
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-03')).toContain('챔피온 12월 4일 오픈 예정')
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).

@@ -74,7 +74,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
       <div class="progress" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
       <p v-if="board.preseason" class="preseason">올 시즌 오픈 전이에요. 공식 현황이 올라오면 자동으로 바뀌어요.</p>
       <p v-else-if="unverified" class="preseason">공식 사이트에 오늘 슬로프별 개방 값이 아직 없어요.</p>
-      <p v-else-if="board.byNotice" class="preseason">공식 현황이 비어 있어 개장 공지 기준으로 보여 드려요.</p>
+      <p v-else-if="board.byNotice" class="preseason">개장 공지에 적힌 슬로프 기준으로 보여 드려요.</p>
       <p v-else-if="asOfText" class="preseason">{{ asOfText }}</p>
 
       <!-- 접힘/펼침: 높이를 grid 행으로 부드럽게(0.25초). 접힌 동안은 보이지도 포커스되지도 않게 한다. -->
