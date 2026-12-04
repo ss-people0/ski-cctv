@@ -1458,13 +1458,13 @@
      "night": "CLOSE"
     },
     {
-     "name": "B1 기문코스",
+     "name": "B1",
      "level": "중급",
      "day": "CLOSE",
      "night": "CLOSE"
     },
     {
-     "name": "B2 중급 모글",
+     "name": "B2",
      "level": "중급",
      "day": "OPEN",
      "night": "OPEN"
@@ -1512,7 +1512,7 @@
      "night": "CLOSE"
     },
     {
-     "name": "D3 상급 모글",
+     "name": "D3",
      "level": "상급",
      "day": "CLOSE",
      "night": "CLOSE"
@@ -1530,7 +1530,7 @@
      "night": "CLOSE"
     },
     {
-     "name": "E2 기문코스",
+     "name": "E2",
      "level": "상급",
      "day": "CLOSE",
      "night": "CLOSE"
