@@ -10,7 +10,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 ## 명령
 
-- `npm test` — Vitest(jsdom). 현재 173개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
+- `npm test` — Vitest(jsdom). 현재 187개 통과(중계 테스트 포함). 수집기 테스트: `python3 -m unittest discover scripts`(61개).
   - **`src/components/*.test.ts` 중 4개 파일(44개 테스트)은 사용자 지시로 2026-12-01에 지웠다**: `CamCard`(안 쓰는 컴포넌트)·`SlopeStatusCard`·`WeatherIcon`·`WeeklyWeather`. 아래 옛 기록에 나오는 그 테스트들은 이력(`git log -- src/components`)에서만 볼 수 있다.
   - **영상 플레이어 테스트 3개(`HlsPlayer`·`hlsConfig`·`VivaldiPlayer`, 18개)는 사용자 지시로 남겼다.** 플레이어(재생·화면 꺼짐 정지·전체화면 버튼·버퍼 설정)를 고칠 땐 이 테스트가 안전망이다.
 - `npm run build` — vue-tsc 타입체크 + vite 빌드.
@@ -43,7 +43,7 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
   - `hours`/`season` — `hours`는 자동 수집(slopes.json)이 없는 리조트의 **공식 공지 운영시간·시즌 안내 한 줄**. 수집값(board.hours)이 있으면 그쪽(시간 값)이 우선이지만, **야간 운영 시작일(`from`)·미운영 안내(`offNote`)는 수집값이 있어도 cams.ts가 우선**이다(`withManualHours`, 2026-11-29 — 용평 야간 12/4).
   - `preopen` — **이번 시즌 개장 전이고 개장일이 아직 공지되지 않은 곳**(지산·곤지암·에덴밸리). 화면은 주간·정설·야간·심야를 모두 `미운영`으로 내리고, **공식 현황에 개방 슬로프가 하나라도 잡히면 이 값을 지우지 않아도 저절로 운영 중으로 바뀐다**(2026-11-29). 개장일이 공지된 곳은 `upcoming`의 `'스키장'` 한 줄로 같은 일을 한다(웰리힐리 12/4·오크밸리 12/11).
   - `noticeOpen` — 공식 슬로프 현황이 **빈 목록**일 때만 쓰는 공지 기준 개방 슬로프(`from`=개장일, `slopes`=카탈로그와 같은 이름). 공식 API에 값이 들어오면 자동으로 안 쓴다(강촌).
-  - `promo` — 기간이 정해진 할인·이벤트 한 줄. 끝나는 조건은 둘 중 먼저 오는 것: `untilSlope`(그 슬로프가 개방으로 잡히면 빠짐) · `untilDate`(그날 KST까지 보이고 다음 날 0시부터 빠짐, 2026-12-01 추가). 슬로프 카드에 노란 박스로 뜬다(강촌·알펜시아 50% 할인, 웰리힐리 12/4 개장 특가).
+  - `promo` — 기간이 정해진 할인·이벤트 한 줄. 끝나는 조건은 둘 중 먼저 오는 것: `untilSlope`(그 슬로프가 개방으로 잡히면 빠짐) · `untilDate`(그날 KST까지 보이고 다음 날 0시부터 빠짐, 2026-12-01 추가). 슬로프 카드에 노란 박스로 뜬다(강촌·알펜시아 50% 할인, 웰리힐리 12/4 개장 특가, 모나용평 12/6~10 야간 미운영, 2026-12-04).
   - **캠이 0개인 리조트**는 상세 '라이브 캠' 자리에 “최대한 빨리 작업중입니다!!” 안내(`.cams-soon`)와 공식 페이지 링크가 뜨고, 목록 카드 아래에는 `· 라이브 캠 준비 중`이 붙는다(2026-11-27 추가한 6곳).
   - `RELAY`(중계 주소 `https://168-110-4-96.sslip.io/api` — 2026-12-01 Vercel → Cloudflare Workers → 도쿄 VM(`relay/vm/`)으로 이전) + `HIGH1/KONJIAM/MUJU/O2_RELAY`, `RELAY_PLAY_LIMIT_SEC=15`(중계 캠 미리보기, 2026-11-28 30→15), `VIVALDI_PLAY_LIMIT_SEC=30`, `VIVALDI_TOKEN`(소노 WESP SDK 라이선스 문자열), `GANGCHON_TOKEN`(공개 서명 토큰, 2027-10-30 만료), `PLAY_LIMIT_SEC=15`
 - `src/data/sortResorts.ts` — `isPlayable`, 캠 정렬(재생→링크→investigate→pending). `isBlockedByHttps`(https에서 http 스트림 차단).
@@ -434,3 +434,13 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **색**: `.chip.suspended { background: #FCE7E7; color: #B3261E; box-shadow: inset 0 0 0 1px rgba(179,38,30,0.16) }` — 기존 칩과 높이가 같도록 테두리 대신 inset 그림자. 이 사이트는 라이트 모드 고정(`color-scheme: light`)이라 다크 대응은 없다.
 - `promo` 문구("12월 2일~기상 여건으로 재즈 임시 중단 …", "12월 3일~비로 임시파크 … 중단")는 **사유·시작일을 전하는 줄이라 그대로 두었다** — 칩은 상태만, 문구는 이유를 맡는다.
 - 테스트: `slopeStatus.test.ts` "suspended slopes show as suspended only while the official feed says closed…"(CLOSE→임시중단, OPEN→자동 개방, 이름 불일치·빈 목록·상태값 없음·개장 전), `cams.test.ts` "임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고…". `npm test` 183개, `npm run build` 통과. 배포 `2b26af3` → 라이브 확인(`work/check-2026-12-04/live-1204-{vivaldi,phoenix}-*`).
+
+## 2026-12-04 정리: 모나용평 야간 일정 변경(12/6~10 미운영) 반영
+
+공지: 모나용평 공식 인스타그램 `@yongpyongresort_official`(2026-12-04 12:48, https://www.instagram.com/p/DggxiiahzmI/) — "기온 상승과 우천·강풍 등 기상 악화로 안전한 슬로프 환경 조성을 위한 작업 시간 확보" 필요 → **12/4(금)~5(토) 야간 운영 · 12/6(일)~10(목) 야간 미운영(5일간 중단) · 12/11(금)~ 야간 상시 운영**. 야간 시각(18:00~22:00)은 그대로다.
+
+- **`promo`(노란 박스, `untilDate: '2026-12-10'`)** — `12월 6일(일)~10일(목) 기상 악화로 야간 미운영 · 12월 4~5일 정상 운영 · 12월 11일(금)~ 야간 상시 운영`. 야간이 재개되는 12/11 0시(KST)부터 저절로 빠진다.
+- **`monthSchedule`(12월, 공지가 말한 12/4~10만)** — 12/4~5 `day+night`, 12/6~10 `day`만. 달력에 없는 날(12/11~)은 값이 없는 것으로 두어 공식 현황(`slopes.json`)의 야간 값대로 돌아간다(지어내지 않는다). 달력이 있으면 **수집값이 야간 OPEN으로 남아 있어도 그날의 야간 운영 여부는 공지가 이긴다**(게시판 미반영·수집 지연 방지) — 12/4~5는 수집이 CLOSE여도 켜지고, 12/6~10은 OPEN이어도 꺼진다.
+- **`hours` 야간 줄에서 `offNote: '12월 4일부터'`를 뺐다**(12/4이 지나 시작일 안내는 사실이 아니다). 12/6~10에는 달력이 이유를 말하므로 야간 줄이 `미운영`만 보이고 '미운영 · 12월 4일부터' 같은 모순이 없다. 상세에는 🗓️ `오늘은 주간만 운영해요`와 12월 일정 요약 한 줄이 붙는다.
+- 테스트: `cams.test.ts` 3개(공지 문구·`untilDate` 12/10까지·12/11 `null`, 12/4~5/6~10/11 이후 `dayPlan`, 12/6~10 야간 `off` + `offNote` 없음 + 수집값 무시), `App.test.ts` 2개(12/6 야간 미운영·공지·🗓️, 12/11 야간 재개·공지/일정 줄 사라짐 — 가짜 시계). `npm test` 187개, `npm run build` 통과.
+- 참고: 휘닉스 야간 줄에는 아직 `offNote: '12월 4일부터'`가 남아 있다(12/4 이후 야간이 꺼진 날에만 보임) — 다음에 그 카드를 손볼 때 같이 정리한다.

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import App from './App.vue'
 import { resorts } from './data/cams'
-import { todayKst } from './data/slopeStatus'
 import { playingCamId } from './playingCam'
 import { REOPEN_GUARD_MS } from './useAlertDropdown'
 
@@ -351,17 +350,39 @@ test('a resort without collected slope data still shows its official hours and s
   expect(hours).toContain('주간09:00~17:30')
 })
 
-test('yongpyong: the night band says it starts on 12월 4일 until that day', async () => {
+// 2026-12-04 모나용평 공식 인스타그램 공지: 12/4~5 야간 운영 · 12/6~10 야간 미운영 · 12/11(금)~ 야간 상시 운영.
+test('yongpyong: 12/6~10은 야간이 미운영으로 보이고 공지·일정 안내가 함께 뜬다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-06T10:00:00+09:00'))
   const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
 
   const index = resorts.findIndex((r) => r.id === 'yongpyong')
   await app.findAll('.resort-row')[index].trigger('click')
 
-  const night = app.get('.slope-info').findAll('.hours > div').find((row) => row.text().startsWith('야간'))!
+  const info = app.get('.slope-info')
+  const night = info.findAll('.hours > div').find((row) => row.text().startsWith('야간'))!
   expect(night.text()).toContain('18:00~22:00')
-  // 수집값이 없을 때(jsdom) 손입력 시간표로 보는 경로. 12/4 전에는 시작 안내와 함께 미운영, 그날부터는 안내가 사라진다.
-  if (todayKst() < '2026-12-04') expect(night.text()).toBe('야간18:00~22:00미운영 · 12월 4일부터')
-  else expect(night.text()).not.toContain('12월 4일부터')
+  expect(night.text()).toContain('미운영')
+  expect(night.classes()).toContain('off')
+  expect(night.text()).not.toContain('12월 4일부터') // 시작일 안내가 아니라 오늘의 이유가 보여야 한다
+  expect(info.get('.plan-line').text()).toContain('오늘은 주간만 운영해요')
+  expect(info.get('.promo').text()).toContain('12월 6일(일)~10일(목) 기상 악화로 야간 미운영')
+})
+
+test('yongpyong: 12/11에는 야간이 다시 켜지고 공지·일정 줄이 사라진다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-11T10:00:00+09:00'))
+  const app = mount(App, { global: { stubs: { HeroPlayer: true } } })
+
+  const index = resorts.findIndex((r) => r.id === 'yongpyong')
+  await app.findAll('.resort-row')[index].trigger('click')
+
+  const info = app.get('.slope-info')
+  const night = info.findAll('.hours > div').find((row) => row.text().startsWith('야간'))!
+  expect(night.text()).toContain('18:00~22:00')
+  expect(night.classes()).not.toContain('off')
+  expect(info.find('.plan-line').exists()).toBe(false) // 공지가 말한 기간(12/4~10)이 끝나 달력 안내도 없다
+  expect(info.find('.promo').exists()).toBe(false)
 })
 
 test('jisan: the timetable it has is last season\'s, so it says so and greys every time band until it opens', async () => {

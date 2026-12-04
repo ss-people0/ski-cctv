@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resorts } from './cams'
-import { dayPlan, formatPromo, formatUpcoming } from './slopeStatus'
+import { dayPlan, formatPromo, formatUpcoming, withOffLines } from './slopeStatus'
 
 // X6+ 통합시즌권은 26/27 시즌 6개 스키장만 들어간다(2026-11-30 사용자 확인).
 // 배지는 이 값을 보고 붙으므로, 목록에 6곳 밖의 스키장이 끼면 여기서 먼저 걸린다.
@@ -219,6 +219,46 @@ test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   expect(range('2026-12-11')).toMatchObject({ to: '2026-12-24', day: true, night: true })
   expect(range('2026-12-25')).toMatchObject({ to: '2026-12-26', day: true, night: true, dawn: true })
   expect(range('2026-12-27')).toMatchObject({ to: '2026-12-31', day: true, night: true })
+})
+
+// 2026-12-04 12:48 모나용평 공식 인스타그램(@yongpyongresort_official, https://www.instagram.com/p/DggxiiahzmI/) 공지:
+// 기온 상승·우천·강풍으로 작업 시간을 확보해야 해서 12/6(일)~10(목)은 야간 미운영, 12/4~5는 정상 운영, 12/11(금)~ 야간 상시 운영.
+test('모나용평 야간 미운영 공지는 12/10까지 보이고 12/11 0시부터 사라진다', () => {
+  const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
+  const text = yongpyong.promo?.text ?? ''
+  expect(text).toContain('12월 6일(일)~10일(목) 기상 악화로 야간 미운영')
+  expect(text).toContain('12월 4~5일 정상 운영')
+  expect(text).toContain('12월 11일(금)~ 야간 상시 운영')
+  expect(yongpyong.promo?.untilDate).toBe('2026-12-10')
+  expect(formatPromo(yongpyong.promo, null, '2026-12-04')).toBe(text)
+  expect(formatPromo(yongpyong.promo, null, '2026-12-10')).toBe(text) // 미운영 마지막 날까지
+  expect(formatPromo(yongpyong.promo, null, '2026-12-11')).toBeNull() // 야간 재개일 0시부터 빠진다
+})
+
+// 공지가 말한 12/4~10만 달력에 넣는다 — 달력에 없는 날(12/11~)은 '모르는 날'이라 기존 표시(공식 현황)를 그대로 둔다.
+test('모나용평 12월 일정: 12/6~10은 야간이 꺼지고 12/11부터는 달력이 정하지 않는다', () => {
+  const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
+  const schedule = yongpyong.monthSchedule!
+  expect(schedule.month).toBe('2026-12')
+  expect(dayPlan(schedule, '2026-12-04')).toEqual({ day: true, night: true, dawn: false })
+  expect(dayPlan(schedule, '2026-12-05')).toEqual({ day: true, night: true, dawn: false })
+  expect(dayPlan(schedule, '2026-12-06')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(schedule, '2026-12-10')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(schedule, '2026-12-11')).toBeNull()
+  expect(dayPlan(schedule, '2026-12-03')).toBeNull()
+})
+
+// 12/6~10에 야간 줄이 '미운영 · 12월 4일부터'처럼 모순되게 보이지 않는지(수집값이 야간 OPEN으로 남아 있어도 공지가 이긴다).
+test('모나용평 야간 줄은 12/6~10에 \'미운영\'만 보이고 시작일 안내를 붙이지 않는다', () => {
+  const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
+  const plan = (today: string) => dayPlan(yongpyong.monthSchedule, today)
+  const nightOf = (today: string, nightOpen: boolean) =>
+    withOffLines(yongpyong.hours, today, { closed: false, nightOpen }, plan(today)).find((h) => h.label === '야간')!
+  expect(nightOf('2026-12-06', true)).toMatchObject({ off: true })
+  expect(nightOf('2026-12-06', true).offNote).toBeUndefined()
+  expect(nightOf('2026-12-09', false)).toMatchObject({ off: true })
+  expect(nightOf('2026-12-04', false)).toMatchObject({ off: false }) // 공지가 12/4~5 야간 운영
+  expect(nightOf('2026-12-05', false)).toMatchObject({ off: false })
 })
 
 // 사용자 요청: "비발디 cctv 안돼도 버튼 죽이지 말고 살려놓고 cctv상단에 작게 공지만".
