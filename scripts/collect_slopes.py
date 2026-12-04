@@ -3,12 +3,12 @@
 
 - 목적: GitHub Actions(파이썬 표준 라이브러리만 사용)에서 각 스키장의
   슬로프 OPEN/CLOSE + (있으면) 운영시간을 모아 `public/data/slopes.json`으로 저장한다.
-- 웰리힐리파크·에덴밸리는 수집 불가 → `skipped`로만 남긴다(화면은 공식 코스 목록으로 형식을 갖춘다).
-  웰리힐리: 개발자 도구 접근 차단(2026-11-25 실측, 개장 후 재확인).
+- 에덴밸리는 수집 불가 → `skipped`로만 남긴다(화면은 공식 코스 목록으로 형식을 갖춘다).
   에덴밸리: 사이트 개편 중, 스키 페이지 본문 비어 있음(2026-11-27 실측).
+- 웰리힐리파크는 2026-12-05부터 공홈 '슬로프 오픈현황'(Nuxt SSR `window.__NUXT__`)에서 수집한다.
 
 사용법
-    python3 scripts/collect_slopes.py                 # 웰리힐리를 뺀 전부
+    python3 scripts/collect_slopes.py                 # 전부
     python3 scripts/collect_slopes.py yongpyong jisan # 일부만
     python3 scripts/collect_slopes.py --out public/data/slopes.json
 
@@ -666,17 +666,294 @@ def alpensia() -> dict[str, Any]:
     return out
 
 
-# ------------------------------------------------------------------ 7. 웰리힐리 (제외)
-def wellihilli() -> dict[str, Any]:
-    """현재 수집 불가. 개장(12/4) 전후로 사이트가 정상화되면 다시 확인.
+# ------------------------------------------------------------------ 7. 웰리힐리파크
+# 2026-12-05: 개장 뒤 공홈 '슬로프 오픈현황'이 평범한 GET 200으로 열려 자동 수집으로 바꿨다.
+# Nuxt 2가 HTML에 심는 `window.__NUXT__`의 `data[0].slopeStatus`에 슬로프별 주간(`aftn`)·
+# 야간/심야(`mngt`·`angt`) Y/N과 갱신 시각(`modYmd`·`modHis`)이 그대로 들어 있다.
+# 화면 표의 칸도 같은 값으로 그린다(페이지 청크 `operatingTimes`: 주간=`aftn`, 야간/심야=`mngt`+`angt`).
+# 11/25에 '개발자 도구 차단'으로 skip 했던 것은 개장 전 렌더 청크가 404였던 시기의 일이다.
+WELLI_PAGE = "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope"
 
-    2026-11-25 실측: Nuxt SPA, 본문 클라이언트 렌더링, 렌더용 청크 /_nuxt/9b28959.js 가 404.
-    `window.__NUXT__`의 slopeStatus 슬롯 값도 전부 "N"(지난 시즌 중이던 스냅샷도 N)이라
-    상태 필드로 신뢰할 수 없다.
+# 공식 표에 실제로 나오는 19면. 응답에는 `E+`·`Z1` 레코드도 있지만 공식 표에도 cams.ts 카탈로그에도 없어 뺀다.
+# 값은 cams.ts `slopeCatalog`의 이름과 글자까지 같아야 화면이 한 면으로 묶는다(그래서 난이도는 여기서 주지 않고
+# 카탈로그가 채우게 둔다 — 공식 표와 카탈로그의 난이도 표기가 A1·C2에서 다르다).
+WELLI_SLOPES: dict[str, str] = {
+    "a1": "A1 펀파크",
+    "a2": "A2 비기너파크",
+    "a3": "A3 펀슬로프",
+    "b1": "B1",
+    "b2": "B2",
+    "c1": "C1",
+    "c2": "C2",
+    "c3": "C3",
+    "c4": "C4",
+    "c5": "C5",
+    "d1": "D1",
+    "d2": "D2 하프파이프",
+    "d3": "D3",
+    "d+": "D+",
+    "e1": "E1",
+    "e2": "E2",
+    "e3": "E3",
+    "s1": "S1",
+    "s2": "S2",
+}
+
+# ── Nuxt 2 `window.__NUXT__` 풀이 ────────────────────────────────────────────
+# 페이로드는 `(function(a,b,c,…){return {…}}(null,"N","",…));` 꼴이다. 값은 인자 이름으로 줄여 심고
+# (빈 문자열·"N"처럼 반복되는 값), 키는 `"e+"`처럼 따옴표로 싸이기도 한다. 그래서 JSON으로 바로 못 읽고
+# JS 값 문법을 아주 조금만 아는 파서로 읽는다(문자열·숫자·true/false/null·객체·배열·식별자).
+_JS_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?")
+_JS_IDENT = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+_JS_ESCAPE = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+_NUXT_HEAD = re.compile(r"window\.__NUXT__\s*=\s*\(function\s*\(([^)]*)\)\s*\{\s*return\s*", re.S)
+
+
+def _js_string(text: str, i: int) -> tuple[str, int]:
+    """i가 여는 따옴표일 때 JS 문자열 하나를 읽어 (값, 다음 위치). `\u002F` 같은 이스케이프를 푼다."""
+    quote = text[i]
+    i += 1
+    out: list[str] = []
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\":
+            nxt = text[i + 1]
+            if nxt == "u":
+                out.append(chr(int(text[i + 2 : i + 6], 16)))
+                i += 6
+                continue
+            if nxt == "x":
+                out.append(chr(int(text[i + 2 : i + 4], 16)))
+                i += 4
+                continue
+            out.append(_JS_ESCAPE.get(nxt, nxt))
+            i += 2
+            continue
+        if ch == quote:
+            return "".join(out), i + 1
+        out.append(ch)
+        i += 1
+    raise ValueError("따옴표가 닫히지 않음")
+
+
+def _js_value(text: str, i: int, env: dict[str, Any]) -> tuple[Any, int]:
+    """JS 값 하나를 읽어 (값, 다음 위치). 식별자는 env(인자)에서 꺼내고 모르는 이름은 None."""
+    while i < len(text) and text[i].isspace():
+        i += 1
+    if i >= len(text):
+        raise ValueError("값이 일찍 끝남")
+    ch = text[i]
+    if ch in "'\"":
+        return _js_string(text, i)
+    if ch == "{":
+        return _js_object(text, i, env)
+    if ch == "[":
+        return _js_array(text, i, env)
+    m = _JS_NUMBER.match(text, i)
+    if m:
+        raw = m.group(0)
+        return (float(raw) if any(c in raw for c in ".eE") else int(raw)), m.end()
+    m = _JS_IDENT.match(text, i)
+    if m:
+        name = m.group(0)
+        if name == "true":
+            return True, m.end()
+        if name == "false":
+            return False, m.end()
+        if name in ("null", "undefined"):
+            return None, m.end()
+        return env.get(name), m.end()
+    raise ValueError(f"알 수 없는 값: {text[i:i + 20]!r}")
+
+
+def _js_object(text: str, i: int, env: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """i가 여는 `{`일 때 객체 하나를 읽어 (dict, 다음 위치)."""
+    obj: dict[str, Any] = {}
+    i += 1
+    while True:
+        while i < len(text) and (text[i].isspace() or text[i] == ","):
+            i += 1
+        if i >= len(text):
+            raise ValueError("객체가 닫히지 않음")
+        if text[i] == "}":
+            return obj, i + 1
+        if text[i] in "'\"":
+            key, i = _js_string(text, i)
+        else:
+            m = _JS_IDENT.match(text, i)
+            if not m:
+                raise ValueError(f"키를 읽지 못함: {text[i:i + 20]!r}")
+            key, i = m.group(0), m.end()
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i >= len(text) or text[i] != ":":
+            raise ValueError(f"키 뒤에 ':'가 없음: {text[i:i + 20]!r}")
+        obj[key], i = _js_value(text, i + 1, env)
+
+
+def _js_array(text: str, i: int, env: dict[str, Any]) -> tuple[list[Any], int]:
+    """i가 여는 `[`일 때 배열 하나를 읽어 (list, 다음 위치)."""
+    arr: list[Any] = []
+    i += 1
+    while True:
+        while i < len(text) and (text[i].isspace() or text[i] == ","):
+            i += 1
+        if i >= len(text):
+            raise ValueError("배열이 닫히지 않음")
+        if text[i] == "]":
+            return arr, i + 1
+        value, i = _js_value(text, i, env)
+        arr.append(value)
+
+
+def parse_nuxt_payload(html: str) -> Any:
+    """Nuxt 2가 HTML에 심은 `window.__NUXT__` 페이로드를 dict로 푼다(페이지 구조가 그대로면 값이 바뀌어도 된다).
+
+    인자 목록을 먼저 읽어 이름→값 표를 만든 뒤 본문을 다시 읽는다. 실패는 ValueError로 올려
+    호출한 리조트 함수가 `status: "error"`로 담게 한다(다른 리조트 수집은 계속된다).
     """
-    out = base("wellihilli", "웰리힐리파크", "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope")
-    out["status"] = "skipped"
-    out["note"] = "개발자 도구 접근 차단/사이트 미정상 → 별도 확인 예정(개장 후 재시도)"
+    m = _NUXT_HEAD.search(html)
+    if not m:
+        raise ValueError("window.__NUXT__ 를 찾지 못함(개편 의심)")
+    params = [p.strip() for p in m.group(1).split(",") if p.strip()]
+    # 1) 본문 끝 위치만 알아낸다(값은 아직 인자를 몰라 비어 있다).
+    _, body_end = _js_value(html, m.end(), {})
+    tail = re.match(r"\s*\}\s*\(", html[body_end:])
+    if not tail:
+        raise ValueError("__NUXT__ 인자 목록을 찾지 못함")
+    start = body_end + tail.end()
+    depth, j, quote = 1, start, ""
+    while j < len(html):
+        ch = html[j]
+        if quote:
+            if ch == "\\":
+                j += 2
+                continue
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                break
+        j += 1
+    values: list[Any] = []
+    env: dict[str, Any] = {}
+    k = start
+    while k < j:
+        if html[k].isspace() or html[k] == ",":
+            k += 1
+            continue
+        value, k = _js_value(html, k, env)
+        values.append(value)
+        if len(values) <= len(params):
+            env[params[len(values) - 1]] = value
+    data, _ = _js_value(html, m.end(), dict(zip(params, values)))
+    return data
+
+
+def _welli_flag(raw: Any) -> str | None:
+    """공식 표의 Y/N → OPEN/CLOSE. 모르는 값(빈칸)은 None(정보 없음)."""
+    text = str(raw or "").strip().upper()
+    if text == "Y":
+        return "OPEN"
+    return "CLOSE" if text == "N" else None
+
+
+def _welli_slot(record: dict[str, Any], *keys: str) -> str | None:
+    """`keys`(주간=aftn / 야간·심야=mngt·angt) 중 하나라도 Y면 OPEN, 모두 N이면 CLOSE, 값이 모자라면 None."""
+    states = [_welli_flag(record.get(key)) for key in keys]
+    if "OPEN" in states:
+        return "OPEN"
+    return "CLOSE" if all(state is not None for state in states) else None
+
+
+def _welli_stamp(record: dict[str, Any]) -> str | None:
+    """`modYmd`("20261205")·`modHis`("075141") → "2026-12-05 07:51:41"."""
+    ymd = str(record.get("modYmd") or "")
+    if len(ymd) != 8 or not ymd.isdigit():
+        return None
+    his = str(record.get("modHis") or "")
+    stamp = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"
+    return f"{stamp} {his[:2]}:{his[2:4]}:{his[4:]}" if len(his) == 6 and his.isdigit() else stamp
+
+
+def parse_wellihilli(payload: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """`__NUXT__` 페이로드 → (슬로프 행, 리프트 행, 사이트 갱신 시각).
+
+    슬로프 행은 카탈로그 19면 순서로 모두 돌려준다. 응답에 빠진 코드는 상태 칸 없이(화면은 '정보 미확인') 둔다.
+    """
+    try:
+        page = (payload.get("data") or [{}])[0] or {}
+        slope_status = page.get("slopeStatus") or {}
+        lift_status = page.get("liftStatus") or {}
+    except (AttributeError, IndexError, TypeError) as e:
+        raise ValueError(f"__NUXT__ 구조가 다름(개편 의심): {e}") from e
+    if not isinstance(slope_status, dict) or not slope_status:
+        raise ValueError("__NUXT__ 에 slopeStatus 가 없음(개편 의심)")
+
+    records = {str(key).strip().lower(): value for key, value in slope_status.items() if isinstance(value, dict)}
+    slopes: list[dict[str, Any]] = []
+    for code, name in WELLI_SLOPES.items():
+        record = records.get(code)
+        if record is None:
+            slopes.append({"name": name})  # 상태 칸 없이 → 화면은 '정보 미확인'
+            continue
+        slopes.append({
+            "name": name,
+            "day": _welli_slot(record, "aftn"),
+            "night": _welli_slot(record, "mngt", "angt"),
+        })
+    lifts: list[dict[str, Any]] = []
+    if isinstance(lift_status, dict):
+        for name, record in lift_status.items():
+            if not isinstance(record, dict):
+                continue
+            lifts.append({
+                "name": str(name),
+                "day": _welli_slot(record, "aftn"),
+                "night": _welli_slot(record, "mngt", "angt"),
+            })
+    stamps = sorted(s for s in (_welli_stamp(r) for r in records.values()) if s)
+    return slopes, lifts, (stamps[-1] if stamps else None)
+
+
+def wellihilli() -> dict[str, Any]:
+    """공홈 '슬로프 오픈현황'(Nuxt SSR). 표와 같은 값을 `window.__NUXT__`에서 읽는다.
+
+    운영시간은 슬로프마다 따로 적혀 있어(특정 면만 19:00~21:00 등) 여기서 주지 않는다 — 화면은 cams.ts의
+    공식 시간표(주간·정설·야간)를 그대로 쓴다. 상태·갱신 시각만 수집한다.
+    """
+    out = base("wellihilli", "웰리힐리파크", WELLI_PAGE)
+    status, html = get(WELLI_PAGE)
+    out["httpStatus"] = status
+    if status != 200:
+        out["status"] = "error"
+        out["error"] = f"HTTP {status}"
+        return out
+    try:
+        payload = parse_nuxt_payload(html)
+        slopes, lifts, stamp = parse_wellihilli(payload)
+    except (ValueError, TypeError, IndexError, KeyError) as e:
+        out["status"] = "error"
+        out["error"] = f"슬로프 오픈현황 파싱 실패: {e}"
+        return out
+
+    out["slopes"] = slopes
+    out["lifts"] = lifts
+    out["sourceDate"] = stamp[:10] if stamp else None
+    if stamp:
+        out["siteUpdatedAt"] = stamp
+    out["nightOpen"] = any(row.get("night") == "OPEN" for row in slopes)
+    note = f"공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 {stamp}" if stamp else "공홈 '슬로프 오픈현황' 실시간 수집(갱신 시각 없음)"
+    missing = [row["name"] for row in slopes if "day" not in row]
+    if missing:
+        out["status"] = "partial"
+        note += f" · 표에 없는 슬로프: {', '.join(missing)}"
+    out["note"] = note
     return out
 
 
@@ -1116,7 +1393,7 @@ RESORTS = {
     "phoenix": phoenix,
     "gangchon": elysian,
     "alpensia": alpensia,
-    "wellihilli": wellihilli,  # skip 상태로만 출력
+    "wellihilli": wellihilli,
     "vivaldi": vivaldi,
     "muju": muju,
     "o2": o2,
@@ -1151,7 +1428,9 @@ SAME_SEASON_DAYS = 7  # 화면(slopeStatus.ts)과 같은 기준: 이보다 오�
 # stick_open이 어제의 OPEN을 붙잡아 사이트에 계속 운영 중으로 떴다. 이 API는 statusYmd(오늘)와
 # 코스별 openCd를 그대로 주므로 그 값을 쓴다 → 재즈가 다시 OPEN으로 돌아오면 그날 저절로 운영 중이 된다.
 # 수집이 실패했을 때 지난 값을 남기는 동작은 그대로다(화면이 비지 않게).
-LIVE_STATUS_RESORTS = {"vivaldi"}
+# 2026-12-05: 웰리힐리도 같은 이유로 넣었다 — 공홈 '슬로프 오픈현황'이 그날 값을 그대로 주므로,
+# 날씨로 닫은 면을 어제의 OPEN으로 붙잡으면 안 된다(사이트 갱신일이 오늘일 때만 적용).
+LIVE_STATUS_RESORTS = {"vivaldi", "wellihilli"}
 
 
 def _is_this_season(entry: dict[str, Any], today: dt.date) -> bool:
@@ -1200,13 +1479,13 @@ def read_previous(path: str) -> dict[str, dict[str, Any]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="스키장 슬로프 현황 프로토타입 수집")
-    ap.add_argument("resorts", nargs="*", help=f"수집할 리조트 id (기본: 웰리힐리 제외 전체) {list(RESORTS)}")
+    ap.add_argument("resorts", nargs="*", help=f"수집할 리조트 id (기본: 전체) {list(RESORTS)}")
     ap.add_argument("--out", help="결과 JSON 저장 경로 (없으면 표준출력). 이번에 안 모은 리조트는 기존 값 유지")
     ap.add_argument("--exclude", nargs="*", default=[], help="이번에 뺄 리조트 id (예: phoenix)")
     ap.add_argument("--compact", action="store_true", help="한 줄 JSON")
     args = ap.parse_args()
 
-    ids = [k for k in (args.resorts or [k for k in RESORTS if k != "wellihilli"]) if k not in args.exclude]
+    ids = [k for k in (args.resorts or list(RESORTS)) if k not in args.exclude]
     result: dict[str, Any] = {
         "generatedAt": now_kst().isoformat(timespec="seconds"),
         "timezone": "Asia/Seoul",

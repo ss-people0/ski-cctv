@@ -130,19 +130,17 @@ test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
   expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 17일 오픈 예정')
 })
 
-// 2026-12-04 개장: 공식 슬로프 현황에 D1·B2가 공지대로 개방(수집이 안 되는 곳이라 공지 기준).
-// 2026-12-05 07:51 공홈 '슬로프 오픈현황'에 D+가 주간·야간 OPEN으로 올라와 오픈 예정에서 빼고 개방 목록에 넣었다(S2는 미개방).
-test('웰리힐리는 12/5 D+까지 개방으로 보여 주고 오픈 예정은 비운다', () => {
+// 2026-12-05: 공홈 '슬로프 오픈현황'을 collect_slopes.py가 자동 수집하게 되면서 손입력 noticeOpen을 지웠다.
+// 슬로프 칩·개방 수는 slopes.json이 유일한 기준이고, 공지는 기간이 있는 안내(패밀리 리프트)만 남긴다.
+test('웰리힐리는 자동 수집을 기준으로 두고 손입력 개방 목록을 두지 않는다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
-  expect(wellihilli.noticeOpen).toEqual({ from: '2026-12-04', slopes: ['D1', 'B2', 'D+'] })
-  // 공지 슬로프 이름은 카탈로그와 글자까지 같아야 칩이 한 면으로 묶인다.
-  const names = new Set((wellihilli.slopeCatalog ?? []).map((s) => s.name))
-  for (const slope of wellihilli.noticeOpen!.slopes) expect(names.has(slope)).toBe(true)
-  // D+가 열려 오픈 예정 목록에는 남는 것이 없고, 안내 문구에도 '개방 중'으로 적는다.
+  expect(wellihilli.noticeOpen).toBeUndefined()
+  // 개장 공지에서만 아는 안내는 그대로 남는다(패밀리 리프트 12/5부터, D+는 슬로프 현황이 보여 준다).
+  expect(wellihilli.season).toContain('패밀리 리프트')
   expect(wellihilli.upcoming ?? []).toEqual([])
   expect(formatUpcoming(wellihilli.upcoming, '2026-12-05')).toEqual([])
-  expect(wellihilli.season).toContain('D+')
-  expect(wellihilli.season).toContain('패밀리 리프트')
+  // 수집기가 내는 이름과 카탈로그가 1:1이라야 칩이 19면으로 맞는다(scripts/test_collect_slopes.py가 전체 이름을 검사한다).
+  expect(wellihilli.slopeCatalog).toHaveLength(19)
 })
 
 // 2026-12-04 당일 공식 슬로프 현황에서 챔피온이 주간·야간 모두 OPEN → 오픈 예정에서 빼고, 임시파크 중단 안내는 그대로 둔다.

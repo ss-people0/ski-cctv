@@ -1,6 +1,7 @@
 """python3 -m unittest discover scripts"""
 import json
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -21,14 +22,18 @@ from collect_slopes import (
     parse_jisan_slopes,
     parse_konjiam_rows,
     parse_muju_courses,
+    parse_nuxt_payload,
     parse_o2_rows,
     parse_oakvalley,
     parse_vivaldi_courses,
     parse_vivaldi_hours,
+    parse_wellihilli,
     parse_yongpyong_hours,
     parse_yongpyong_lifts,
     parse_yongpyong_rows,
     stick_open,
+    WELLI_SLOPES,
+    wellihilli,
 )
 
 
@@ -715,6 +720,16 @@ class StickOpenTest(unittest.TestCase):
         stale = self.entry([{"name": "재즈", "day": "CLOSE"}], sourceDate=None)
         self.assertEqual(stick_open(stale, prev, self.TODAY, "vivaldi")["slopes"][0]["day"], "OPEN")
 
+    # 2026-12-05: 웰리힐리도 공홈 '슬로프 오픈현황'이 그날 값을 그대로 주는 곳이라 같은 규칙을 쓴다.
+    # 날씨로 닫은 면을 어제의 OPEN으로 붙잡으면 사이트가 거짓말을 한다(갱신일이 오늘일 때만 적용).
+    def test_wellihilli_takes_todays_close(self):
+        prev = {"id": "wellihilli", "status": "ok", "sourceDate": "2026-12-04",
+                "slopes": [{"name": "D+", "day": "OPEN", "night": "OPEN"}]}
+        new = {"id": "wellihilli", "status": "ok", "sourceDate": "2026-12-05",
+               "slopes": [{"name": "D+", "day": "CLOSE", "night": "CLOSE"}, {"name": "S2", "day": "OPEN", "night": "CLOSE"}]}
+        out = stick_open(new, prev, dt.date(2026, 12, 5), "wellihilli")
+        self.assertEqual([s["day"] for s in out["slopes"]], ["CLOSE", "OPEN"])
+
     def test_other_resorts_keep_the_sticky_rule(self):
         prev = self.entry([{"name": "핑크", "day": "OPEN"}], sourceDate="2026-12-01")
         new = self.entry([{"name": "핑크", "day": "CLOSE"}], sourceDate="2026-12-02")
@@ -728,6 +743,149 @@ class StickOpenTest(unittest.TestCase):
         closing = self.entry([{"name": "핑크", "day": "CLOSE"}], sourceDate="2027-03-11")
         self.assertEqual(stick_open(closing, prev, dt.date(2027, 3, 11)), closing)  # 3월부턴 닫히는 것도 보여 준다
         self.assertEqual(stick_open(new, None, self.TODAY), new)
+
+
+class ParseNuxtPayloadTest(unittest.TestCase):
+    """Nuxt 2가 HTML에 심는 `window.__NUXT__` — 값은 인자 이름으로 줄고 키는 따옴표로 싸이기도 한다."""
+
+    # 실제 페이지에서 본 모양: `"e+"` 키, `\u002F` 이스케이프, 반복 값을 인자(b·h)로 뺀 값.
+    NUXT = (
+        '<script>window.__NUXT__=(function(a,b,c,d,e,f,g,h){return '
+        '{layout:"default",data:[{slopeStatus:{"d+":{seq:34601,dtlTp:"D+",mng:b,aftn:h},"a1":{seq:34588,dtlTp:"A1",aftn:b}},'
+        'liftStatus:{},sledStatus:{}}],fetch:[],error:a,state:{loading:false,weather:{TEMP:4,SKYCODE:4,PTYCODE:"0"}},'
+        'serverRendered:true,routePath:"\\u002Fsnowpark\\u002Fski-school",config:{}}}'
+        '(null,"N","","20093018","박상훈","20261205","075141","Y"));</script>'
+    )
+
+    def test_resolves_arguments_and_nested_values(self):
+        payload = parse_nuxt_payload(self.NUXT)
+        page = payload["data"][0]
+        self.assertEqual(page["slopeStatus"]["d+"], {"seq": 34601, "dtlTp": "D+", "mng": "N", "aftn": "Y"})
+        self.assertEqual(page["slopeStatus"]["a1"]["aftn"], "N")
+        self.assertEqual(payload["state"]["weather"], {"TEMP": 4, "SKYCODE": 4, "PTYCODE": "0"})
+        self.assertEqual(payload["routePath"], "/snowpark/ski-school")  # \u002F 이스케이프
+        self.assertTrue(payload["serverRendered"])
+        self.assertIsNone(payload["error"])
+
+    def test_raises_when_payload_missing(self):
+        with self.assertRaises(ValueError):
+            parse_nuxt_payload("<html><body>개편된 페이지</body></html>")
+
+
+class ParseWellihilliTest(unittest.TestCase):
+    """공홈 '슬로프 오픈현황' — 주간(aftn)·야간/심야(mngt·angt) Y/N을 카탈로그 19면 순서로."""
+
+    def payload(self, slopes: dict[str, tuple[str, str]], lifts: dict[str, tuple[str, str]] | None = None,
+                mod: str = "20261205", his: str = "075141") -> dict:
+        """Nuxt가 심는 모양 그대로 페이로드를 만든다(실제 페이지의 인자·필드 이름을 그대로 쓴다)."""
+        def flag(value: str) -> str:
+            return {"Y": "h", "N": "b"}.get(value, "c")  # h='Y' · b='N' · c=''
+
+        def body(code: str, aftn: str, mngt: str) -> str:
+            return (
+                '{seq:1,dtlTp:"%s",mng:b,aftn:%s,nght:b,mngt:%s,angt:b,aftnStrt:j,aftnEnd:k,mngtStrt:l,mngtEnd:i,'
+                'modYmd:f,modHis:g,rmrk:c}' % (code, flag(aftn), flag(mngt))
+            )
+
+        def entry(code: str) -> str:
+            return '%s:%s' % (code if code.isalnum() else '"%s"' % code, body(code, *slopes[code]))
+
+        def lift(name: str) -> str:
+            return '"%s":%s' % (name, body(name, *lifts[name]))
+
+        slope_part = ",".join(entry(code) for code in slopes)
+        lift_part = ",".join(lift(name) for name in (lifts or {}))
+        html = (
+            '<script>window.__NUXT__=(function(a,b,c,d,e,f,g,h,i,j,k,l){return {layout:"default",data:[{'
+            'slopeStatus:{%s},liftStatus:{%s},sledStatus:{}}],fetch:[],error:a,state:{loading:false},'
+            'serverRendered:true}}' % (slope_part, lift_part)
+        )
+        args = '(null,"N","","20093018","박상훈","%s","%s","Y","22:00","09:00","16:30","18:30"));' % (mod, his)
+        return parse_nuxt_payload(html + args + "</script>")
+
+    def test_reads_every_catalog_slope_in_order(self):
+        states = {code: ("N", "N") for code in WELLI_SLOPES}
+        states.update({"b2": ("Y", "Y"), "d1": ("Y", "Y"), "d+": ("Y", "Y")})
+        slopes, _lifts, stamp = parse_wellihilli(self.payload(states))
+        self.assertEqual([s["name"] for s in slopes], list(WELLI_SLOPES.values()))
+        self.assertEqual(len(slopes), 19)
+        self.assertEqual([s["name"] for s in slopes if s["day"] == "OPEN"], ["B2", "D1", "D+"])
+        self.assertEqual([s["name"] for s in slopes if s["night"] == "OPEN"], ["B2", "D1", "D+"])
+        self.assertEqual(stamp, "2026-12-05 07:51:41")
+
+    def test_night_is_open_when_only_simya_angt_is_y(self):
+        # 표의 '야간/심야' 칸은 mngt(야간)·angt(심야) 중 하나라도 Y면 운영으로 그린다.
+        states = {code: ("N", "N") for code in WELLI_SLOPES}
+        payload = self.payload(states)
+        payload["data"][0]["slopeStatus"]["s2"]["angt"] = "Y"
+        slopes, _, _ = parse_wellihilli(payload)
+        self.assertEqual([s["name"] for s in slopes if s["night"] == "OPEN"], ["S2"])
+
+    def test_missing_code_keeps_a_row_without_state(self):
+        # 사이트가 코드를 빼거나 이름이 바뀌면 그 면은 '정보 미확인'으로 두고 나머지는 그대로 보여 준다.
+        slopes, _, _ = parse_wellihilli(self.payload({"b2": ("Y", "Y")}))
+        self.assertEqual(len(slopes), 19)
+        self.assertEqual(slopes[4], {"name": "B2", "day": "OPEN", "night": "OPEN"})
+        self.assertEqual(slopes[0], {"name": "A1 펀파크"})
+
+    def test_collects_lifts_and_reports_unknown_structure(self):
+        payload = self.payload({"b2": ("Y", "Y")}, {"델타": ("Y", "Y"), "곤돌라": ("N", "N")})
+        _, lifts, _ = parse_wellihilli(payload)
+        self.assertEqual(lifts, [
+            {"name": "델타", "day": "OPEN", "night": "OPEN"},
+            {"name": "곤돌라", "day": "CLOSE", "night": "CLOSE"},
+        ])
+        with self.assertRaises(ValueError):
+            parse_wellihilli({"data": [{}]})
+
+
+class WellihilliCollectTest(unittest.TestCase):
+    """네트워크·페이지 구조 문제는 예외가 아니라 `status: error`로 담아 다른 리조트 수집을 살린다."""
+
+    HTML = (
+        '<script>window.__NUXT__=(function(a,b,c,d,e,f,g,h,i,j,k,l){return {layout:"default",data:[{'
+        'slopeStatus:{"d+":{seq:1,dtlTp:"D+",mng:b,aftn:h,mngt:h,angt:b,modYmd:f,modHis:g}},'
+        'liftStatus:{},sledStatus:{}}],error:a,serverRendered:true}}'
+        '(null,"N","","20093018","박상훈","20261205","075141","Y","22:00","09:00","16:30","18:30"));</script>'
+    )
+
+    def collect(self, body: str | None = None, status: int = 200):
+        with mock.patch.object(collect_slopes, "get", return_value=(status, self.HTML if body is None else body)):
+            return wellihilli()
+
+    def test_collects_statuses_source_date_and_update_time(self):
+        out = self.collect()
+        self.assertEqual(out["status"], "partial")  # 픽스처엔 D+ 한 면만 있다 → 나머지는 '표에 없는 슬로프'
+        self.assertEqual(out["sourceDate"], "2026-12-05")
+        self.assertEqual(out["siteUpdatedAt"], "2026-12-05 07:51:41")
+        self.assertTrue(out["nightOpen"])
+        self.assertEqual(out["slopes"][13], {"name": "D+", "day": "OPEN", "night": "OPEN"})
+        self.assertIn("A1 펀파크", out["note"])
+
+    def test_http_error_is_reported_not_raised(self):
+        out = self.collect(status=503)
+        self.assertEqual(out["status"], "error")
+        self.assertEqual(out["error"], "HTTP 503")
+        self.assertEqual(out["slopes"], [])
+
+    def test_changed_page_is_reported_not_raised(self):
+        out = self.collect("<html><body>페이지가 바뀌었어요</body></html>")
+        self.assertEqual(out["status"], "error")
+        self.assertIn("파싱 실패", out["error"])
+
+
+class WellihilliCatalogTest(unittest.TestCase):
+    """수집기가 내는 이름이 cams.ts `slopeCatalog`와 1:1이어야 칩이 한 면으로 묶이고 총 개수가 19로 맞는다."""
+
+    def test_names_match_cams_catalog_exactly(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "cams.ts")
+        with open(path, encoding="utf-8") as f:
+            source = f.read()
+        block = re.search(r"id: 'wellihilli'.*?slopeCatalog: \[(.*?)\n    \]", source, re.S)
+        self.assertIsNotNone(block, "cams.ts에서 웰리힐리 slopeCatalog를 찾지 못함")
+        names = re.findall(r"\{ name: '([^']+)', level:", block.group(1))
+        self.assertEqual(len(names), 19)
+        self.assertEqual(sorted(names), sorted(WELLI_SLOPES.values()))
 
 
 if __name__ == "__main__":
