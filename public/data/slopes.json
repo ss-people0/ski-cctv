@@ -1416,6 +1416,193 @@
    "lifts": [],
    "note": "사이트 개편 중 — 스키 페이지 본문이 비어 있고 슬로프 현황 페이지가 없음(개장 후 재확인)",
    "error": null
+  },
+  {
+   "id": "wellihilli",
+   "name": "웰리힐리파크",
+   "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
+   "fetchedAt": "2026-12-04T15:15:01+09:00",
+   "sourceDate": "2026-12-04",
+   "status": "ok",
+   "hours": [
+    {
+     "label": "주간",
+     "value": "09:00~16:30"
+    },
+    {
+     "label": "정설",
+     "value": "16:30~18:30"
+    },
+    {
+     "label": "야간",
+     "value": "18:30~22:00"
+    }
+   ],
+   "slopes": [
+    {
+     "name": "A1 펀파크",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "A2 비기너파크",
+     "level": "초급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "A3 펀슬로프",
+     "level": "초급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "B1 기문코스",
+     "level": "중급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "B2 중급 모글",
+     "level": "중급",
+     "day": "OPEN",
+     "night": "OPEN"
+    },
+    {
+     "name": "C1",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "C2",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "C3",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "C4",
+     "level": "상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "C5",
+     "level": "상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "D1",
+     "level": "초급",
+     "day": "OPEN",
+     "night": "OPEN"
+    },
+    {
+     "name": "D2 하프파이프",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "D3 상급 모글",
+     "level": "상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "D+",
+     "level": "초급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "E1",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "E2 기문코스",
+     "level": "상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "E3",
+     "level": "최상급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "S1",
+     "level": "중급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "S2",
+     "level": "초급",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    }
+   ],
+   "lifts": [
+    {
+     "name": "패밀리",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "델타",
+     "day": "OPEN",
+     "night": "OPEN"
+    },
+    {
+     "name": "브라보",
+     "day": "OPEN",
+     "night": "OPEN"
+    },
+    {
+     "name": "챌린지",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "에코",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "곤돌라",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "뉴알파",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "알파",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    },
+    {
+     "name": "이동 벨트",
+     "day": "CLOSE",
+     "night": "CLOSE"
+    }
+   ],
+   "note": "공홈 수집 불가 — 직접 확인한 값을 손으로 입력(매일 갱신)",
+   "error": null
   }
  ]
 }
