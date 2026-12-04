@@ -125,7 +125,7 @@ test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
 test('웰리힐리는 12/4 개장해 D1·B2를 개방으로 보여 주고 오픈 예정은 뺴다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
   expect(wellihilli.upcoming).toBeUndefined()
-  expect(wellihilli.noticeOpen).toEqual({ from: '2026-12-04', slopes: ['D1', 'B2 중급 모글'] })
+  expect(wellihilli.noticeOpen).toEqual({ from: '2026-12-04', slopes: ['D1', 'B2'] })
   // 공지 슬로프 이름은 카탈로그와 글자까지 같아야 칩이 한 면으로 묶인다.
   const names = new Set((wellihilli.slopeCatalog ?? []).map((s) => s.name))
   for (const slope of wellihilli.noticeOpen!.slopes) expect(names.has(slope)).toBe(true)

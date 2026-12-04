@@ -277,10 +277,10 @@ export const resorts: readonly Resort[] = [
     // 공식 공지 "26/27 WINTER SEASON OPEN 2026.12.4. FRI. 09:00"(사용자 휴대폰 캡처, 2026-11-26)대로 2026-12-04 09:00 개장했다.
     // 개장일이 지나 upcoming에서 뺐다(2026-12-04 확인 — 공식 '스키장 운영일정' 12월 달력에 4일이 '주간·야간').
     // 개장일 슬로프는 D1(초급)·B2(중급), 리프트는 델타·뉴브라보, 패밀리 리프트는 12/5부터(공식 인스타그램 오픈 공지, 2026-11-30).
-    // 칩 이름은 아래 slopeCatalog와 글자까지 맞춘다(공식 슬로프안내의 'B2 중급 모글').
+    // 칩 이름은 아래 slopeCatalog와 글자까지 맞춘다(공식 슬로프안내의 'B2').
     // 이 사이트는 웰리힐리 슬로프를 자동 수집하지 못한다(사이트가 자동 접근을 막음) → 공식 현황 대신 개장 공지에 적힌 슬로프로 보여 준다.
     // 다음 슬로프가 열리면 slopes 목록을 손으로 늘린다(수집이 되살아나면 이 값은 자동으로 쓰이지 않는다).
-    noticeOpen: { from: '2026-12-04', slopes: ['D1', 'B2 중급 모글'] },
+    noticeOpen: { from: '2026-12-04', slopes: ['D1', 'B2'] },
     season: '개장 · D1·B2부터 순차 개방 · 12월 5일부터 패밀리 리프트 운영',
     // 개장 공지 포스터의 운영시간 "주간 09:00~16:30 / 야간 18:30~22:00"(2026-11-27 인스타그램 @wellihillipark). 개장일부터 야간 운영.
     // 26/27 스노우파크 오픈 안내(2026-11-26)와 개장 보도(11/27): 주간 09:00~16:30, 정설 16:30~18:30, 야간 18:30~22:00.
@@ -319,8 +319,8 @@ export const resorts: readonly Resort[] = [
       { name: 'A1 펀파크', level: '최상급' },
       { name: 'A2 비기너파크', level: '초급' },
       { name: 'A3 펀슬로프', level: '초급' },
-      { name: 'B1 기문코스', level: '중급' },
-      { name: 'B2 중급 모글', level: '중급' },
+      { name: 'B1', level: '중급' },
+      { name: 'B2', level: '중급' },
       { name: 'C1', level: '최상급' },
       { name: 'C2', level: '최상급' },
       { name: 'C3', level: '최상급' },
@@ -328,10 +328,10 @@ export const resorts: readonly Resort[] = [
       { name: 'C5', level: '상급' },
       { name: 'D1', level: '초급' },
       { name: 'D2 하프파이프', level: '최상급' },
-      { name: 'D3 상급 모글', level: '상급' },
+      { name: 'D3', level: '상급' },
       { name: 'D+', level: '초급' },
       { name: 'E1', level: '최상급' },
-      { name: 'E2 기문코스', level: '상급' },
+      { name: 'E2', level: '상급' },
       { name: 'E3', level: '최상급' },
       { name: 'S1', level: '중급' },
       { name: 'S2', level: '초급' },
