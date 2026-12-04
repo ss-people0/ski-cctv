@@ -24,6 +24,14 @@ test('오픈 예정은 날짜와 시각을 함께 보여준다', () => {
   ])
 })
 
+// 2026-12-04 사용자 지시: 강촌 제브라는 하단만 개방된 상태다. 칩은 '✓ 제브라' 하나 그대로 두고
+// 하단만이라는 사실은 season 문구로 알린다(칩 이름을 '제브라(하단)'로 바꾸면 공식 표기와 어긋난다).
+test('엘리시안강촌은 제브라가 하단만 개방이라는 안내를 문구로 보여 준다', () => {
+  const gangchon = resorts.find((r) => r.id === 'gangchon')!
+  expect(gangchon.season).toContain('제브라(하단만)')
+  expect(gangchon.noticeOpen?.slopes).toEqual(['팬더', '래빗', '제브라'])
+})
+
 // 2026-12-02: 용평 레드가 08:30에 열렸다(공식 슬로프 현황 OPEN) → 화면에서만 빠지는 게 아니라 데이터에서도 지운다.
 test('용평 레드는 12/2 개방으로 오픈 예정에서 빠졌다', () => {
   const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
