@@ -84,7 +84,7 @@ const currentSlopes = computed(() => {
   if (!resort) return null
   const today = todayKst()
   const entry = slopeStatus.value.get(resort.id)
-  const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog, resort.noticeOpen)
+  const board = buildSlopeBoard(entry, today, resort.upcoming, resort.slopeCatalog, resort.noticeOpen, resort.suspendedSlopes)
   // 오늘 운영 중인지(개장 전인지) + 당일 주간·야간 슬로프가 열렸는지. 운영시간 줄의 '미운영'을 이걸로 정한다.
   const signals = operatingSignals(board, entry, today, resort)
   // 공홈 '월별 운영일정' 달력이 오늘을 덮으면 그날 운영하는 시간대만 켠다(웰리힐리 12월).

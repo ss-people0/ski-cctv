@@ -208,6 +208,29 @@ test('upcoming slope shows as upcoming only while still closed (no duplicate whe
   expect(buildSlopeBoard(dayAfter, '2026-11-27', upcoming)?.groups[0].chips[0].status).toBe('closed')
 })
 
+// 2026-12-04: 열었다가 기상 때문에 잠깐 닫은 슬로프를 회색 '미개방'과 구분해 빨간 '✕ 임시중단'으로 보여 준다.
+// 비발디 '재즈', 휘닉스 '익스트림 파크(킥커 존)·(파크 존)'처럼 공식 현황에 CLOSE로 올라오는 슬로프가 대상이다.
+test('suspended slopes show as suspended only while the official feed says closed, and come back open by themselves', () => {
+  const rows = (state: string | null) => [{ name: '재즈', level: '중급', day: state, night: state }]
+  const board = (state: string | null, suspended: string[] = ['재즈']) =>
+    buildSlopeBoard(make({ sourceDate: TODAY, slopes: rows(state) }), TODAY, undefined, undefined, undefined, suspended)
+
+  expect(board('CLOSE')?.groups[0].chips[0]).toEqual({ name: '재즈', status: 'suspended', nightOnly: false })
+  // 목록에 없는 이름(글자가 다름)은 아무것도 바꾸지 않는다.
+  expect(board('CLOSE', ['재즈 '])?.groups[0].chips[0].status).toBe('closed')
+  expect(board('CLOSE', [])?.groups[0].chips[0].status).toBe('closed')
+  // 다시 OPEN이 되면 손입력(suspendedSlopes)을 지우지 않아도 개방으로 보인다.
+  expect(board('OPEN')?.groups[0].chips[0].status).toBe('open')
+  // 개방 수에는 잡히지 않는다(0 / 1개 개방).
+  expect(board('CLOSE')?.openCount).toBe(0)
+  expect(board('CLOSE')?.total).toBe(1)
+  // 상태값이 아예 없는 자료는 '정보 미확인'으로 둔다(미개방을 단정하지 않는 기존 규칙 그대로).
+  expect(board(null)?.groups[0].chips[0].status).toBe('unknown')
+  // 지난 시즌 값만 있는 개장 전에는 임시중단을 붙이지 않는다.
+  const lastSeason = buildSlopeBoard(make({ sourceDate: '2026-03-01', slopes: rows('CLOSE') }), TODAY, undefined, undefined, undefined, ['재즈'])
+  expect(lastSeason?.groups[0].chips[0].status).toBe('closed')
+})
+
 test('last-season data (pre-season) shows the official list all closed, ignoring old states and old hours', () => {
   const lastSeason = make({
     status: 'ok',

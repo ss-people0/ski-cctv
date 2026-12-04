@@ -20,6 +20,7 @@ const props = defineProps<{
 // 색만으로 구분하지 않도록 칩마다 기호 + 숨김 글자를 붙인다.
 const STATUS: Record<ChipStatus, { icon: string; label: string }> = {
   open: { icon: '✓', label: '개방' },
+  suspended: { icon: '✕', label: '임시중단' }, // 열었다가 기상·정설 때문에 잠깐 닫은 슬로프(빨강)
   closed: { icon: '–', label: '미개방' },
   upcoming: { icon: '◷', label: '개방 예정' },
   unknown: { icon: '?', label: '정보 미확인' },
@@ -139,6 +140,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .chips, .legend { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; line-height: 1.3; }
 .chip.open { background: #E4F2E9; color: #316D50; }
+.chip.suspended { background: #FCE7E7; color: #B3261E; box-shadow: inset 0 0 0 1px rgba(179, 38, 30, 0.16); } /* 임시중단: 미개방(회색)과 바로 구분되게 빨강 */
 .chip.closed { background: #F0EFF3; color: #92909A; }
 .chip.upcoming { background: #FFF0D9; color: #A87532; }
 .chip.unknown { background: #E8EDF3; color: #64748B; }

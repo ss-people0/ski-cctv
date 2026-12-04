@@ -299,7 +299,8 @@ export function formatNightStart(start: NightStart | undefined, today: string, n
 
 // ───────── 상세 화면 슬로프 운영 현황(난이도별 칩) ─────────
 
-export type ChipStatus = 'open' | 'closed' | 'upcoming' | 'unknown'
+// suspended: 기상·정설 등으로 열었다가 잠깐 닫은 슬로프. 미개방(closed)과 구분해 빨간색으로 보여 준다.
+export type ChipStatus = 'open' | 'suspended' | 'closed' | 'upcoming' | 'unknown'
 
 export interface SlopeChip {
   name: string
@@ -359,10 +360,13 @@ const isKnown = (row: SlopeRow) => [row.day, row.night, row.state].some((v) => v
 const isNightRow = (row: SlopeRow) => row.night === 'OPEN' || (row.slot?.includes('야간') && row.state === 'OPEN')
 const isDayRow = (row: SlopeRow) => row.day === 'OPEN' || (!row.slot?.includes('야간') && row.state === 'OPEN')
 
-function toChip(name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>): SlopeChip {
+function toChip(name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>, suspendedNames: ReadonlySet<string>): SlopeChip {
   const open = rows.some(isOpen)
   const nightOnly = open && rows.some(isNightRow) && !rows.some(isDayRow)
   if (open) return { name, status: 'open', nightOnly }
+  // 임시 중단: 공식 현황에 상태값이 있고 닫혀 있을 때만(자료가 비어 있으면 '정보 미확인' 그대로 둔다).
+  // 다시 OPEN으로 올라오면 위에서 open이 되므로 이 이름을 지우지 않아도 저절로 풀린다.
+  if (suspendedNames.has(name) && rows.some(isKnown)) return { name, status: 'suspended', nightOnly: false }
   if (upcomingNames.has(name)) return { name, status: 'upcoming', nightOnly: false }
   return { name, status: rows.some(isKnown) ? 'closed' : 'unknown', nightOnly: false }
 }
@@ -384,6 +388,7 @@ export function buildSlopeBoard(
   upcoming?: readonly UpcomingOpening[],
   catalog?: readonly CatalogSlope[],
   noticeOpen?: NoticeOpen,
+  suspendedSlopes?: readonly string[],
 ): SlopeBoard | null {
   // 수집 실패는 '미개방'으로 보이면 안 되지만, 공식 코스 목록(catalog)이 있으면 그 목록으로 형식을 갖춰 보여준다.
   const usable = entry && entry.status !== 'error' && entry.status !== 'skipped' ? entry : undefined
@@ -402,12 +407,15 @@ export function buildSlopeBoard(
   // 그날 수집된 자료인데 목록만 비었으면 '전부 미개방'이 아니라 '정보 미확인(?)'으로 보여 준다.
   const openedWithoutRows = !!usable && !live && usable.status === 'partial' && usable.sourceDate === today && !notice
   const preseason = badge === null && !openedWithoutRows && !notice
-  const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>): SlopeChip => {
+  const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>, suspendedNames: ReadonlySet<string>): SlopeChip => {
     if (preseason) return { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
     // 공지에 있는 3면만 개방, 나머지는 미개방. 공지에 없는 코스를 '정보 미확인(?)'으로 남기지 않는다.
     if (notice) return { name, status: notice.has(name) ? 'open' : 'closed', nightOnly: false }
-    return toChip(name, rows, upcomingNames)
+    return toChip(name, rows, upcomingNames, suspendedNames)
   }
+
+  // 기상 등으로 임시 중단된 슬로프(손입력 cams.ts). 이름은 공식 현황 표기와 글자까지 같아야 붙는다.
+  const suspendedNames = new Set(suspendedSlopes ?? [])
 
   const byName = new Map<string, SlopeRow[]>()
   for (const row of slopes) byName.set(row.name, [...(byName.get(row.name) ?? []), row])
@@ -418,7 +426,7 @@ export function buildSlopeBoard(
   const byLevel = new Map<string, SlopeChip[]>()
   for (const [name, rows] of byName) {
     const level = rows[0].level ?? ''
-    byLevel.set(level, [...(byLevel.get(level) ?? []), toBoardChip(name, rows, upcomingNames)])
+    byLevel.set(level, [...(byLevel.get(level) ?? []), toBoardChip(name, rows, upcomingNames, suspendedNames)])
   }
   const rank = (level: string) => (LEVEL_ORDER.includes(level) ? LEVEL_ORDER.indexOf(level) : LEVEL_ORDER.length)
   const groups = [...byLevel] // sort는 안정 정렬이라 모르는 등급끼리는 처음 나온 순서가 유지된다
