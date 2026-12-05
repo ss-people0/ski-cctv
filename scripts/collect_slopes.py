@@ -673,6 +673,13 @@ def alpensia() -> dict[str, Any]:
 # 화면 표의 칸도 같은 값으로 그린다(페이지 청크 `operatingTimes`: 주간=`aftn`, 야간/심야=`mngt`+`angt`).
 # 11/25에 '개발자 도구 차단'으로 skip 했던 것은 개장 전 렌더 청크가 404였던 시기의 일이다.
 WELLI_PAGE = "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope"
+# 공식 시간표(cams.ts hours와 같은 값). 슬로프 네비가 '지금이 주간/야간인지'를 이 줄로 정한다.
+# shortcut: 면마다 다른 시간(19:00~21:00 등)은 반영 안 함, 공홈이 시간표를 바꾸면 여기와 cams.ts를 같이 고친다.
+WELLI_HOURS = [
+    {"label": "주간", "value": "09:00~16:30"},
+    {"label": "정설", "value": "16:30~18:30"},
+    {"label": "야간", "value": "18:30~22:00"},
+]
 
 # 공식 표에 실제로 나오는 19면. 응답에는 `E+`·`Z1` 레코드도 있지만 공식 표에도 cams.ts 카탈로그에도 없어 뺀다.
 # 값은 cams.ts `slopeCatalog`의 이름과 글자까지 같아야 화면이 한 면으로 묶는다(그래서 난이도는 여기서 주지 않고
@@ -924,8 +931,8 @@ def parse_wellihilli(payload: Any) -> tuple[list[dict[str, Any]], list[dict[str,
 def wellihilli() -> dict[str, Any]:
     """공홈 '슬로프 오픈현황'(Nuxt SSR). 표와 같은 값을 `window.__NUXT__`에서 읽는다.
 
-    운영시간은 슬로프마다 따로 적혀 있어(특정 면만 19:00~21:00 등) 여기서 주지 않는다 — 화면은 cams.ts의
-    공식 시간표(주간·정설·야간)를 그대로 쓴다. 상태·갱신 시각만 수집한다.
+    운영시간은 슬로프마다 따로 적혀 있어(특정 면만 19:00~21:00 등) 공홈에서 읽지 않고, 공식 시간표(`WELLI_HOURS`,
+    cams.ts와 같은 값)를 고정으로 싣는다. 슬로프 네비가 주간/야간을 가리려면 `hours`가 있어야 한다.
     """
     out = base("wellihilli", "웰리힐리파크", WELLI_PAGE)
     status, html = get(WELLI_PAGE)
@@ -944,6 +951,7 @@ def wellihilli() -> dict[str, Any]:
 
     out["slopes"] = slopes
     out["lifts"] = lifts
+    out["hours"] = [dict(row) for row in WELLI_HOURS]
     out["sourceDate"] = stamp[:10] if stamp else None
     if stamp:
         out["siteUpdatedAt"] = stamp

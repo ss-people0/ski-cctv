@@ -862,6 +862,11 @@ class WellihilliCollectTest(unittest.TestCase):
         self.assertEqual(out["slopes"][13], {"name": "D+", "day": "OPEN", "night": "OPEN"})
         self.assertIn("A1 펀파크", out["note"])
 
+    def test_carries_official_day_and_night_hours_for_the_navi(self):
+        labels = {row["label"]: row["value"] for row in self.collect()["hours"]}
+        self.assertEqual(labels["주간"], "09:00~16:30")
+        self.assertEqual(labels["야간"], "18:30~22:00")
+
     def test_http_error_is_reported_not_raised(self):
         out = self.collect(status=503)
         self.assertEqual(out["status"], "error")
