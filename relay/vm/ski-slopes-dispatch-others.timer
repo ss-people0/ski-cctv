@@ -1,0 +1,13 @@
+[Unit]
+Description=15분마다 슬로프 수집 시작 (휘팍 제외, 08~18시 KST)
+
+[Timer]
+# 02·17·32·47분. 휘팍 타이머(10·40분)와 어긋나게 잡아 같은 워크플로 대기열에서 서로 밀어내지 않게 한다.
+OnCalendar=*-*-* 08..17:02/15:00 Asia/Seoul
+RandomizedDelaySec=20
+AccuracySec=1s
+Persistent=false
+Unit=ski-slopes-dispatch@exclude-phoenix.service
+
+[Install]
+WantedBy=timers.target

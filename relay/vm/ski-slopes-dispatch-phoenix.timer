@@ -1,0 +1,13 @@
+[Unit]
+Description=30분마다 휘팍 슬로프 수집 시작 (08~18시 KST) — 문제 생기면 이 타이머를 끄고 워크플로의 휘팍 cron(하루 3회)을 되살린다
+
+[Timer]
+# 10·40분. robots.txt가 /api/ 금지라 30분보다 촘촘하게 하지 않는다.
+OnCalendar=*-*-* 08..17:10/30:00 Asia/Seoul
+RandomizedDelaySec=20
+AccuracySec=1s
+Persistent=false
+Unit=ski-slopes-dispatch@phoenix.service
+
+[Install]
+WantedBy=timers.target

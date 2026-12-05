@@ -59,6 +59,17 @@ GitHub 예약 실행은 자주 빠져서 `Collect weather alerts`를 5분마다 
 - 토큰: fine-grained PAT(저장소 `ski-cctv`만, **Actions: Read and write**, **만료 1년 → 2027-12-01쯤 갱신**)를 서버 `/etc/ski-relay/gh-header`(root 전용 600, 한 줄 `Authorization: Bearer …`)에 둔다. 서비스는 `LoadCredential`로만 읽어 명령줄에 안 나온다. **토큰을 대화·저장소에 붙여 넣지 말 것.** 갱신: 새 토큰을 복사한 뒤 맥에서 `bash relay/vm/put-gh-token.sh`(클립보드 → 서버, 끝나면 클립보드 비움).
 - 서버가 멈추면 수집도 멈춘다(3시간 넘으면 화면이 특보 띠를 숨김 — 틀린 정보를 안 보여 줌). 급하면 cron-job.org 작업의 정지를 풀거나 새 토큰으로 다시 만든다.
 
+## 슬로프 수집 신호 (2026-12-05)
+
+`Collect slope status`도 GitHub 예약이 빠져서(12-05 15:17 실행 누락 → 비 닫힘 반영 지연) VM 타이머로 깨운다. 알림용과 같은 토큰(`gh-header`)을 쓴다.
+
+- `ski-slopes-dispatch@.service`(템플릿, `%i` = 워크플로 입력 `resorts`) + 타이머 둘:
+  - `ski-slopes-dispatch-others.timer` → `@exclude-phoenix`: 휘팍 뺀 곳, 08~18시 KST **02·17·32·47분**
+  - `ski-slopes-dispatch-phoenix.timer` → `@phoenix`: 휘팍만, 08~18시 KST **10·40분**(robots.txt가 `/api/` 금지 → 더 촘촘히 하지 않는다)
+- 성공은 **HTTP 204**(`journalctl -u 'ski-slopes-dispatch@*'`).
+- 휘팍이 막히면(연속 2번 실패 → Actions 실행이 빨갛게 끝나 메일) `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer` 후 워크플로 주석의 휘팍 cron(하루 3회)을 되살린다.
+- 설치: `sudo cp relay/vm/ski-slopes-dispatch* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now ski-slopes-dispatch-others.timer ski-slopes-dispatch-phoenix.timer`
+
 ## 배포·운영
 
 ```bash

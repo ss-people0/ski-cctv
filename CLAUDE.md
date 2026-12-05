@@ -83,7 +83,9 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 **슬로프 현황 = 자동 수집.** 직접 입력하는 게 아니라 로봇이 각 스키장 공식 페이지에서 긁어온다.
 
-- `collect-slopes.yml`: 휘팍 뺀 나머지 **매시 08:17~17:17 KST**(`17 23,0-8 * * *`, `--exclude phoenix`) + 휘팍만 **09:47/12:47/16:47**(`47 0,3,7 * * *`) + 수동(전체). `scripts/collect_slopes.py` 실행 → `public/data/slopes.json` 갱신 → 바뀌면 커밋(2026-11-30부터 push 전 `pull --rebase` 대신 최신 `main`으로 맞춘 뒤 재수집, 아래 "2026-11-30 정리").
+- `collect-slopes.yml`: **2026-12-05부터 오라클 VM 타이머가 주 방아쇠**(`relay/vm/ski-slopes-dispatch@.service` + `-others.timer` 휘팍 뺀 곳 **15분마다 08~18시 KST** / `-phoenix.timer` 휘팍만 **30분마다**). 워크플로 입력 `resorts`(비움=전체 · `exclude-phoenix` · `phoenix`)로 고른다. GitHub 예약은 예비로 휘팍 뺀 나머지 매시 08:17~17:17(`17 23,0-8 * * *`)만 남김 — 휘팍 하루 3회 cron(`47 0,3,7 * * *`, 09:47/12:47/16:47)은 **주석으로 보관**(휘팍 타이머를 끄면 되살린다). 수동 실행은 비우면 전체.
+  - **휘팍 실패 신호**: 11~2월엔 실패해도 `stick_open`이 지난 값을 남겨 티가 안 난다 → `mark_failures`가 휘팍 항목에 `failStreak`·`lastError`·`lastErrorAt`을 붙이고, **연속 2번 실패하면 종료 코드 3**(커밋·push는 끝까지 하고 실행만 빨강 → GitHub 메일). 성공하면 필드가 저절로 사라진다. 휘팍 robots.txt `/api/` 금지라 막히면 타이머를 끄고 하루 3회로 되돌린다.
+  - 위 `scripts/collect_slopes.py` 실행 → `public/data/slopes.json` 갱신 → 바뀌면 커밋(2026-11-30부터 push 전 `pull --rebase` 대신 최신 `main`으로 맞춘 뒤 재수집, 아래 "2026-11-30 정리").
   - **시즌 중(11~2월) 개방 고정**(`stick_open`, 2026-11-27): 지난 수집에서 연 주간 슬로프는 사이트가 CLOSE를 띄워도 OPEN 유지, 수집 실패(error/빈 목록)면 지난 값 그대로. 야간·3월 이후는 실시간. 지난 시즌 값(기준일 7일 넘음, `SAME_SEASON_DAYS`)은 안 물려받음. 사용자 의견: "한 번 열리면 시즌 끝날 때까지 열려 있다". 위험: 시즌 중 실제 폐쇄(눈 부족 등)는 화면에 안 나옴.
   - 이번에 안 모은 리조트는 `keep_uncollected`가 **기존 값을 유지**(안 하면 휘팍이 파일에서 지워져 숨김됨).
   - 정각 cron은 GitHub가 밀리거나 빠뜨림(2026-11-26 09/10시 수집 누락 → 용평 하루 종일 숨김) → 정각 피하고 매시로 둠.

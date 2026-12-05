@@ -5,9 +5,15 @@ on:
     # GitHub cron은 UTC(KST-9). 정각은 실행이 밀리거나 빠지기 쉬워 :17, :47을 쓴다.
     # 휘팍 빼고 매시: 08:17~17:17 KST (23,0~8 UTC). 한두 번 빠져도 그날 값이 남게 한다.
     - cron: "17 23,0-8 * * *"
-    # 휘팍만 하루 3회(robots.txt가 /api/ 금지 → 저빈도): 09:47 / 12:47 / 16:47 KST.
-    - cron: "47 0,3,7 * * *"
+    # 휘팍은 예약에서 뺐다: VM 타이머(ski-slopes-dispatch-phoenix)가 30분마다 resorts=phoenix로 깨운다.
+    # (robots.txt가 /api/ 금지 → 저빈도. 문제가 생기면 이 VM 타이머를 끄고 아래 휘팍 cron을 되살린다.)
+    #   - cron: "47 0,3,7 * * *"   # 09:47 / 12:47 / 16:47 KST, SLOPE_ARGS=phoenix
   workflow_dispatch:
+    inputs:
+      resorts:
+        description: "비우면 전체. exclude-phoenix = 휘팍 빼고, phoenix = 휘팍만"
+        required: false
+        default: ""
 
 concurrency:
   group: collect-slopes
@@ -29,11 +35,15 @@ jobs:
       - name: Pick resorts
         env:
           SCHEDULE: ${{ github.event.schedule }}
+          INPUT_RESORTS: ${{ inputs.resorts }}
         run: |
-          case "$SCHEDULE" in
-            "47 0,3,7 * * *") echo "SLOPE_ARGS=phoenix" >> "$GITHUB_ENV" ;;
+          # 예약 실행은 휘팍을 뺀다. 수동·VM 호출은 resorts 입력으로 고르고, 비면 전체.
+          if [ -n "$SCHEDULE" ]; then INPUT_RESORTS="exclude-phoenix"; fi
+          case "$INPUT_RESORTS" in
+            phoenix) echo "SLOPE_ARGS=phoenix" >> "$GITHUB_ENV" ;;
+            exclude-phoenix) echo "SLOPE_ARGS=--exclude phoenix" >> "$GITHUB_ENV" ;;
             "") echo "SLOPE_ARGS=" >> "$GITHUB_ENV" ;;
-            *) echo "SLOPE_ARGS=--exclude phoenix" >> "$GITHUB_ENV" ;;
+            *) echo "::error::알 수 없는 resorts 입력: $INPUT_RESORTS"; exit 1 ;;
           esac
       - name: Collect and commit
         run: |
@@ -47,16 +57,19 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --quiet origin main
             git reset --hard --quiet origin/main
-            python3 scripts/collect_slopes.py $SLOPE_ARGS --out public/data/slopes.json
+            # 종료 코드 3 = 휘팍 연속 실패. 커밋·push는 끝까지 하고 마지막에 실행만 빨갛게 끝낸다(메일 알림).
+            rc=0
+            python3 scripts/collect_slopes.py $SLOPE_ARGS --out public/data/slopes.json || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then exit "$rc"; fi
             git add public/data/slopes.json
             if git diff --cached --quiet; then
               echo "slopes.json 변경 없음"
-              exit 0
+              exit "$rc"
             fi
             git commit --quiet -m "chore: update slope status"
             if git push --quiet origin HEAD:main; then
               echo "push 완료 (시도 $attempt)"
-              exit 0
+              exit "$rc"
             fi
             echo "::warning::push가 거절됨 (시도 $attempt/3) — 최신 main에서 다시 수집합니다"
             sleep $((attempt * 5))

@@ -1411,6 +1411,29 @@ RESORTS = {
 }
 
 
+# 수집이 실패해도 stick_open이 지난 값을 남겨 겉으론 티가 안 난다 → 실패를 따로 세어 둔다.
+# 휘팍은 공식 robots.txt가 /api/ 금지라 막힐 수 있다. 연속 실패가 ALERT_STREAK 번이면 실행을 실패로 끝낸다.
+WATCHED_RESORTS = {"phoenix"}
+ALERT_STREAK = 2
+EXIT_WATCHED_FAILED = 3
+
+
+def mark_failures(
+    raw: list[dict[str, Any]], final: list[dict[str, Any]], previous: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """감시 리조트가 이번에 실패했으면 failStreak(연속 실패)·lastError를 붙인다. 성공하면 새 값에 없으니 저절로 지워진다."""
+    failed = {r["id"]: r for r in raw if r["id"] in WATCHED_RESORTS and r.get("status") == "error"}
+    marked = []
+    for r in final:
+        f = failed.get(r["id"])
+        if f is None:
+            marked.append(r)
+            continue
+        streak = (previous.get(r["id"]) or {}).get("failStreak", 0) + 1
+        marked.append({**r, "failStreak": streak, "lastError": f.get("error"), "lastErrorAt": now_kst().isoformat(timespec="seconds")})
+    return marked
+
+
 def keep_uncollected(collected: list[dict[str, Any]], previous_path: str) -> list[dict[str, Any]]:
     """이번에 안 모은 리조트(휘팍은 하루 3회만 모음)는 기존 파일 값을 남겨 화면에서 사라지지 않게 한다."""
     try:
@@ -1515,8 +1538,9 @@ def main() -> int:
     if args.out:
         previous = read_previous(args.out)
         today = today_kst()
-        result["resorts"] = [stick_open(r, previous.get(r["id"]), today, r["id"]) for r in result["resorts"]]
-        result["resorts"] = keep_uncollected(result["resorts"], args.out)
+        raw = result["resorts"]
+        stuck = [stick_open(r, previous.get(r["id"]), today, r["id"]) for r in raw]
+        result["resorts"] = mark_failures(raw, keep_uncollected(stuck, args.out), previous)
     text = json.dumps(result, ensure_ascii=False, indent=None if args.compact else 1)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
@@ -1524,7 +1548,11 @@ def main() -> int:
         print(f"{args.out} 에 저장 ({len(result['resorts'])}곳)", file=sys.stderr)
     else:
         print(text)
-    return 0
+    collected = {r["id"] for r in raw} if args.out else set()
+    down = [r for r in result["resorts"] if r["id"] in collected and r.get("failStreak", 0) >= ALERT_STREAK]
+    for r in down:
+        print(f"::error::{r['name']} 수집이 {r['failStreak']}번 연속 실패: {r.get('lastError')} (지난 값을 유지 중)", file=sys.stderr)
+    return EXIT_WATCHED_FAILED if down else 0
 
 
 if __name__ == "__main__":

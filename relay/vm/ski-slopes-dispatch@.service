@@ -1,0 +1,34 @@
+[Unit]
+Description=GitHub 'Collect slope status' 워크플로 시작 신호 (resorts=%i)
+Documentation=https://github.com/ss-people0/ski-cctv
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# 템플릿: %i = 워크플로 입력 resorts(exclude-phoenix | phoenix). 토큰은 root만 읽는 /etc/ski-relay/gh-header 한 줄("Authorization: Bearer ...")에서 받는다.
+# systemd가 이 서비스 안에서만 보이는 임시 폴더(%d)로 넘겨 주므로 다른 프로세스·명령줄에는 안 나온다.
+DynamicUser=yes
+LoadCredential=gh-header:/etc/ski-relay/gh-header
+ExecStart=/usr/bin/curl --silent --show-error --fail-with-body --max-time 20 --retry 2 --retry-delay 5 \
+  -o /dev/null -w "dispatch http=%%{http_code}" \
+  -X POST \
+  -H @%d/gh-header \
+  -H "Accept: application/vnd.github+json" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  -H "User-Agent: ski-relay-vm" \
+  -H "Content-Type: application/json" \
+  -d '{"ref":"main","inputs":{"resorts":"%i"}}' \
+  https://api.github.com/repos/ss-people0/ski-cctv/actions/workflows/collect-slopes.yml/dispatches
+TimeoutStartSec=60
+MemoryMax=50M
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+SystemCallArchitectures=native

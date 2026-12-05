@@ -14,6 +14,7 @@ from collect_slopes import (
     alpensia_current_season,
     apply_yongpyong_lifts,
     keep_uncollected,
+    mark_failures,
     konjiam_slope_name,
     muju_slope_name,
     o2_slope_name,
@@ -891,6 +892,30 @@ class WellihilliCatalogTest(unittest.TestCase):
         names = re.findall(r"\{ name: '([^']+)', level:", block.group(1))
         self.assertEqual(len(names), 19)
         self.assertEqual(sorted(names), sorted(WELLI_SLOPES.values()))
+
+
+class MarkFailuresTest(unittest.TestCase):
+    """휘팍처럼 감시하는 곳이 수집에 실패하면 연속 실패 횟수를 남긴다(지난 값은 그대로 두고)."""
+
+    def test_error_counts_up_from_previous_streak(self):
+        raw = [{"id": "phoenix", "status": "error", "error": "HTTP 403"}]
+        final = [{"id": "phoenix", "status": "ok", "slopes": [1]}]  # stick_open이 지난 값을 돌려준 상태
+        previous = {"phoenix": {"failStreak": 1}}
+        out = mark_failures(raw, final, previous)
+        self.assertEqual(out[0]["failStreak"], 2)
+        self.assertEqual(out[0]["lastError"], "HTTP 403")
+        self.assertEqual(out[0]["slopes"], [1])  # 화면에 쓰는 값은 그대로
+        self.assertNotIn("failStreak", final[0])  # 원본은 바꾸지 않는다
+
+    def test_first_failure_starts_at_one(self):
+        raw = [{"id": "phoenix", "status": "error", "error": "x"}]
+        out = mark_failures(raw, [{"id": "phoenix", "status": "ok"}], {})
+        self.assertEqual(out[0]["failStreak"], 1)
+
+    def test_success_and_unwatched_resorts_are_untouched(self):
+        raw = [{"id": "phoenix", "status": "ok"}, {"id": "jisan", "status": "error", "error": "x"}]
+        final = [{"id": "phoenix", "status": "ok"}, {"id": "jisan", "status": "error"}]
+        self.assertEqual(mark_failures(raw, final, {"phoenix": {"failStreak": 5}}), final)
 
 
 if __name__ == "__main__":
