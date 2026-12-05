@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-06T08:10:16+09:00",
+ "generatedAt": "2026-12-06T08:17:10+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
    "id": "yongpyong",
    "name": "모나용평",
    "sourceUrl": "https://yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-   "fetchedAt": "2026-12-06T08:02:25+09:00",
+   "fetchedAt": "2026-12-06T08:17:10+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [
@@ -28,13 +28,14 @@
      "name": "옐로우",
      "level": "초급",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "뉴옐로우",
      "level": "초급",
-     "day": "CLOSE",
-     "night": "CLOSE"
+     "day": "OPEN",
+     "night": "CLOSE",
+     "byLift": true
     },
     {
      "name": "메가그린",
@@ -46,7 +47,7 @@
      "name": "핑크",
      "level": "초중급",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "골드파라다이스",
@@ -106,7 +107,7 @@
      "name": "뉴레드",
      "level": "상급",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "뉴골드",
@@ -136,7 +137,7 @@
      "name": "레드",
      "level": "최상급",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "실버",
@@ -170,7 +171,7 @@
     {
      "name": "레드",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "뉴레드",
@@ -180,16 +181,16 @@
     {
      "name": "핑크",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "옐로우",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "뉴옐로우",
-     "day": "CLOSE",
+     "day": "OPEN",
      "night": "CLOSE"
     },
     {
@@ -226,13 +227,13 @@
    "note": null,
    "error": null,
    "httpStatus": 200,
-   "nightOpen": true
+   "nightOpen": false
   },
   {
    "id": "high1",
    "name": "하이원리조트",
    "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-   "fetchedAt": "2026-12-06T08:02:26+09:00",
+   "fetchedAt": "2026-12-06T08:17:11+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -433,7 +434,7 @@
    "id": "jisan",
    "name": "지산리조트",
    "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-   "fetchedAt": "2026-12-06T08:02:29+09:00",
+   "fetchedAt": "2026-12-06T08:17:13+09:00",
    "sourceDate": "2026-03-01",
    "status": "ok",
    "hours": [
@@ -758,7 +759,7 @@
    "id": "gangchon",
    "name": "엘리시안 강촌",
    "sourceUrl": "https://api.elysian.co.kr/api/v1/resort-Intro/slope-list",
-   "fetchedAt": "2026-12-06T08:02:31+09:00",
+   "fetchedAt": "2026-12-06T08:17:15+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [],
@@ -846,7 +847,7 @@
    "id": "alpensia",
    "name": "알펜시아",
    "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-   "fetchedAt": "2026-12-06T08:02:32+09:00",
+   "fetchedAt": "2026-12-06T08:17:16+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [],
@@ -924,8 +925,8 @@
    "id": "wellihilli",
    "name": "웰리힐리파크",
    "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-   "fetchedAt": "2026-12-05T23:22:11+09:00",
-   "sourceDate": "2026-12-05",
+   "fetchedAt": "2026-12-06T08:17:17+09:00",
+   "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [
     {
@@ -995,7 +996,7 @@
     {
      "name": "D1",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "D2 하프파이프",
@@ -1009,7 +1010,7 @@
     },
     {
      "name": "D+",
-     "day": "CLOSE",
+     "day": "OPEN",
      "night": "CLOSE"
     },
     {
@@ -1046,7 +1047,7 @@
     },
     {
      "name": "패밀리",
-     "day": "CLOSE",
+     "day": "OPEN",
      "night": "CLOSE"
     },
     {
@@ -1057,7 +1058,7 @@
     {
      "name": "델타",
      "day": "OPEN",
-     "night": "OPEN"
+     "night": "CLOSE"
     },
     {
      "name": "챌린지",
@@ -1080,17 +1081,17 @@
      "night": "CLOSE"
     }
    ],
-   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-05 16:25:05",
+   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-06 07:38:30",
    "error": null,
    "httpStatus": 200,
-   "siteUpdatedAt": "2026-12-05 16:25:05",
-   "nightOpen": true
+   "siteUpdatedAt": "2026-12-06 07:38:30",
+   "nightOpen": false
   },
   {
    "id": "vivaldi",
    "name": "비발디파크",
    "sourceUrl": "https://www.sonohotelsresorts.com/skiboard",
-   "fetchedAt": "2026-12-06T08:02:36+09:00",
+   "fetchedAt": "2026-12-06T08:17:21+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [
@@ -1163,7 +1164,7 @@
     {
      "name": "테크노Ⅰ",
      "level": "중상급",
-     "day": "OPEN",
+     "day": "CLOSE",
      "night": "CLOSE",
      "dawn": "CLOSE"
     },
@@ -1192,7 +1193,7 @@
    "id": "muju",
    "name": "무주 덕유산",
    "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp?g=S&n_date=2026-12-06",
-   "fetchedAt": "2026-12-06T08:02:37+09:00",
+   "fetchedAt": "2026-12-06T08:17:22+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [],
@@ -1358,7 +1359,7 @@
    "id": "o2",
    "name": "오투",
    "sourceUrl": "https://o2resort.com/SKI/slopeOpen.jsp",
-   "fetchedAt": "2026-12-06T08:02:38+09:00",
+   "fetchedAt": "2026-12-06T08:17:23+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1446,7 +1447,7 @@
    "id": "konjiam",
    "name": "곤지암",
    "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-   "fetchedAt": "2026-12-06T08:02:39+09:00",
+   "fetchedAt": "2026-12-06T08:17:24+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1516,7 +1517,7 @@
    "id": "oakvalley",
    "name": "오크밸리",
    "sourceUrl": "https://api.oakvalley.co.kr/api/v1/skis/slopes",
-   "fetchedAt": "2026-12-06T08:02:40+09:00",
+   "fetchedAt": "2026-12-06T08:17:26+09:00",
    "sourceDate": null,
    "status": "stale",
    "hours": [],
@@ -1546,7 +1547,7 @@
    "id": "edenvalley",
    "name": "에덴밸리",
    "sourceUrl": "https://www.edenvalley.co.kr/",
-   "fetchedAt": "2026-12-06T08:02:41+09:00",
+   "fetchedAt": "2026-12-06T08:17:27+09:00",
    "sourceDate": null,
    "status": "skipped",
    "hours": [],
