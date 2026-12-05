@@ -296,12 +296,14 @@ test('공식 페이지 링크는 웹캠·CCTV 페이지가 아니라 스키장 �
 
 // 2026-12-04: 빨간 '✕ 임시중단' 표시는 공식 현황(slopes.json)의 슬로프 이름과 글자까지 같아야 칩에 붙는다.
 // 이름을 고치거나 공식 표기가 바뀌면 조용히 안 붙는 대신 여기서 먼저 걸리게 한다.
-test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 비발디 재즈·휘닉스 익스트림파크 두 곳만이다', () => {
+// 2026-12-05: 같은 표시를 상시 중단(비발디 재즈·휘닉스 익스트림파크)에 더해, 그날 비로 닫힌 슬로프에도 쓴다
+// (모나용평 뉴옐로우 · 웰리힐리 B2·D+). 공식 현황이 다시 OPEN이 되면 저절로 풀리므로 목록에 남아 있어도 된다.
+test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 비발디·휘닉스·모나용평·웰리힐리 네 곳이다', () => {
   const file = JSON.parse(readFileSync('public/data/slopes.json', 'utf8')) as {
     resorts: { id: string; slopes: { name: string }[] }[]
   }
   const suspended = resorts.filter((r) => r.suspendedSlopes?.length)
-  expect(suspended.map((r) => r.id).sort()).toEqual(['phoenix', 'vivaldi'])
+  expect(suspended.map((r) => r.id).sort()).toEqual(['phoenix', 'vivaldi', 'wellihilli', 'yongpyong'])
   for (const resort of suspended) {
     const entry = file.resorts.find((r) => r.id === resort.id)
     expect(entry, `${resort.id}: slopes.json에 없다`).toBeTruthy()
@@ -310,6 +312,8 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
   }
   expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toEqual(['재즈'])
   expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual(['익스트림 파크(킥커 존)', '익스트림 파크(파크 존)'])
+  expect(resorts.find((r) => r.id === 'yongpyong')!.suspendedSlopes).toEqual(['뉴옐로우'])
+  expect(resorts.find((r) => r.id === 'wellihilli')!.suspendedSlopes).toEqual(['B2', 'D+'])
 })
 
 // 슬로프 네비(beta) 버튼은 지금 만든 용평·하이원·웰리힐리에만 붙는다(2026-12-02 사용자 요청, 12-03 하이원 추가). 다른 스키장은 아직 네비가 없다.
