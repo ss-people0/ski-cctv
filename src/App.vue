@@ -8,7 +8,7 @@ import WeatherIcon from './components/WeatherIcon.vue'
 import WeeklyWeather from './components/WeeklyWeather.vue'
 import X6Mark from './components/X6Mark.vue'
 import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
-import { resorts } from './data/cams'
+import { resorts, type Resort } from './data/cams'
 import { isPlayable, sortResorts } from './data/sortResorts'
 import { buildSlopeBoard, dayPlan, dayPlanLine, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
@@ -194,6 +194,22 @@ const firstTel = (tel: string) => tel.match(/[\d-]+/)?.[0] ?? tel
 
 // 카드 이름 영역에 스키장 테마색(배경/글자)을 CSS 변수로 넘긴다.
 const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--theme-fg': themeOf(id).foreground })
+
+// 헬멧 착용 기준 배지: 누끼 아이콘 + 짧은 말. 모나용평은 '자율'과 '레인보우' 둘을 나란히 붙인다.
+type HelmetBadge = { kind: 'required' | 'optional' | 'rainbow'; text: string; title: string }
+const helmetBadges = (resort: Resort): HelmetBadge[] => {
+  const policy = resort.helmetPolicy
+  if (!policy) return []
+  const badges: HelmetBadge[] = [
+    policy.level === 'required'
+      ? { kind: 'required', text: '필수', title: '헬멧 착용 필수' }
+      : { kind: 'optional', text: '자율', title: '헬멧 착용 자율' },
+  ]
+  if (policy.rainbowRequired) {
+    badges.push({ kind: 'rainbow', text: '레인보우', title: '레인보우존은 헬멧 착용 필수' })
+  }
+  return badges
+}
 </script>
 
 <template>
@@ -308,6 +324,20 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
         <div class="detail-head">
           <h2>{{ currentResort.name }}</h2>
           <span class="region">{{ currentResort.region }}</span>
+          <!-- 헬멧 착용 기준: 이름·지역 줄의 오른쪽 빈 자리 -->
+          <span v-if="helmetBadges(currentResort).length" class="helmet-row">
+            <span
+              v-for="badge in helmetBadges(currentResort)"
+              :key="badge.kind"
+              class="helmet-badge"
+              :class="badge.kind"
+              :aria-label="badge.title"
+              :title="badge.title"
+            >
+              <img :src="`helmet/helmet-${badge.kind}.png`" alt="" width="18" height="18" />
+              <span>{{ badge.text }}</span>
+            </span>
+          </span>
         </div>
 
         <div class="detail-body">
@@ -346,7 +376,7 @@ const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--th
             </div>
             <!-- 슬로프 네비(beta): 연락처 카드 오른쪽 큰 카드. 좁은 화면에서는 아래로 내려온다. 지금은 용평·웰리힐리만. -->
             <a v-if="currentResort.navi" class="navi-card" :href="currentResort.navi" target="_blank" rel="noopener noreferrer">
-              <span class="navi-icon" aria-hidden="true">🧭</span>
+              <img class="navi-icon" :src="'navi/navi-arrow.png'" alt="" aria-hidden="true" width="30" height="30" />
               <span class="navi-text">
                 <span class="navi-name">슬로프 네비</span>
                 <span class="navi-beta">beta</span>

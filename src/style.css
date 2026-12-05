@@ -107,6 +107,12 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 6px 6px; }
 .detail-head h2 { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
 .region { color: var(--muted); font-size: 0.95rem; }
+/* 헬멧 착용 기준 배지: 이름·지역 줄 오른쪽 빈 자리에 붙는다. 자리가 모자라면 다음 줄로 내려와 오른쪽 정렬. */
+.helmet-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-left: auto; }
+.helmet-badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 2px 6px rgba(70, 55, 130, 0.06); font-size: 0.78rem; font-weight: 700; line-height: 1; color: #4a4d63; white-space: nowrap; }
+.helmet-badge img { display: block; width: 18px; height: 18px; object-fit: contain; }
+/* 착용 필수(필수·레인보우)는 붉은 기운으로, 자율은 중립으로 — 흰 헬멧 그림도 배경에 묻히지 않는다. */
+.helmet-badge.required, .helmet-badge.rainbow { border-color: #ded7fb; background: #f2effe; color: #5a4bc8; }
 
 .detail-body { display: flex; flex-direction: column; }
 /* 슬로프 운영 현황 카드 틀(내용은 SlopeStatusCard.vue) */
@@ -123,7 +129,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
   box-shadow: 0 8px 22px rgba(100, 86, 216, 0.28); transition: transform 0.15s, box-shadow 0.15s;
 }
 .navi-card:hover, .navi-card:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(100, 86, 216, 0.36); }
-.navi-icon { font-size: 1.9rem; line-height: 1; }
+.navi-icon { display: block; flex: none; height: 30px; width: auto; filter: drop-shadow(0 2px 4px rgba(45, 32, 120, 0.28)); }
 .navi-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .navi-name { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .navi-beta { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }

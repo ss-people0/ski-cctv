@@ -5,6 +5,14 @@ import type { CatalogSlope, MonthSchedule, NightStart, NoticeOpen, PromoNotice, 
 
 export type CamStatus = 'active' | 'pending' | 'investigate';
 
+// 헬멧 착용 기준(스노우라이브 '26/27 스키장 헬멧 착용 기준' 표).
+// level: 'required' = 전 구역 착용 필수 / 'optional' = 착용 자율
+// rainbowRequired: 자율인 곳에서 레인보우존만 착용 필수(모나용평)
+export interface HelmetPolicy {
+  level: 'required' | 'optional';
+  rainbowRequired?: boolean;
+}
+
 export type Cam = { id: string; name: string; status: CamStatus; group?: string } & ( // group: 상세 CCTV 목록 묶음 이름
   | { type: 'hls'; url: string; playLimitSec: number; popupUrl?: string; previewOnly?: true } // previewOnly: 상단 플레이어에서도 playLimitSec 뒤 멈춘다(중계 캠, 트래픽 절감). .m3u8 스트림 → hls.js (Safari는 네이티브 재생)
   | { type: 'vivaldi'; channel: number; serial: string; playLimitSec: number } // 비발디파크: hls가 아니라 소노 WESP SDK(WebSocket)로 재생한다
@@ -26,6 +34,7 @@ export interface Resort {
   emergency?: { label: string; tels: string[] }[]; // 사고 시 스키장 내 연락처(라벨당 번호 1개 이상)
   navi?: string; // 슬로프 네비(beta) 주소. 있으면 사고 시 연락처 카드 제목 줄 오른쪽에 버튼이 붙는다(2026-12-02: 용평·웰리힐리, 2026-12-03: 하이원 추가)
   symbol?: string; // 상세 상단의 공식 페이지 링크에 쓰는 리조트 심볼(public 기준 경로). 없으면 링크를 숨긴다
+  helmetPolicy?: HelmetPolicy; // 상세 이름 줄 오른쪽에 붙는 헬멧 착용 기준 배지
   hours?: SlopeHour[]; // 공식 공지에서 옮긴 운영시간. 자동 수집(slopes.json)이 없는 리조트에만 쓴다
   preopen?: boolean; // 이번 시즌 개장 전(개장일이 아직 공지되지 않은 곳). 화면은 주간·정설까지 모두 '미운영'으로 내리고,
   // 공식 현황에서 개방 슬로프가 하나라도 잡히면(수집 성공) 이 값을 지우지 않아도 저절로 운영 중으로 바뀐다.
@@ -74,6 +83,7 @@ export const resorts: readonly Resort[] = [
     id: 'yongpyong',
     name: '모나용평',
     region: '강원 평창',
+    helmetPolicy: { level: 'optional', rainbowRequired: true }, // 레인보우존만 착용 필수
     officialPage: 'https://www.yongpyong.co.kr/',
     seasonPass: 'X6+', // 2026-11-30 사용자 확인: X6+ 통합시즌권 6곳
     coord: { lat: 37.6459, lon: 128.6815 }, // 평창 대관령면
@@ -136,6 +146,7 @@ export const resorts: readonly Resort[] = [
     id: 'jisan',
     name: '지산리조트',
     region: '경기 이천',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.jisanresort.co.kr/w/ski/', // 도메인 루트는 골프(/w/golf/)로 보내서 스키 섹션을 쓴다
     seasonPass: 'X6+',
     coord: { lat: 37.2566, lon: 127.3607 }, // 이천 마장면
@@ -187,6 +198,7 @@ export const resorts: readonly Resort[] = [
     id: 'phoenix',
     name: '휘닉스 평창',
     region: '강원 평창',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://phoenixhnr.co.kr/',
     coord: { lat: 37.5847, lon: 128.3233 }, // 평창 봉평면
     symbol: 'symbols/phoenix.svg',
@@ -234,6 +246,7 @@ export const resorts: readonly Resort[] = [
     id: 'high1',
     name: '하이원리조트',
     region: '강원 정선',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://www.high1.com/ski/index.do',
     seasonPass: 'X6+',
     coord: { lat: 37.2096, lon: 128.8257 }, // 정선 고한읍
@@ -293,6 +306,7 @@ export const resorts: readonly Resort[] = [
     id: 'wellihilli',
     name: '웰리힐리파크',
     region: '강원 횡성',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.wellihillipark.com/',
     seasonPass: 'X6+',
     coord: { lat: 37.5066, lon: 128.2707 }, // 횡성 둔내면
@@ -379,6 +393,7 @@ export const resorts: readonly Resort[] = [
     id: 'alpensia',
     name: '알펜시아',
     region: '강원 평창',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.alpensia.com/',
     seasonPass: 'X6+',
     coord: { lat: 37.6565, lon: 128.6815 }, // 평창 대관령면
@@ -413,6 +428,7 @@ export const resorts: readonly Resort[] = [
     id: 'gangchon',
     name: '엘리시안강촌',
     region: '강원 춘천',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://www.elysian.co.kr/about-gangchon/ski', // 루트는 강촌·제주 선택 인트로라 강촌 스키 메인을 쓴다
     seasonPass: 'X6+',
     coord: { lat: 37.8139, lon: 127.6386 }, // 춘천 남산면
@@ -469,6 +485,7 @@ export const resorts: readonly Resort[] = [
     id: 'vivaldi',
     name: '비발디파크',
     region: '강원 홍천',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://www.sonohotelsresorts.com/skiboard',
     coord: { lat: 37.6481, lon: 127.6841 }, // 홍천 서면 팔봉리
     symbol: 'symbols/vivaldi.png',
@@ -541,6 +558,7 @@ export const resorts: readonly Resort[] = [
     id: 'muju',
     name: '무주 덕유산',
     region: '전북 무주',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://www.mdysresort.com/',
     coord: { lat: 35.8931, lon: 127.7435 }, // 무주 설천면 심곡리
     symbol: 'symbols/muju.png',
@@ -619,6 +637,7 @@ export const resorts: readonly Resort[] = [
     id: 'o2',
     name: '오투',
     region: '강원 태백',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://o2resort.com/',
     coord: { lat: 37.1706, lon: 128.9475 }, // 태백 서학로
     symbol: 'symbols/o2.png',
@@ -672,6 +691,7 @@ export const resorts: readonly Resort[] = [
     id: 'konjiam',
     name: '곤지암',
     region: '경기 광주',
+    helmetPolicy: { level: 'required' },
     officialPage: 'https://www.konjiamresort.co.kr/',
     coord: { lat: 37.3372, lon: 127.2953 }, // 광주 도척면
     symbol: 'symbols/konjiam.png',
@@ -722,6 +742,7 @@ export const resorts: readonly Resort[] = [
     id: 'oakvalley',
     name: '오크밸리',
     region: '강원 원주',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://oakvalley.co.kr/', // www는 301로 한 번 더 넘어간다
     coord: { lat: 37.4343, lon: 127.8175 }, // 원주 지정면 오크밸리1길 66
     symbol: 'symbols/oakvalley.png',
@@ -752,6 +773,7 @@ export const resorts: readonly Resort[] = [
     id: 'edenvalley',
     name: '에덴밸리',
     region: '경남 양산',
+    helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.edenvalley.co.kr/main.asp', // 루트는 골프 사이트로 넘어가서 리조트 메인을 쓴다
     coord: { lat: 35.4291, lon: 128.9845 }, // 양산 원동면 어실로
     symbol: 'symbols/edenvalley.png',

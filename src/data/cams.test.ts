@@ -321,3 +321,16 @@ test('슬로프 네비 주소는 용평·하이원·웰리힐리에만 있고 �
     expect(r.emergency?.length, `${r.id}: 버튼은 사고 시 연락처 카드 안에 붙는다`).toBeGreaterThan(0)
   }
 })
+
+// 2026-12-05: 상세 이름 줄의 헬멧 배지는 이 표(스노우라이브 '26/27 헬멧 착용 기준')를 그대로 그린다.
+// 새 리조트가 배지 없이 들어오거나 필수/자율이 뒤바뀌면 화면에서 조용히 틀리지 않게 여기서 먼저 잡는다.
+test('헬멧 착용 기준은 13곳 모두 있고, 필수 6곳·모나용평만 레인보우 필수다', () => {
+  expect(resorts).toHaveLength(13)
+  for (const resort of resorts) expect(resort.helmetPolicy, resort.id).toBeTruthy()
+  const required = resorts.filter((r) => r.helmetPolicy!.level === 'required').map((r) => r.id)
+  expect(required).toEqual(['high1', 'gangchon', 'vivaldi', 'muju', 'o2', 'konjiam'])
+  const optional = resorts.filter((r) => r.helmetPolicy!.level === 'optional').map((r) => r.id)
+  expect(optional).toEqual(['yongpyong', 'jisan', 'phoenix', 'wellihilli', 'alpensia', 'oakvalley', 'edenvalley'])
+  const rainbow = resorts.filter((r) => r.helmetPolicy!.rainbowRequired).map((r) => r.id)
+  expect(rainbow).toEqual(['yongpyong'])
+})
