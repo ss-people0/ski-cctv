@@ -1,12 +1,4 @@
 {
-  "updatedAt": "2026-12-05T14:50:50Z",
-  "alerts": [
-    {
-      "resortId": "muju",
-      "kind": "rain",
-      "level": "watch",
-      "issuedAt": "2026-12-05T23:50",
-      "zone": "무주군"
-    }
-  ]
+  "updatedAt": "2026-12-05T15:15:51Z",
+  "alerts": []
 }
