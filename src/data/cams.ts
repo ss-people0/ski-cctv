@@ -152,7 +152,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.jisanresort.co.kr/w/ski/', // 도메인 루트는 골프(/w/golf/)로 보내서 스키 섹션을 쓴다
     seasonPass: 'X6+',
-    coord: { lat: 37.2566, lon: 127.3607 }, // 이천 마장면
+    coord: { lat: 37.2145, lon: 127.3435 }, // 이천 마장면 지산 슬로프 중심(길안내 resort.json center, 2026-12-05). 예전 값(37.2566,127.3607)은 슬로프 북쪽 약 4km 골프장 쪽이었다
     symbol: 'symbols/jisan.png',
     emergency: [{ label: '응급후송', tels: ['031-644-1570'] }],
     navi: 'https://ss-people0.github.io/ski-navi-preview/jisan/',
