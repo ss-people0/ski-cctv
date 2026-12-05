@@ -32,7 +32,7 @@ export interface Resort {
   note?: string;
   coord?: { lat: number; lon: number }; // 날씨 조회용 스키장 위치
   emergency?: { label: string; tels: string[] }[]; // 사고 시 스키장 내 연락처(라벨당 번호 1개 이상)
-  navi?: string; // 슬로프 네비(beta) 주소. 있으면 사고 시 연락처 카드 제목 줄 오른쪽에 버튼이 붙는다(2026-12-02: 용평·웰리힐리, 2026-12-03: 하이원 추가)
+  navi?: string; // 슬로프 네비(beta) 주소. 있으면 사고 시 연락처 카드 제목 줄 오른쪽에 버튼이 붙는다(2026-12-02: 용평·웰리힐리, 2026-12-03: 하이원, 2026-12-05: 지산 추가)
   symbol?: string; // 상세 상단의 공식 페이지 링크에 쓰는 리조트 심볼(public 기준 경로). 없으면 링크를 숨긴다
   helmetPolicy?: HelmetPolicy; // 상세 이름 줄 오른쪽에 붙는 헬멧 착용 기준 배지
   hours?: SlopeHour[]; // 공식 공지에서 옮긴 운영시간. 자동 수집(slopes.json)이 없는 리조트에만 쓴다
@@ -155,6 +155,7 @@ export const resorts: readonly Resort[] = [
     coord: { lat: 37.2566, lon: 127.3607 }, // 이천 마장면
     symbol: 'symbols/jisan.png',
     emergency: [{ label: '응급후송', tels: ['031-644-1570'] }],
+    navi: 'https://ss-people0.github.io/ski-navi-preview/jisan/',
     // 공식 '슬로프 오픈 현황' 표의 난이도 줄 + '슬로프 맵' 코스 소개에서 옮김(2026-11-27 확인).
     // 자동 수집이 같은 표를 읽으므로 실시간 목록이 있으면 그쪽을 쓰고, 없을 때만 이 목록을 쓴다.
     // 코스 이름의 하이픈은 코스 구분처럼 보여 화면에서는 가운뎃점으로 쓴다(1-1 → 1·1). 수집기도 같은 이름으로 맞춘다.
