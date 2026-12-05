@@ -129,7 +129,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
   box-shadow: 0 8px 22px rgba(100, 86, 216, 0.28); transition: transform 0.15s, box-shadow 0.15s;
 }
 .navi-card:hover, .navi-card:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(100, 86, 216, 0.36); }
-.navi-icon { display: block; flex: none; height: 30px; width: auto; filter: drop-shadow(0 2px 4px rgba(45, 32, 120, 0.28)); }
+.navi-icon { display: block; flex: none; width: 30px; height: 30px; align-self: flex-start; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(45, 32, 120, 0.28)); }
 .navi-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .navi-name { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .navi-beta { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -138,6 +138,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* 한 줄을 다 쓰는 좁은 화면: 아이콘·글자·화살표를 가로로 늘어놓아 키가 너무 커지지 않게 한다. */
 @media (max-width: 480px) {
   .navi-card { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; }
+  .navi-icon { align-self: center; }
   .navi-text { flex: 1; }
   .navi-go { display: block; }
 }
