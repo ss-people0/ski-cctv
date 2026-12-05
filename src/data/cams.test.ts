@@ -143,13 +143,14 @@ test('웰리힐리는 자동 수집을 기준으로 두고 손입력 개방 목�
   expect(wellihilli.slopeCatalog).toHaveLength(19)
 })
 
-// 2026-12-04 당일 공식 슬로프 현황에서 챔피온이 주간·야간 모두 OPEN → 오픈 예정에서 빼고, 임시파크 중단 안내는 그대로 둔다.
-test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 임시파크 중단 안내는 남는다', () => {
+// 2026-12-04 당일 공식 슬로프 현황에서 챔피온이 주간·야간 모두 OPEN → 오픈 예정에서 빼고,
+// 12/3부터의 임시파크 중단 안내는 2026-12-05 공지 14516의 야간·챔피언 중단과 한 박스에 함께 남긴다.
+test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 익스트림파크 중단 안내는 남는다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   expect(phoenix.upcoming ?? []).not.toContainEqual({ name: '챔피온', date: '2026-12-04' })
   expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).not.toContain('챔피온 12월 4일 오픈 예정')
   const text = phoenix.promo?.text ?? ''
-  for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단', '일반 슬로프는 정상 운영']) expect(text).toContain(part)
+  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 6~10일 야간 미운영', '챔피언·콘돌·곤돌라']) expect(text).toContain(part)
 })
 
 // 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
@@ -157,11 +158,31 @@ test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 임시�
 test('휘닉스는 12/3부터 임시파크 운영 중단을 안내한다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   const text = phoenix.promo?.text ?? ''
-  for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단', '일반 슬로프는 정상 운영']) expect(text).toContain(part)
+  for (const part of ['12월 3일', '임시파크', '익스트림파크', '운영 중단']) expect(text).toContain(part)
   expect(phoenix.promo?.untilDate).toBeUndefined()
   expect(phoenix.promo?.untilSlope).toBeUndefined()
   expect(formatPromo(phoenix.promo, null, '2026-12-03')).toBe(text)
   expect(formatPromo(phoenix.promo, null, '2026-12-20')).toBe(text) // 재개 공지 전까지 유지
+})
+
+// 2026-12-05 공홈 14516 "휘닉스 스노우파크 슬로프/리프트 운영 변경 안내(12/5~12/10)":
+// 12/5는 야간까지 정상 운영, 12/6~10은 주간 영업만, 12/7부터 챔피언·콘돌·곤돌라 중단, 12/10 야간부터 보강 제설.
+test('휘닉스 12월 일정: 12/6~10은 야간만 꺼지고 12/11부터는 달력이 정하지 않는다', () => {
+  const phoenix = resorts.find((r) => r.id === 'phoenix')!
+  const schedule = phoenix.monthSchedule!
+  expect(schedule.month).toBe('2026-12')
+  expect(schedule.summary).toContain('12월 6~10일')
+  expect(dayPlan(schedule, '2026-12-04')).toBeNull()
+  expect(dayPlan(schedule, '2026-12-05')).toEqual({ day: true, night: true, dawn: false })
+  expect(dayPlan(schedule, '2026-12-06')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(schedule, '2026-12-10')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(schedule, '2026-12-11')).toBeNull()
+  // 야간 줄은 12/6~10에 '미운영'만 보이고 '12월 4일부터' 같은 시작일 안내를 붙이지 않는다.
+  const nightOf = (today: string) =>
+    withOffLines(phoenix.hours, today, { closed: false, nightOpen: true }, dayPlan(schedule, today)).find((h) => h.label === '야간')!
+  expect(nightOf('2026-12-06')).toMatchObject({ off: true })
+  expect(nightOf('2026-12-06').offNote).toBeUndefined()
+  expect(nightOf('2026-12-05')).toMatchObject({ off: false })
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).
