@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T08:02:25+09:00",
+ "generatedAt": "2026-12-06T08:10:16+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -610,7 +610,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-05T17:40:33+09:00",
+   "fetchedAt": "2026-12-06T08:10:16+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -636,13 +636,6 @@
      "hours": "09:00-16:00"
     },
     {
-     "name": "스패로우",
-     "slot": "야간",
-     "level": "초급",
-     "state": "OPEN",
-     "hours": "18:00-22:00"
-    },
-    {
      "name": "펭귄",
      "slot": null,
      "level": "초급",
@@ -655,13 +648,6 @@
      "level": "초급",
      "state": "OPEN",
      "hours": "09:00-16:00"
-    },
-    {
-     "name": "도도(강습전용)",
-     "slot": "야간",
-     "level": "초급",
-     "state": "OPEN",
-     "hours": "18:00-22:00"
     },
     {
      "name": "키위",
@@ -683,13 +669,6 @@
      "level": "중급",
      "state": "OPEN",
      "hours": "09:00-16:00"
-    },
-    {
-     "name": "호크",
-     "slot": "야간",
-     "level": "중급",
-     "state": "OPEN",
-     "hours": "18:00-22:00"
     },
     {
      "name": "밸리",
@@ -773,7 +752,7 @@
    "note": "응답에 기준 날짜 필드가 없음 → 조회 시각(fetchedAt) 표시",
    "error": null,
    "httpStatus": 200,
-   "nightOpen": true
+   "nightOpen": false
   },
   {
    "id": "gangchon",
