@@ -1,4 +1,13 @@
 {
-  "updatedAt": "2026-11-30T23:30:35Z",
-  "alerts": []
+  "updatedAt": "2026-12-05T01:05:12Z",
+  "alerts": [
+    {
+      "resortId": "muju",
+      "kind": "rain",
+      "level": "preliminary",
+      "issuedAt": "2026-12-05T10:00",
+      "zone": "무주군",
+      "startsAt": "12월 5일 밤(18~24시)"
+    }
+  ]
 }
