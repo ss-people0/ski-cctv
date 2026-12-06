@@ -132,7 +132,10 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .slope-list { min-height: 0; overflow: hidden; transition: visibility 0.25s; }
 @media (prefers-reduced-motion: reduce) { .slope-wrap, .slope-list, .arrow { transition: none; } }
 .progress { height: 4px; margin: 8px 0 10px; border-radius: 999px; background: #F0EFF3; overflow: hidden; }
-.progress span { display: block; height: 100%; border-radius: inherit; background: #4FA77A; }
+.progress span { display: block; height: 100%; border-radius: inherit; background: #4FA77A; transition: width 0.6s ease; animation: slope-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards; }
+/* 상세에 들어와 카드가 처음 뜰 때만 0%에서 차오른다(접고 펼 때는 다시 안 움직인다) */
+@keyframes slope-fill { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .progress span { animation: none; transition: none; } }
 
 .level-row { display: grid; grid-template-columns: 3.6em 1fr; align-items: start; gap: 6px; padding: 3px 0; }
 .level-row.no-level { grid-template-columns: 1fr; } /* 난이도 정보가 없는 곳(지산)은 칩을 왼쪽부터 */
