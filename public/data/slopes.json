@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T08:02:18+09:00",
+ "generatedAt": "2026-12-07T08:10:27+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -610,7 +610,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-06T17:40:21+09:00",
+   "fetchedAt": "2026-12-07T08:10:27+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -693,10 +693,10 @@
     },
     {
      "name": "챔피온",
-     "slot": "주간",
+     "slot": null,
      "level": "상급",
-     "state": "OPEN",
-     "hours": "09:00-15:50"
+     "state": "CLOSE",
+     "hours": null
     },
     {
      "name": "환타지",
