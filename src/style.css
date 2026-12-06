@@ -17,6 +17,7 @@
   --bar-shadow: 0 4px 14px rgba(70, 55, 130, 0.07);
   --bar-title: 800 1.05rem/1 var(--sans);
   --page-bg: radial-gradient(135% 85% at 50% -12%, #eae5fb 0%, #f4f2fc 52%) fixed; /* body 배경 = 헤더 가림막(화면 기준이라 이음새가 안 보인다) */
+  --shimmer-hi: rgba(255, 255, 255, 0.6);
   --sans: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -205,6 +206,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* ───────── 야간(다크) 모드: <html data-theme="dark">(useTheme.ts). 토큰을 바꾸고, 색을 직접 쓴 곳만 아래에서 덮는다. ───────── */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --shimmer-hi: rgba(255, 255, 255, 0.07);
   --bg: #12131f;
   --text: #e9e9f4;
   --muted: #9b9eb8;
@@ -229,5 +231,34 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 :root[data-theme='dark'] .row-label { background: var(--surface); color: var(--text); }
 :root[data-theme='dark'] .row-label .row-sub { color: var(--muted); }
 
-/* 화면 모드 전환 버튼(목록 헤더 오른쪽) */
-.theme-toggle { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+/* 화면 모드 스위치(목록 헤더 오른쪽): 켜진 쪽 글자만 보이고 손잡이가 좌우로 넘어간다. */
+.theme-switch { position: relative; flex: none; width: 76px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #e7e3fa; cursor: pointer; transition: background-color 0.25s ease; -webkit-tap-highlight-color: transparent; }
+.ts-knob { position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(40, 30, 100, 0.28); font-size: 0.8rem; line-height: 1; transition: transform 0.25s ease; }
+.ts-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 0.76rem; font-weight: 800; letter-spacing: -0.02em; transition: opacity 0.2s ease; pointer-events: none; }
+.ts-day { right: 11px; color: #5a4bc8; }
+.ts-night { left: 11px; color: #e9e9f4; opacity: 0; }
+.theme-switch[aria-checked='true'] { background: #3a3670; }
+.theme-switch[aria-checked='true'] .ts-knob { transform: translateX(44px); background: #f1ecff; }
+.theme-switch[aria-checked='true'] .ts-day { opacity: 0; }
+.theme-switch[aria-checked='true'] .ts-night { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .theme-switch, .ts-knob, .ts-label { transition: none; } }
+
+/* 상세 상단 스키장 마크(야간): 흰 상자 대신 어두운 상자. 어두운 글자 마크는 밝게, 흰 바탕이 박힌 마크는 색을 뒤집어 바탕을 없앤다. */
+:root[data-theme='dark'] .bar-symbol { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+:root[data-theme='dark'] .symbol { background: transparent; }
+:root[data-theme='dark'] .symbol[data-resort='phoenix'] { filter: brightness(0) invert(1); }
+:root[data-theme='dark'] .symbol[data-resort='yongpyong'] { filter: brightness(2.4) saturate(1.4); }
+:root[data-theme='dark'] .symbol[data-resort='alpensia'],
+:root[data-theme='dark'] .symbol[data-resort='konjiam'],
+:root[data-theme='dark'] .symbol[data-resort='vivaldi'],
+:root[data-theme='dark'] .symbol[data-resort='edenvalley'] { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+:root[data-theme='dark'] .symbol[data-resort='alpensia'] { filter: invert(1) hue-rotate(180deg) brightness(1.7); }
+:root[data-theme='dark'] .symbol[data-resort='oakvalley'] { filter: invert(1) hue-rotate(180deg) brightness(2); mix-blend-mode: screen; }
+
+/* 일러스트 불러오는 동안: 반짝이는 자리표시(시머) → 다 받아지면 한 번에 부드럽게 나타난다 */
+.row-art::before, .detail-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--shimmer-hi) 50%, transparent 70%) 100% 0 / 250% 100% no-repeat, var(--ice-light); animation: art-shimmer 1.4s ease-in-out infinite; }
+.row-art img.art-img { position: relative; }
+.art-img { opacity: 0; transition: opacity 0.4s ease; }
+.art-img.loaded { opacity: 1; }
+@keyframes art-shimmer { to { background-position: 0 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .row-art::before, .detail-hero::before { animation: none; } .art-img { transition: none; } }

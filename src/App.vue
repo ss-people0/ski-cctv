@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, shallowRef, watch } from 'vue'
 import AlertBanner from './components/AlertBanner.vue'
 import CamPickList from './components/cam/CamPickList.vue'
 import HeroPlayer from './components/cam/HeroPlayer.vue'
@@ -196,9 +196,13 @@ const firstTel = (tel: string) => tel.match(/[\d-]+/)?.[0] ?? tel
 // 일러스트: 야간 모드에선 `{id}-night.jpg`를 먼저 찾고, 아직 안 그린 곳은 낮 그림으로 대신한다.
 const dayArt = (id: string) => `illustrations/${id}.jpg`
 const artSrc = (id: string) => (theme.value === 'dark' ? `illustrations/${id}-night.jpg` : dayArt(id))
+// 다 받아진 일러스트만 보여준다(받는 동안은 반짝이는 자리표시). 조각조각 그려지는 모습이 안 보인다.
+const loadedArt = reactive(new Set<string>())
+const markArtLoaded = (id: string) => loadedArt.add(artSrc(id))
 function useDayArtInstead(event: Event, id: string) {
   const img = event.target as HTMLImageElement
   if (!img.src.endsWith(dayArt(id))) img.src = dayArt(id)
+  else markArtLoaded(id) // 낮 그림마저 못 받으면 빈칸 대신 자리표시 배경을 그대로 둔다
 }
 
 const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--theme-fg': themeOf(id).foreground })
@@ -234,7 +238,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         rel="noopener noreferrer"
         :aria-label="`${currentResort.name} 공식 홈페이지 바로가기, 새 창`"
       >
-        <img class="symbol" :src="currentResort.symbol" alt="" />
+        <img class="symbol" :data-resort="currentResort.id" :src="currentResort.symbol" alt="" />
       </a>
     </header>
     <header v-else class="topbar">
@@ -245,8 +249,11 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         </picture>
         <span class="brand">스키장 CCTV</span>
       </div>
-      <button type="button" class="theme-toggle" :aria-pressed="theme === 'dark'" @click="toggleTheme">
-        {{ theme === 'dark' ? '☀️ 주간 모드' : '🌙 야간 모드' }}
+      <!-- 스위치: 켜진 쪽(주간/야간) 글자만 보이고, 동그란 손잡이가 좌우로 넘어간다. -->
+      <button type="button" class="theme-switch" role="switch" :aria-checked="theme === 'dark'" aria-label="야간 모드" @click="toggleTheme">
+        <span class="ts-label ts-day">주간</span>
+        <span class="ts-label ts-night">야간</span>
+        <span class="ts-knob" aria-hidden="true">{{ theme === 'dark' ? '🌙' : '☀️' }}</span>
       </button>
     </header>
 
@@ -260,7 +267,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         @click="openResort(resort.id)"
       >
         <span class="row-art"
-          ><img :src="artSrc(resort.id)" alt="" loading="lazy" decoding="async" @error="useDayArtInstead($event, resort.id)" />
+          ><img class="art-img" :class="{ loaded: loadedArt.has(artSrc(resort.id)) }" :src="artSrc(resort.id)" alt="" loading="lazy" decoding="async" @load="markArtLoaded(resort.id)" @error="useDayArtInstead($event, resort.id)" />
           <span v-if="alertsOf(resort.id).length" class="row-alert" :class="topLevel(alertsOf(resort.id))"
             ><span class="row-alert-icon" aria-hidden="true">⚠️</span>{{ alertSummary(alertsOf(resort.id)) }}</span
           >
@@ -297,7 +304,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
       <!-- 일러스트·이름·슬로프·날씨·연락처(PC 왼쪽 2/3). 모바일에서는 상자를 만들지 않아 예전처럼 한 줄로 이어진다(style.css .detail-main). -->
       <div class="detail-main">
         <div class="detail-hero" :class="{ playing: heroPlaying }">
-          <img class="hero-art" :src="artSrc(currentResort.id)" alt="" @error="useDayArtInstead($event, currentResort.id)" />
+          <img class="hero-art art-img" :class="{ loaded: loadedArt.has(artSrc(currentResort.id)) }" :src="artSrc(currentResort.id)" alt="" @load="markArtLoaded(currentResort.id)" @error="useDayArtInstead($event, currentResort.id)" />
           <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다(두 건 이상이어도 전부 사라지고 끄면 돌아온다) -->
           <template v-if="currentAlerts.length && !heroPlaying">
             <AlertBanner v-if="!stacked" :alerts="currentAlerts" />
