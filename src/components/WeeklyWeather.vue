@@ -299,4 +299,14 @@ const ariaSummary = computed(() =>
   .wx-wrap, .chev, .wx-panel { transition: none; }
   .sk-row i { animation: none; }
 }
+
+/* 야간(다크) 모드 */
+:root[data-theme='dark'] .wx-day.today, :root[data-theme='dark'] .hour.first { background: #2b2850; }
+:root[data-theme='dark'] .sk-row i { background: linear-gradient(90deg, #25263c, #2e3048, #25263c); background-size: 200% 100%; }
+:root[data-theme='dark'] .wx-stale { background: #3b2f1a; color: #f0c27a; }
+:root[data-theme='dark'] .now-range .hi { color: #f0a878; }
+:root[data-theme='dark'] .now-range .lo, :root[data-theme='dark'] .h-pop, :root[data-theme='dark'] .wk-lo { color: #7fb0ff; }
+:root[data-theme='dark'] .key-stats .snow, :root[data-theme='dark'] .hour.newday { background: #1d2c47; }
+:root[data-theme='dark'] .key-stats .snow b, :root[data-theme='dark'] .snow-t, :root[data-theme='dark'] .h-snow { color: #7fb0ff; }
+:root[data-theme='dark'] .track { background: #2c2e47; }
 </style>

@@ -201,3 +201,33 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
   .count { font-size: 0.74rem; }
   .brand-mark img { height: 22px; }
 }
+
+/* ───────── 야간(다크) 모드: <html data-theme="dark">(useTheme.ts). 토큰을 바꾸고, 색을 직접 쓴 곳만 아래에서 덮는다. ───────── */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12131f;
+  --text: #e9e9f4;
+  --muted: #9b9eb8;
+  --line: #2c2e47;
+  --surface: #1b1c2e;
+  --blue-dark: #b9afff; /* 글자색으로 쓰이는 곳이 많아 밝게(버튼 배경 hover는 아래서 따로) */
+  --ice-light: #25263c;
+  --bar-bg: rgba(27, 28, 46, 0.95);
+  --bar-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --page-bg: radial-gradient(135% 85% at 50% -12%, #1d1b3a 0%, #12131f 52%) fixed;
+}
+:root[data-theme='dark'] .card-weather { background: #2b2850; }
+:root[data-theme='dark'] .topbar-back { background: var(--surface); }
+:root[data-theme='dark'] .weather-chip { border-color: rgba(255, 255, 255, 0.14); background: rgba(27, 28, 46, 0.8); }
+:root[data-theme='dark'] .helmet-badge { color: #c9cbe0; }
+:root[data-theme='dark'] .helmet-badge.required, :root[data-theme='dark'] .helmet-badge.rainbow { border-color: #4a4290; background: #2b2850; color: #c4bcff; }
+:root[data-theme='dark'] .emergency { border-color: #5a2c30; background: #2e1b22; color: #ff9a9e; }
+:root[data-theme='dark'] .e-tel { color: #ff9a9e; }
+:root[data-theme='dark'] .cams-soon { border-color: #3a3c5a; }
+:root[data-theme='dark'] .soon-link:hover, :root[data-theme='dark'] .soon-link:focus-visible { background: #6456d8; }
+/* 목록 카드 이름 영역: 야간엔 스키장 테마색(파스텔)을 빼고 어두운 카드색 그대로 */
+:root[data-theme='dark'] .row-label { background: var(--surface); color: var(--text); }
+:root[data-theme='dark'] .row-label .row-sub { color: var(--muted); }
+
+/* 화면 모드 전환 버튼(목록 헤더 오른쪽) */
+.theme-toggle { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }

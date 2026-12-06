@@ -251,4 +251,7 @@ onBeforeUnmount(() => {
   text-decoration: none;
 }
 .countdown { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
+
+/* 야간(다크) 모드 */
+:root[data-theme='dark'] .note.error { background: rgba(27, 28, 46, 0.92); }
 </style>

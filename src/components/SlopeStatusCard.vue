@@ -161,4 +161,15 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .slope-title.static { display: block; margin: 0 0 4px; }
 .slope-upcoming { margin: 8px 0 0; color: var(--blue-dark); font-size: 0.9rem; font-weight: 700; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 야간(다크) 모드 */
+:root[data-theme='dark'] .slope-count { color: #7fd1a3; }
+:root[data-theme='dark'] .progress { background: #2c2e47; }
+:root[data-theme='dark'] .chip.open { background: #1d3a2c; color: #8fdcb1; }
+:root[data-theme='dark'] .chip.suspended { background: #3d2024; color: #ff9a94; box-shadow: inset 0 0 0 1px rgba(255, 154, 148, 0.2); }
+:root[data-theme='dark'] .chip.closed { background: #2a2c40; color: #8d90a8; }
+:root[data-theme='dark'] .chip.upcoming { background: #3b2f1a; color: #e8b66b; }
+:root[data-theme='dark'] .chip.unknown { background: #252c3a; color: #94a3b8; }
+:root[data-theme='dark'] .hours .off dd { color: #6c7089; }
+:root[data-theme='dark'] .promo { background: #3b2f1a; color: #f0c27a; }
 </style>

@@ -97,4 +97,7 @@ function stop(outcome: keyof typeof NOTICES) {
 .hero-notice { position: absolute; right: 12px; bottom: 12px; left: 12px; z-index: 2; margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.9); color: var(--blue-dark); font-size: 0.82rem; font-weight: 700; text-align: center; }
 .hero-fade-enter-active, .hero-fade-leave-active { transition: opacity 0.35s ease; }
 .hero-fade-enter-from, .hero-fade-leave-to { opacity: 0; }
+
+/* 야간(다크) 모드 */
+:root[data-theme='dark'] .hero-notice { background: rgba(27, 28, 46, 0.92); }
 </style>

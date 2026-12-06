@@ -93,4 +93,8 @@ const linkUrl = (cam: Cam) => (cam.type === 'link' && cam.url) || props.resort.o
 .pick.on .dot { background: var(--alert); box-shadow: 0 0 0 3px #d94a4f33; }
 .pick-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .live { flex: none; font-size: 0.75rem; font-weight: 700; }
+
+/* 야간(다크) 모드 */
+:root[data-theme='dark'] .pick.on { background: #2b2850; }
+:root[data-theme='dark'] .pick:not(.on) .dot { background: #4a4c68; }
 </style>

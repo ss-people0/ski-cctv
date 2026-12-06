@@ -9,16 +9,16 @@ import WeeklyWeather from './components/WeeklyWeather.vue'
 import X6Mark from './components/X6Mark.vue'
 import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
 import { resorts, type Resort } from './data/cams'
-import { isPlayable, sortResorts } from './data/sortResorts'
+import { sortResorts } from './data/sortResorts'
 import { buildSlopeBoard, dayPlan, dayPlanLine, formatNightStart, formatPromo, formatUpcoming, loadSlopeStatus, operatingSignals, todayKst, withManualHours, withOffLines, type ResortSlopeStatus } from './data/slopeStatus'
 import { themeOf } from './data/themes'
 import { getForecast } from './data/forecast'
 import { fetchWeather, weatherFrom, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
 import { useAlertDropdown } from './useAlertDropdown'
+import { theme, toggleTheme } from './useTheme'
 
 const sortedResorts = sortResorts(resorts)
-const playableTotal = resorts.flatMap((resort) => resort.cams).filter(isPlayable).length
 
 const slopeStatus = shallowRef<Map<string, ResortSlopeStatus>>(new Map())
 onMounted(async () => {
@@ -193,6 +193,14 @@ async function addToHome() {
 const firstTel = (tel: string) => tel.match(/[\d-]+/)?.[0] ?? tel
 
 // 카드 이름 영역에 스키장 테마색(배경/글자)을 CSS 변수로 넘긴다.
+// 일러스트: 야간 모드에선 `{id}-night.jpg`를 먼저 찾고, 아직 안 그린 곳은 낮 그림으로 대신한다.
+const dayArt = (id: string) => `illustrations/${id}.jpg`
+const artSrc = (id: string) => (theme.value === 'dark' ? `illustrations/${id}-night.jpg` : dayArt(id))
+function useDayArtInstead(event: Event, id: string) {
+  const img = event.target as HTMLImageElement
+  if (!img.src.endsWith(dayArt(id))) img.src = dayArt(id)
+}
+
 const themeVars = (id: string) => ({ '--theme-bg': themeOf(id).background, '--theme-fg': themeOf(id).foreground })
 
 // 헬멧 착용 기준 배지: 누끼 아이콘 + 짧은 말. 모나용평은 '자율'과 '레인보우' 둘을 나란히 붙인다.
@@ -231,14 +239,15 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
     </header>
     <header v-else class="topbar">
       <div class="brand-lockup">
-        <!-- 라이트는 윤곽선형(B), 다크는 채움형(A). 사이트는 지금 라이트 테마 전용이라 보통은 윤곽선형이 보인다. -->
+        <!-- 라이트는 윤곽선형(B), 야간 모드는 채움형(A). -->
         <picture class="brand-mark">
-          <source media="(prefers-color-scheme: dark)" :srcset="'brand/logo-solid-78.png'" />
-          <img :src="'brand/logo-outline-78.png'" alt="" width="25" height="26" decoding="async" />
+          <img :src="theme === 'dark' ? 'brand/logo-solid-78.png' : 'brand/logo-outline-78.png'" alt="" width="25" height="26" decoding="async" />
         </picture>
         <span class="brand">스키장 CCTV</span>
       </div>
-      <span class="count">바로 볼 수 있는 영상 {{ playableTotal }}개</span>
+      <button type="button" class="theme-toggle" :aria-pressed="theme === 'dark'" @click="toggleTheme">
+        {{ theme === 'dark' ? '☀️ 주간 모드' : '🌙 야간 모드' }}
+      </button>
     </header>
 
     <nav v-if="!currentResort" class="resort-list" aria-label="스키장 목록">
@@ -251,7 +260,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         @click="openResort(resort.id)"
       >
         <span class="row-art"
-          ><img :src="`illustrations/${resort.id}.jpg`" alt="" loading="lazy" decoding="async" />
+          ><img :src="artSrc(resort.id)" alt="" loading="lazy" decoding="async" @error="useDayArtInstead($event, resort.id)" />
           <span v-if="alertsOf(resort.id).length" class="row-alert" :class="topLevel(alertsOf(resort.id))"
             ><span class="row-alert-icon" aria-hidden="true">⚠️</span>{{ alertSummary(alertsOf(resort.id)) }}</span
           >
@@ -288,7 +297,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
       <!-- 일러스트·이름·슬로프·날씨·연락처(PC 왼쪽 2/3). 모바일에서는 상자를 만들지 않아 예전처럼 한 줄로 이어진다(style.css .detail-main). -->
       <div class="detail-main">
         <div class="detail-hero" :class="{ playing: heroPlaying }">
-          <img class="hero-art" :src="`illustrations/${currentResort.id}.jpg`" alt="" />
+          <img class="hero-art" :src="artSrc(currentResort.id)" alt="" @error="useDayArtInstead($event, currentResort.id)" />
           <!-- 영상 재생 중엔 플레이어 버튼이 윗부분을 쓰므로 일러스트가 보일 때만 띄운다(두 건 이상이어도 전부 사라지고 끄면 돌아온다) -->
           <template v-if="currentAlerts.length && !heroPlaying">
             <AlertBanner v-if="!stacked" :alerts="currentAlerts" />
