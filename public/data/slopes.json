@@ -1193,7 +1193,7 @@
    "id": "muju",
    "name": "무주 덕유산",
    "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp?g=S&n_date=2026-12-06",
-   "fetchedAt": "2026-12-06T10:17:38+09:00",
+   "fetchedAt": "2026-12-06T10:32:05+09:00",
    "sourceDate": "2026-12-06",
    "status": "ok",
    "hours": [],
@@ -1225,7 +1225,7 @@
     {
      "name": "스피츠 하단",
      "level": "초급",
-     "day": "OPEN",
+     "day": "CLOSE",
      "night": "CLOSE"
     },
     {
@@ -1267,7 +1267,7 @@
     {
      "name": "커넥션",
      "level": "중급",
-     "day": "OPEN",
+     "day": "CLOSE",
      "night": "CLOSE"
     },
     {

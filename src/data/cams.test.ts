@@ -96,6 +96,17 @@ test('알펜시아 50% 할인은 브라보 슬로프가 개장하면 끝난다',
   expect(formatPromo(alpensia.promo, null, '2026-12-01')).toBe(alpensia.promo?.text)
 })
 
+// 2026-12-06 무주 공식 공지 "스키장 휴장 안내": 기상 악화로 12월 6일부터 별도 공지 시까지 임시휴장.
+// 끝나는 날이 없어 untilDate 없이 두고, 재개 공지가 나오면 사람이 지운다.
+test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문구를 담는다', () => {
+  const muju = resorts.find((r) => r.id === 'muju')!
+  expect(muju.promo?.untilDate).toBeUndefined()
+  expect(muju.promo?.untilSlope).toBeUndefined()
+  for (const part of ['기상 악화', '12월 6일', '임시휴장']) expect(muju.promo?.text).toContain(part)
+  expect(formatPromo(muju.promo, null, '2026-12-06')).toBe(muju.promo?.text)
+  expect(formatPromo(muju.promo, null, '2026-12-20')).toBe(muju.promo?.text) // 별도 공지 시까지 유지
+})
+
 // 2026-12-02: 비발디파크 공지 227699(적용 12/2~추후 안내 시까지) — 리프트·렌탈 회원 55% / 일반 40% 할인.
 // 끝나는 날이 정해지지 않아 untilDate 없이 두고, 공지가 바뀌면 사람이 지운다.
 test('비발디 12/2 할인은 55%·40%를 담고 날짜로 끝나지 않는다', () => {
