@@ -61,6 +61,26 @@ test('the main screen opens with the brand slogan instead of the old question', 
   expect(app.get('.lead').text()).toBe('Watch Your Ride')
 })
 
+// 공식 인스타그램(@ski_cctv): 목록 헤더 바로 아래 한 줄(눈 소식·휴장 알림)로, 새 창에서 연다. 상세 화면엔 없다.
+test('the list shows the official @ski_cctv link right under the header, opening in a new tab; the detail has none', async () => {
+  const app = mount(App)
+
+  const strip = app.get('a.insta-strip')
+  expect(strip.attributes('href')).toBe('https://www.instagram.com/ski_cctv/')
+  expect(strip.attributes('target')).toBe('_blank')
+  expect(strip.attributes('rel')).toContain('noopener')
+  expect(strip.text()).toContain('@ski_cctv')
+  expect(strip.text()).toContain('눈 소식·휴장 알림')
+  expect(strip.find('svg').exists()).toBe(true) // 인스타 글리프
+  // 헤더와 목록 사이, 한 곳에만 있다.
+  const kids = [...app.get('main').element.children].map((el) => el.className.split(' ')[0])
+  expect(kids.slice(0, 3)).toEqual(['topbar', 'insta-strip', 'resort-list'])
+  expect(app.findAll('a.insta-strip')).toHaveLength(1)
+
+  await app.findAll('.resort-row')[0].trigger('click')
+  expect(app.find('.insta-strip').exists()).toBe(false)
+})
+
 test('the main screen lists every resort as a symbol + name row, in the chosen order', () => {
   const app = mount(App)
   const rows = app.findAll('.resort-row')

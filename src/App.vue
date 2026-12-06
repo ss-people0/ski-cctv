@@ -257,6 +257,30 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
       </button>
     </header>
 
+    <!-- 공식 인스타그램(@ski_cctv): 하루 400~600명 들어오는 방문자가 눈 소식·휴장 알림을 받아 볼 수 있게
+         목록 화면 맨 위(헤더 바로 아래)에 한 줄로 둔다. 상세 화면에는 넣지 않는다(헤더가 ←·이름·로고로 꽉 참). -->
+    <a
+      v-if="!currentResort"
+      class="insta-strip"
+      href="https://www.instagram.com/ski_cctv/"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="인스타그램 @ski_cctv, 눈 소식·휴장 알림 (새 창)"
+    >
+      <span class="insta-tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <rect x="3" y="3" width="18" height="18" rx="5.4" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="17.2" cy="6.9" r="1.3" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="insta-copy">
+        <span class="insta-handle">@ski_cctv</span>
+        <span class="insta-sub">눈 소식·휴장 알림</span>
+      </span>
+      <span class="insta-cta" aria-hidden="true">팔로우</span>
+    </a>
+
     <nav v-if="!currentResort" class="resort-list" aria-label="스키장 목록">
       <p class="lead">Watch Your Ride</p>
       <button
