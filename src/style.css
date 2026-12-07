@@ -1,22 +1,22 @@
 :root {
   color-scheme: light;
-  --bg: #f4f2fc;
-  --text: #24263c;
-  --muted: #868aa2;
-  --line: #e8e6f4;
+  --bg: #fff;
+  --text: #1c1c1e;
+  --muted: #8a8a90;
+  --line: #e8e8ea;
   --surface: #fff; /* 카드 (CamCard도 사용) */
-  --blue: #7c6cf0; /* 재생 버튼 — 파스텔 바이올렛 */
-  --blue-dark: #6456d8;
-  --ice-light: #eef1fb; /* 영상 자리 표시 */
+  --blue: #3a3a3c; /* 재생 버튼 — 파스텔 바이올렛 */
+  --blue-dark: #1c1c1e;
+  --ice-light: #f2f2f3; /* 영상 자리 표시 */
   --alert: #d94a4f;
   --alert-bar-h: 30px; /* 특보 띠 한 줄 높이 — 띠와 드롭다운 높이 계산이 같이 쓴다 */
   /* 상단 헤더(.topbar) 모양 값. */
   --bar-h: 56px;
   --bar-bg: rgba(255, 255, 255, 0.95);
   --bar-radius: 26px 26px 18px 18px;
-  --bar-shadow: 0 4px 14px rgba(70, 55, 130, 0.07);
+  --bar-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
   --bar-title: 800 1.05rem/1 var(--sans);
-  --page-bg: radial-gradient(135% 85% at 50% -12%, #eae5fb 0%, #f4f2fc 52%) fixed; /* body 배경 = 헤더 가림막(화면 기준이라 이음새가 안 보인다) */
+  --page-bg: #fff; /* body 배경 = 헤더 가림막(화면 기준이라 이음새가 안 보인다) */
   --shimmer-hi: rgba(255, 255, 255, 0.6);
   --sans: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   background: var(--bg);
@@ -37,26 +37,26 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 
 /* 공식 인스타그램 @ski_cctv 띠: 헤더 바로 아래 한 줄. 손가락으로 누르기 좋게 높이 50px, 좁은 화면에서도 한 줄.
    인스타 색은 작은 타일(28px)에만 써서 사이트의 파스텔 톤에 튀지 않게 하고, 나머지는 다른 카드와 같은 재질로 둔다. */
-.insta-strip { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 50px; padding: 7px 10px 7px 11px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); text-decoration: none; box-shadow: 0 4px 14px rgba(70, 55, 130, 0.06); transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
-.insta-strip:hover, .insta-strip:focus-visible { border-color: #dcd5fc; box-shadow: 0 8px 20px rgba(70, 55, 130, 0.12); transform: translateY(-1px); }
+.insta-strip { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 50px; padding: 7px 10px 7px 11px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06); transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.insta-strip:hover, .insta-strip:focus-visible { border-color: #d4d4d4; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
 .insta-tile { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(140deg, #f9ce34 0%, #ee2a7b 48%, #6228d7 100%); color: #fff; box-shadow: 0 2px 6px rgba(238, 42, 123, 0.26); }
 .insta-tile svg { display: block; width: 17px; height: 17px; }
 .insta-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .insta-handle { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
 .insta-sub { color: #6f7391; font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
-.insta-cta { flex: none; margin-left: auto; padding: 6px 11px; border-radius: 999px; background: #f2effe; color: #5a4bc8; font-size: 0.76rem; font-weight: 800; line-height: 1; white-space: nowrap; }
+.insta-cta { flex: none; margin-left: auto; padding: 6px 11px; border-radius: 999px; background: #f0f0f0; color: #000; font-size: 0.76rem; font-weight: 800; line-height: 1; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .insta-strip { transition: none; } .insta-strip:hover, .insta-strip:focus-visible { transform: none; } }
 
 /* ───────── 목록: 일러스트 카드 그리드(모바일 2열, 태블릿 이상 3열) ───────── */
 .resort-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .lead { grid-column: 1 / -1; margin: 16px 4px 0; font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; }
 /* 같은 줄 카드 높이를 맞추고, 남는 높이는 이름 영역(테마색)이 채운다. */
-.resort-row { display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); overflow: hidden; cursor: pointer; box-shadow: 0 8px 22px rgba(70, 55, 130, 0.08); transition: transform 0.15s, box-shadow 0.15s; }
+.resort-row { display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); overflow: hidden; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08); transition: transform 0.15s, box-shadow 0.15s; }
 .add-home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 12px; border: 2px dashed var(--line); border-radius: 18px; background: transparent; color: var(--text); text-align: center; cursor: pointer; }
 .add-home-icon { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .add-home-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; }
 .add-home-guide { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
-.resort-row:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(70, 55, 130, 0.14); }
+.resort-row:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14); }
 /* 사용자가 그린 16:9 일러스트(public/illustrations). 너무 길어지지 않게 높이만 제한하고 아래쪽(건물)을 남긴다. */
 /* width를 명시해야 max-height가 걸려도 폭이 같이 줄지 않는다(aspect-ratio 특성). */
 /* min-height: 0 — 4:3 원본(강촌)이 칸을 늘리지 않고 16:9로 잘리게 한다. */
@@ -83,7 +83,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 }
 
 /* ───────── 상세 ───────── */
-.topbar-back { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(70, 55, 130, 0.08); }
+.topbar-back { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
 .topbar-name { flex: 1; min-width: 0; overflow: hidden; font: var(--bar-title); letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; }
 /* 상세 헤더: ← · 스키장 이름 · 로고. 스크롤해도 맨 위에 붙어 있다. */
 .detail-bar { justify-content: flex-start; gap: 10px; padding: 0 16px; }
@@ -96,9 +96,9 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 /* 가림막이 헤더 안쪽까지 덮으므로, 헤더의 흰 바 모양은 가림막 위 층(::after)에 다시 그린다. */
 .detail-bar { border-color: transparent; background: none; box-shadow: none; backdrop-filter: none; }
 .detail-bar::after { content: ''; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--line); border-radius: var(--bar-radius); background: var(--bar-bg); box-shadow: var(--bar-shadow); }
-.bar-symbol { display: inline-flex; flex: none; border-radius: 14px; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.18); }
+.bar-symbol { display: inline-flex; flex: none; border-radius: 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
 .bar-symbol .symbol { height: 38px; }
-.detail-hero { position: relative; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; max-height: 380px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 26px; overflow: hidden; box-shadow: 0 10px 26px rgba(70, 55, 130, 0.1); }
+.detail-hero { position: relative; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; max-height: 380px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 26px; overflow: hidden; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1); }
 .hero-art { position: absolute; inset: 0; }
 /* 영상을 켜면 헤더 바로 아래에 붙는다(헤더 + 영상 둘 다 고정). */
 /* 특보 드롭다운: 일러스트 안(맨 위)에서 접힌 머리글 위를 덮으며 0 ↔ 줄 수 × 한 줄 높이로 부드럽게 내려온다. 화면은 밀리지 않는다.
@@ -113,7 +113,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 @media (prefers-reduced-motion: reduce) { .alert-drop, .alert-drop.open { transition: none; } .alert-drop.open { height: auto; } }
 .detail-hero.playing { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 25; /* 헤더 가림막보다 위 */ max-height: 300px; }
 .symbol { box-sizing: border-box; width: 54px; height: 42px; padding: 5px; border-radius: 13px; background: #fff; object-fit: contain; }
-.weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(70, 55, 130, 0.12); }
+.weather-chip { position: absolute; bottom: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); color: var(--text); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
 /* X6+ 통합시즌권 로고(상세 상단): 왼쪽 아래 날씨 칩(42px)과 함께 우측 하단에 앉힌다. 글래스 박스가 없으니 높이 42px로 무게를 맞추고, 흰 테두리 그림자로 어떤 일러스트 위에서도 또렷하게. */
 .detail-hero .hero-pass { position: absolute; right: 14px; bottom: 12px; z-index: 2; height: 42px; width: auto; object-fit: contain; pointer-events: none; }
 
@@ -122,14 +122,14 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .region { color: var(--muted); font-size: 0.95rem; }
 /* 헬멧 착용 기준 배지: 이름·지역 줄 오른쪽 빈 자리에 붙는다. 자리가 모자라면 다음 줄로 내려와 오른쪽 정렬. */
 .helmet-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-left: auto; }
-.helmet-badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 2px 6px rgba(70, 55, 130, 0.06); font-size: 0.78rem; font-weight: 700; line-height: 1; color: #4a4d63; white-space: nowrap; }
+.helmet-badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); font-size: 0.78rem; font-weight: 700; line-height: 1; color: #4a4d63; white-space: nowrap; }
 .helmet-badge img { display: block; width: 18px; height: 18px; object-fit: contain; }
 /* 착용 필수(필수·레인보우)는 붉은 기운으로, 자율은 중립으로 — 흰 헬멧 그림도 배경에 묻히지 않는다. */
-.helmet-badge.required, .helmet-badge.rainbow { border-color: #ded7fb; background: #f2effe; color: #5a4bc8; }
+.helmet-badge.required, .helmet-badge.rainbow { border-color: #d8d8dc; background: #f0f0f0; color: #000; }
 
 .detail-body { display: flex; flex-direction: column; }
 /* 슬로프 운영 현황 카드 틀(내용은 SlopeStatusCard.vue) */
-.slope-info { padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 18px rgba(70, 55, 130, 0.06); }
+.slope-info { padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
 .slope-info.empty { color: var(--muted); }
 
 .emergency { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 14px 18px; border: 1px solid #f3cccd; border-radius: 18px; background: #fdecec; color: #c33b3f; }
@@ -138,11 +138,11 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .emergency-wrap .emergency { flex: 2 1 250px; margin-top: 0; }
 .navi-card {
   flex: 1 1 170px; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 16px 18px;
-  border-radius: 18px; background: linear-gradient(135deg, #7c6cf0 0%, #6456d8 100%); color: #fff; text-decoration: none;
-  box-shadow: 0 8px 22px rgba(100, 86, 216, 0.28); transition: transform 0.15s, box-shadow 0.15s;
+  border-radius: 18px; background: linear-gradient(135deg, #3a3a3c 0%, #1c1c1e 100%); color: #fff; text-decoration: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); transition: transform 0.15s, box-shadow 0.15s;
 }
-.navi-card:hover, .navi-card:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(100, 86, 216, 0.36); }
-.navi-icon { display: block; flex: none; width: 30px; height: 30px; align-self: flex-start; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(45, 32, 120, 0.28)); }
+.navi-card:hover, .navi-card:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36); }
+.navi-icon { display: block; flex: none; width: 30px; height: 30px; align-self: flex-start; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28)); }
 .navi-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .navi-name { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .navi-beta { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -219,41 +219,41 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 :root[data-theme='dark'] {
   color-scheme: dark;
   --shimmer-hi: rgba(255, 255, 255, 0.07);
-  --bg: #12131f;
-  --text: #e9e9f4;
-  --muted: #9b9eb8;
-  --line: #2c2e47;
-  --surface: #1b1c2e;
-  --blue-dark: #b9afff; /* 글자색으로 쓰이는 곳이 많아 밝게(버튼 배경 hover는 아래서 따로) */
-  --ice-light: #25263c;
-  --bar-bg: rgba(27, 28, 46, 0.95);
+  --bg: #000;
+  --text: #f5f5f5;
+  --muted: #a3a3aa;
+  --line: #2a2a2d;
+  --surface: #171718;
+  --blue-dark: #f2f2f2; /* 글자색으로 쓰이는 곳이 많아 밝게(버튼 배경 hover는 아래서 따로) */
+  --ice-light: #222224;
+  --bar-bg: rgba(23, 23, 24, 0.95);
   --bar-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  --page-bg: radial-gradient(135% 85% at 50% -12%, #1d1b3a 0%, #12131f 52%) fixed;
+  --page-bg: #000;
 }
-:root[data-theme='dark'] .card-weather { background: #2b2850; }
-:root[data-theme='dark'] .insta-strip:hover, :root[data-theme='dark'] .insta-strip:focus-visible { border-color: #4a4290; }
-:root[data-theme='dark'] .insta-cta { background: #2b2850; color: #c4bcff; }
+:root[data-theme='dark'] .card-weather { background: #2c2c2f; }
+:root[data-theme='dark'] .insta-strip:hover, :root[data-theme='dark'] .insta-strip:focus-visible { border-color: #48484c; }
+:root[data-theme='dark'] .insta-cta { background: #2c2c2f; color: #fff; }
 :root[data-theme='dark'] .insta-sub { color: var(--muted); }
 :root[data-theme='dark'] .topbar-back { background: var(--surface); }
-:root[data-theme='dark'] .weather-chip { border-color: rgba(255, 255, 255, 0.14); background: rgba(27, 28, 46, 0.8); }
-:root[data-theme='dark'] .helmet-badge { color: #c9cbe0; }
-:root[data-theme='dark'] .helmet-badge.required, :root[data-theme='dark'] .helmet-badge.rainbow { border-color: #4a4290; background: #2b2850; color: #c4bcff; }
+:root[data-theme='dark'] .weather-chip { border-color: rgba(255, 255, 255, 0.14); background: rgba(23, 23, 24, 0.8); }
+:root[data-theme='dark'] .helmet-badge { color: #d0d0d4; }
+:root[data-theme='dark'] .helmet-badge.required, :root[data-theme='dark'] .helmet-badge.rainbow { border-color: #48484c; background: #2c2c2f; color: #fff; }
 :root[data-theme='dark'] .emergency { border-color: #5a2c30; background: #2e1b22; color: #ff9a9e; }
 :root[data-theme='dark'] .e-tel { color: #ff9a9e; }
 :root[data-theme='dark'] .cams-soon { border-color: #3a3c5a; }
-:root[data-theme='dark'] .soon-link:hover, :root[data-theme='dark'] .soon-link:focus-visible { background: #6456d8; }
+:root[data-theme='dark'] .soon-link:hover, :root[data-theme='dark'] .soon-link:focus-visible { background: #5a5a5e; }
 /* 목록 카드 이름 영역: 야간엔 스키장 테마색(파스텔)을 빼고 어두운 카드색 그대로 */
 :root[data-theme='dark'] .row-label { background: var(--surface); color: var(--text); }
 :root[data-theme='dark'] .row-label .row-sub { color: var(--muted); }
 
 /* 화면 모드 스위치(목록 헤더 오른쪽): 켜진 쪽 글자만 보이고 손잡이가 좌우로 넘어간다. */
-.theme-switch { position: relative; flex: none; width: 76px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #e7e3fa; cursor: pointer; transition: background-color 0.25s ease; -webkit-tap-highlight-color: transparent; }
-.ts-knob { position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(40, 30, 100, 0.28); font-size: 0.8rem; line-height: 1; transition: transform 0.25s ease; }
+.theme-switch { position: relative; flex: none; width: 76px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #ececee; cursor: pointer; transition: background-color 0.25s ease; -webkit-tap-highlight-color: transparent; }
+.ts-knob { position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28); font-size: 0.8rem; line-height: 1; transition: transform 0.25s ease; }
 .ts-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 0.76rem; font-weight: 800; letter-spacing: -0.02em; transition: opacity 0.2s ease; pointer-events: none; }
-.ts-day { right: 11px; color: #5a4bc8; }
-.ts-night { left: 11px; color: #e9e9f4; opacity: 0; }
-.theme-switch[aria-checked='true'] { background: #3a3670; }
-.theme-switch[aria-checked='true'] .ts-knob { transform: translateX(44px); background: #f1ecff; }
+.ts-day { right: 11px; color: #000; }
+.ts-night { left: 11px; color: #fff; opacity: 0; }
+.theme-switch[aria-checked='true'] { background: #3a3a3c; }
+.theme-switch[aria-checked='true'] .ts-knob { transform: translateX(44px); background: #fff; }
 .theme-switch[aria-checked='true'] .ts-day { opacity: 0; }
 .theme-switch[aria-checked='true'] .ts-night { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .theme-switch, .ts-knob, .ts-label { transition: none; } }

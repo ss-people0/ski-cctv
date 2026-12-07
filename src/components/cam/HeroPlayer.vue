@@ -99,5 +99,5 @@ function stop(outcome: keyof typeof NOTICES) {
 .hero-fade-enter-from, .hero-fade-leave-to { opacity: 0; }
 
 /* 야간(다크) 모드 */
-:root[data-theme='dark'] .hero-notice { background: rgba(27, 28, 46, 0.92); }
+:root[data-theme='dark'] .hero-notice { background: rgba(23, 23, 24, 0.92); }
 </style>

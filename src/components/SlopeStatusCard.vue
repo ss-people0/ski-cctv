@@ -131,7 +131,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .slope-wrap.open { grid-template-rows: 1fr; }
 .slope-list { min-height: 0; overflow: hidden; transition: visibility 0.25s; }
 @media (prefers-reduced-motion: reduce) { .slope-wrap, .slope-list, .arrow { transition: none; } }
-.progress { height: 4px; margin: 8px 0 10px; border-radius: 999px; background: #F0EFF3; overflow: hidden; }
+.progress { height: 4px; margin: 8px 0 10px; border-radius: 999px; background: #EFEFF1; overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: inherit; background: #4FA77A; transition: width 0.6s ease; animation: slope-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards; }
 /* 상세에 들어와 카드가 처음 뜰 때만 0%에서 차오른다(접고 펼 때는 다시 안 움직인다) */
 @keyframes slope-fill { from { width: 0; } }
@@ -144,7 +144,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; line-height: 1.3; }
 .chip.open { background: #E4F2E9; color: #316D50; }
 .chip.suspended { background: #FCE7E7; color: #B3261E; box-shadow: inset 0 0 0 1px rgba(179, 38, 30, 0.16); } /* 임시중단: 미개방(회색)과 바로 구분되게 빨강 */
-.chip.closed { background: #F0EFF3; color: #92909A; }
+.chip.closed { background: #EFEFF1; color: #92909A; }
 .chip.upcoming { background: #FFF0D9; color: #A87532; }
 .chip.unknown { background: #E8EDF3; color: #64748B; }
 .legend { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -154,7 +154,7 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 .hours > div { padding: 6px 8px; border-radius: 10px; background: var(--ice-light); }
 .hours dt { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
 .hours dd { margin: 0; font-size: 0.85rem; font-weight: 700; }
-.hours .off dd { color: #b0b4c6; }
+.hours .off dd { color: #b4b4ba; }
 .hours small { display: block; font-size: 0.7rem; font-weight: 600; }
 .hours-note { margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; word-break: keep-all; }
 .plan-line { margin: 8px 0 0; color: var(--blue-dark); font-size: 0.85rem; font-weight: 800; }
@@ -167,12 +167,12 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
 
 /* 야간(다크) 모드 */
 :root[data-theme='dark'] .slope-count { color: #7fd1a3; }
-:root[data-theme='dark'] .progress { background: #2c2e47; }
+:root[data-theme='dark'] .progress { background: #2c2c2e; }
 :root[data-theme='dark'] .chip.open { background: #1d3a2c; color: #8fdcb1; }
 :root[data-theme='dark'] .chip.suspended { background: #3d2024; color: #ff9a94; box-shadow: inset 0 0 0 1px rgba(255, 154, 148, 0.2); }
-:root[data-theme='dark'] .chip.closed { background: #2a2c40; color: #8d90a8; }
+:root[data-theme='dark'] .chip.closed { background: #2c2c2e; color: #8e8e93; }
 :root[data-theme='dark'] .chip.upcoming { background: #3b2f1a; color: #e8b66b; }
-:root[data-theme='dark'] .chip.unknown { background: #252c3a; color: #94a3b8; }
-:root[data-theme='dark'] .hours .off dd { color: #6c7089; }
+:root[data-theme='dark'] .chip.unknown { background: #2a2a2c; color: #94a3b8; }
+:root[data-theme='dark'] .hours .off dd { color: #707076; }
 :root[data-theme='dark'] .promo { background: #3b2f1a; color: #f0c27a; }
 </style>

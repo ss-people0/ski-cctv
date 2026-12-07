@@ -185,8 +185,8 @@ const ariaSummary = computed(() =>
               </div>
               <p class="wk-meta">
                 <span>💧 {{ pct(d.pop) }}</span>
-                <span class="snow-t">❄️ {{ cm(d.snow) }}</span>
-                <span>💨 {{ ms(d.wind) }} <small>(돌풍 {{ ms(d.gust) }})</small></span>
+                <span class="snow-t"><i class="emo-snow">❄️</i> {{ cm(d.snow) }}</span>
+                <span><i class="emo-gray">💨</i> {{ ms(d.wind) }} <small>(돌풍 {{ ms(d.gust) }})</small></span>
               </p>
             </li>
           </ul>
@@ -205,7 +205,7 @@ const ariaSummary = computed(() =>
 </template>
 
 <style scoped>
-.wx { margin-top: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 18px rgba(70, 55, 130, 0.06); overflow: hidden; }
+.wx { margin-top: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); overflow: hidden; }
 .wx-bar { display: block; width: 100%; min-height: 82px; padding: 8px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .wx-toggle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .wx-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 18px; }
@@ -216,7 +216,7 @@ const ariaSummary = computed(() =>
 
 .wx-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
 .wx-day { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 0; border-radius: 10px; }
-.wx-day.today { background: #efeafd; }
+.wx-day.today { background: #f0f0f0; }
 .d-name { color: var(--muted); font-size: 0.7rem; font-weight: 700; }
 .today .d-name { color: var(--blue-dark); font-weight: 800; }
 .d-icon { margin: 1px 0; }
@@ -230,7 +230,7 @@ const ariaSummary = computed(() =>
 
 /* 스켈레톤·오류: 접힌 바와 같은 높이 */
 .sk-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; }
-.sk-row i { height: 42px; border-radius: 10px; background: linear-gradient(90deg, #f0eff7, #e8e6f4, #f0eff7); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+.sk-row i { height: 42px; border-radius: 10px; background: linear-gradient(90deg, #f0f0f1, #e8e8ea, #f0f0f1); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
 @keyframes sk { to { background-position: -200% 0; } }
 .err-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .retry { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--ice-light); color: var(--blue-dark); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
@@ -245,18 +245,21 @@ const ariaSummary = computed(() =>
 .now-label { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
 .now-range { display: flex; flex-direction: column; margin: 0 0 0 auto; text-align: right; font-size: 0.85rem; font-weight: 800; }
 .now-range .hi { color: #c8743a; }
-.now-range .lo { color: #4f86d1; }
+.now-range .lo { color: #6b6b70; }
 .key-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0 8px; padding: 0; list-style: none; }
 .key-stats li { display: flex; flex-direction: column; gap: 2px; padding: 8px 2px; border-radius: 12px; background: var(--ice-light); text-align: center; }
 .key-stats span { color: var(--muted); font-size: 0.68rem; font-weight: 700; word-break: keep-all; }
 .key-stats b { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; }
-.key-stats .snow { background: #e6f0fd; }
-.key-stats .snow b { color: #3b78cc; }
+.key-stats .snow { background: #f9f9fa; }
+.key-stats .snow b { color: #48484c; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; margin: 0; }
 .stats div { min-width: 0; text-align: center; }
 .stats dt { color: var(--muted); font-size: 0.68rem; font-weight: 700; word-break: keep-all; }
 .stats dd { margin: 0; font-size: 0.85rem; font-weight: 700; }
-.snow-t { color: #3b78cc; }
+.emo-snow, .emo-gray { font-style: normal; }
+.emo-gray { filter: grayscale(1); }
+.emo-snow { filter: grayscale(1) brightness(3) drop-shadow(0 0 0.6px #6b6b70) drop-shadow(0 0 0.6px #6b6b70); }
+.snow-t { color: #48484c; }
 
 .sub { margin: 16px 0 6px; font-size: 0.8rem; font-weight: 800; }
 
@@ -264,14 +267,14 @@ const ariaSummary = computed(() =>
 .hours { display: flex; gap: 6px; margin: 0 -14px; padding: 2px 14px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; /* 스냅이 첫 칸을 가장자리로 끌어당겨 왼쪽 여백이 사라지던 것을 막는다 */ -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hours::-webkit-scrollbar { display: none; }
 .hour { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 52px; padding: 8px 0; border-radius: 12px; background: var(--ice-light); scroll-snap-align: start; font-size: 0.78rem; }
-.hour.first { background: #efeafd; }
-.hour.newday { background: #e6f0fd; }
+.hour.first { background: #f0f0f0; }
+.hour.newday { background: #f9f9fa; }
 .h-time { font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .h-sub { margin-top: -2px; color: var(--muted); font-size: 0.66rem; font-weight: 700; }
 .h-icon { margin: 1px 0; }
 .h-temp { font-weight: 800; }
-.h-pop { color: #4f86d1; font-size: 0.72rem; font-weight: 700; }
-.h-snow { color: #3b78cc; font-size: 0.7rem; font-weight: 700; }
+.h-pop { color: #6b6b70; font-size: 0.72rem; font-weight: 700; }
+.h-snow { color: #48484c; font-size: 0.7rem; font-weight: 700; }
 .h-wind { color: var(--muted); font-size: 0.72rem; font-weight: 700; }
 .h-wind small { font-size: 0.6rem; }
 .legend-h { margin: 4px 0 0; color: var(--muted); font-size: 0.68rem; }
@@ -285,10 +288,10 @@ const ariaSummary = computed(() =>
 .wk-day small { color: var(--muted); font-size: 0.66rem; font-weight: 600; }
 .wk.today .wk-day { color: var(--blue-dark); }
 .wk-icon { justify-self: center; }
-.wk-lo { color: #4f86d1; font-size: 0.88rem; font-weight: 700; text-align: right; }
+.wk-lo { color: #6b6b70; font-size: 0.88rem; font-weight: 700; text-align: right; }
 .wk-hi { font-size: 0.88rem; font-weight: 800; }
-.track { position: relative; height: 5px; border-radius: 999px; background: #f0eff3; }
-.track i { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #8ab8f0, #f2b27a); }
+.track { position: relative; height: 5px; border-radius: 999px; background: #efeff1; }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #b4b4ba, #f2b27a); }
 .wk-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0 calc(3.2em + 6px); color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .wk-meta small { font-size: 0.66rem; }
 
@@ -301,12 +304,12 @@ const ariaSummary = computed(() =>
 }
 
 /* 야간(다크) 모드 */
-:root[data-theme='dark'] .wx-day.today, :root[data-theme='dark'] .hour.first { background: #2b2850; }
-:root[data-theme='dark'] .sk-row i { background: linear-gradient(90deg, #25263c, #2e3048, #25263c); background-size: 200% 100%; }
+:root[data-theme='dark'] .wx-day.today, :root[data-theme='dark'] .hour.first { background: #2c2c2f; }
+:root[data-theme='dark'] .sk-row i { background: linear-gradient(90deg, #222224, #2c2c2e, #222224); background-size: 200% 100%; }
 :root[data-theme='dark'] .wx-stale { background: #3b2f1a; color: #f0c27a; }
 :root[data-theme='dark'] .now-range .hi { color: #f0a878; }
-:root[data-theme='dark'] .now-range .lo, :root[data-theme='dark'] .h-pop, :root[data-theme='dark'] .wk-lo { color: #7fb0ff; }
-:root[data-theme='dark'] .key-stats .snow, :root[data-theme='dark'] .hour.newday { background: #1d2c47; }
-:root[data-theme='dark'] .key-stats .snow b, :root[data-theme='dark'] .snow-t, :root[data-theme='dark'] .h-snow { color: #7fb0ff; }
-:root[data-theme='dark'] .track { background: #2c2e47; }
+:root[data-theme='dark'] .now-range .lo, :root[data-theme='dark'] .h-pop, :root[data-theme='dark'] .wk-lo { color: #d0d0d4; }
+:root[data-theme='dark'] .key-stats .snow, :root[data-theme='dark'] .hour.newday { background: #2b2b2d; }
+:root[data-theme='dark'] .key-stats .snow b, :root[data-theme='dark'] .snow-t, :root[data-theme='dark'] .h-snow { color: #d0d0d4; }
+:root[data-theme='dark'] .track { background: #2c2c2e; }
 </style>

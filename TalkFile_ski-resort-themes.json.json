@@ -1,0 +1,93 @@
+{
+  "yongpyong": {
+    "name": "모나용평",
+    "concept": "시계탑과 레드 리프트",
+    "colorName": "스카이블루",
+    "background": "#A4CFF2",
+    "foreground": "#345E80"
+  },
+  "high1": {
+    "name": "하이원",
+    "concept": "제우스·주피터 승강장",
+    "colorName": "라벤더",
+    "background": "#C9BDE5",
+    "foreground": "#60517D"
+  },
+  "phoenix": {
+    "name": "휘닉스 평창",
+    "concept": "몽블랑",
+    "colorName": "피치 핑크",
+    "background": "#F2C4C5",
+    "foreground": "#8E4D57"
+  },
+  "jisan": {
+    "name": "지산",
+    "concept": "가로로 긴 베이스",
+    "colorName": "애프리콧",
+    "background": "#F4C39B",
+    "foreground": "#8A532C"
+  },
+  "wellihilli": {
+    "name": "웰리힐리",
+    "concept": "추억의 하프파이프",
+    "colorName": "민트",
+    "background": "#A8DDCB",
+    "foreground": "#326C5B"
+  },
+  "alpensia": {
+    "name": "알펜시아",
+    "concept": "스키점프대",
+    "colorName": "버터 옐로우",
+    "background": "#F8E3A5",
+    "foreground": "#79601F"
+  },
+  "elysian": {
+    "name": "엘리시안 강촌",
+    "concept": "백양리역과 경춘선",
+    "colorName": "세이지 그린",
+    "background": "#B8CDA6",
+    "foreground": "#4D653C"
+  },
+  "muju": {
+    "name": "무주 덕유산",
+    "concept": "설천봉 상제루",
+    "colorName": "더스티 로즈",
+    "background": "#E8B5BA",
+    "foreground": "#894C59"
+  },
+  "vivaldi": {
+    "name": "비발디파크",
+    "concept": "대형 리조트와 베이스",
+    "colorName": "아쿠아 블루",
+    "background": "#9DD5E0",
+    "foreground": "#316E7C"
+  },
+  "konjiam": {
+    "name": "곤지암",
+    "concept": "정상 휴게소와 리프트 하차장",
+    "colorName": "파스텔 인디고",
+    "background": "#A6B9E5",
+    "foreground": "#405786"
+  },
+  "oakvalley": {
+    "name": "오크밸리",
+    "concept": "콘도 시계탑과 야간 설경",
+    "colorName": "더스크 블루",
+    "background": "#9FA9C6",
+    "foreground": "#414F75"
+  },
+  "o2": {
+    "name": "오투",
+    "concept": "노란 곤돌라와 강풍·강설",
+    "colorName": "프로스트 블루",
+    "background": "#B5C9D9",
+    "foreground": "#435E72"
+  },
+  "edenvalley": {
+    "name": "에덴밸리",
+    "concept": "풍력발전기와 올해도 만나요!!",
+    "colorName": "샌드 베이지",
+    "background": "#DEC3AC",
+    "foreground": "#78563D"
+  }
+}
