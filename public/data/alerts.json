@@ -1,4 +1,53 @@
 {
-  "updatedAt": "2026-12-05T15:15:51Z",
-  "alerts": []
+  "updatedAt": "2026-12-07T23:26:08Z",
+  "alerts": [
+    {
+      "resortId": "vivaldi",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "홍천군산지",
+      "startsAt": "12월 8일 오후(12~18시)"
+    },
+    {
+      "resortId": "yongpyong",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "평창군산지",
+      "startsAt": "12월 8일 밤(18~24시)"
+    },
+    {
+      "resortId": "alpensia",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "평창군산지",
+      "startsAt": "12월 8일 밤(18~24시)"
+    },
+    {
+      "resortId": "phoenix",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "평창군산지",
+      "startsAt": "12월 8일 밤(18~24시)"
+    },
+    {
+      "resortId": "o2",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "태백시",
+      "startsAt": "12월 9일 새벽(0~6시)"
+    },
+    {
+      "resortId": "high1",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-08T08:30",
+      "zone": "정선군산지",
+      "startsAt": "12월 9일 새벽(0~6시)"
+    }
+  ]
 }
