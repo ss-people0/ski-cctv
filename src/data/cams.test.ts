@@ -343,7 +343,7 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
     for (const name of resort.suspendedSlopes!) expect(names.has(name), `${resort.id}: '${name}'`).toBe(true)
   }
   expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toEqual(['재즈'])
-  expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual(['익스트림 파크(킥커 존)', '익스트림 파크(파크 존)'])
+  expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual(['챔피온', '익스트림 파크(킥커 존)', '익스트림 파크(파크 존)'])
   expect(resorts.find((r) => r.id === 'yongpyong')!.suspendedSlopes).toEqual(['뉴옐로우'])
   expect(resorts.find((r) => r.id === 'wellihilli')!.suspendedSlopes).toEqual(['B2', 'D+'])
 })
