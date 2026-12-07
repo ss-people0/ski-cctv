@@ -111,6 +111,23 @@ const currentSlopes = computed(() => {
 // 스키장을 열 때마다 그 위치의 현재 날씨를 실시간으로 받아온다(Open-Meteo).
 const weather = shallowRef<Weather | null>(null)
 
+// 글리치 문구: 화면을 나갔다(다른 앱·탭·잠금) 돌아오면 key가 바뀌어 효과가 처음부터 다시 돈다.
+const glitchTick = shallowRef(0)
+function replayGlitch() {
+  if (!document.hidden) glitchTick.value += 1
+}
+onMounted(() => document.addEventListener('visibilitychange', replayGlitch))
+onUnmounted(() => document.removeEventListener('visibilitychange', replayGlitch))
+
+// 공유 요소 전환: 목록 카드 그림 ↔ 상세 상단 그림이 같은 요소처럼 늘어나고 줄어든다(View Transitions).
+// 지원 안 하는 브라우저·'동작 줄이기' 설정이면 그냥 바로 바꾼다.
+const sharedId = shallowRef<string | null>(null)
+async function withTransition(update: () => Promise<void>) {
+  const start = (document as Document & { startViewTransition?: (cb: () => Promise<void>) => { updateCallbackDone: Promise<void> } }).startViewTransition
+  if (!start || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return update()
+  await start.call(document, update).updateCallbackDone
+}
+
 // 목록에서 스키장을 열 때의 스크롤 위치. ←로 돌아오면 여기로 되돌린다.
 let listScrollY = 0
 
@@ -119,9 +136,21 @@ async function openResort(id: string, pushHistory = true) {
   playingCamId.value = null
   listScrollY = window.scrollY
   if (pushHistory) history.pushState({ resortId: id }, '') // 브라우저 뒤로가기로 목록에 돌아오게
-  selectedId.value = id
-  weather.value = null
-  window.scrollTo({ top: 0 })
+  sharedId.value = id
+  if (pushHistory) {
+    await nextTick() // 누른 카드 그림에 이름표가 붙은 뒤에 '이전 화면'을 찍는다
+    await withTransition(async () => {
+      selectedId.value = id
+      weather.value = null
+      await nextTick()
+      window.scrollTo({ top: 0 })
+    })
+  } else {
+    // 새로고침·브라우저 앞으로가기는 효과 없이 바로 연다.
+    selectedId.value = id
+    weather.value = null
+    window.scrollTo({ top: 0 })
+  }
   const resort = sortedResorts.find((r) => r.id === id)
   if (!resort?.coord) return
   // 상단 칩과 주간 날씨 카드가 같은 예보 한 번(캐시·진행 중 요청 공유)을 쓴다.
@@ -152,12 +181,21 @@ onMounted(() => {
 })
 onUnmounted(() => window.removeEventListener('popstate', onPopState))
 
+let leaving = false // ← 버튼과 뒤로가기 신호가 연달아 와도 전환은 한 번만
 async function showList() {
+  if (leaving) return
+  leaving = true
   playingCamId.value = null
-  selectedId.value = null
-  weather.value = null
-  await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
-  window.scrollTo({ top: listScrollY })
+  try {
+    await withTransition(async () => {
+      selectedId.value = null
+      weather.value = null
+      await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
+      window.scrollTo({ top: listScrollY })
+    })
+  } finally {
+    leaving = false
+  }
 }
 
 // 홈 화면 추가: 안드로이드 크롬은 설치창을 바로 띄울 수 있고, 아이폰 사파리는 방법 안내뿐이다(공유 → 홈 화면에 추가).
@@ -282,7 +320,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
     </a>
 
     <nav v-if="!currentResort" class="resort-list" aria-label="스키장 목록">
-      <p class="lead">Watch Your Ride</p>
+      <p :key="`lead-${glitchTick}`" class="lead glitch" data-text="Watch Your Ride">Watch Your Ride</p>
       <button
         v-for="resort in sortedResorts"
         :key="resort.id"
@@ -290,7 +328,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         class="resort-row"
         @click="openResort(resort.id)"
       >
-        <span class="row-art"
+        <span class="row-art" :style="sharedId === resort.id ? { viewTransitionName: 'resort-art' } : undefined"
           ><img class="art-img" :class="{ loaded: loadedArt.has(artSrc(resort.id)) }" :src="artSrc(resort.id)" alt="" loading="lazy" decoding="async" @load="markArtLoaded(resort.id)" @error="useDayArtInstead($event, resort.id)" />
           <span v-if="alertsOf(resort.id).length" class="row-alert" :class="topLevel(alertsOf(resort.id))"
             ><span class="row-alert-icon" aria-hidden="true">⚠️</span>{{ alertSummary(alertsOf(resort.id)) }}</span
@@ -362,7 +400,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
           <HeroPlayer v-if="heroMode" :resort="currentResort" />
         </div>
         <div class="detail-head">
-          <h2>{{ currentResort.name }}</h2>
+          <h2 :key="`h2-${glitchTick}`" class="glitch glitch-once" :data-text="currentResort.name">{{ currentResort.name }}</h2>
           <span class="region">{{ currentResort.region }}</span>
           <!-- 헬멧 착용 기준: 이름·지역 줄의 오른쪽 빈 자리 -->
           <span v-if="helmetBadges(currentResort).length" class="helmet-row">

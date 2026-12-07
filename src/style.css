@@ -277,3 +277,23 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .art-img.loaded { opacity: 1; }
 @keyframes art-shimmer { to { background-position: 0 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .row-art::before, .detail-hero::before { animation: none; } .art-img { transition: none; } }
+
+/* ───────── 글리치 문구(시작화면 문구·스키장 이름) + 공유 요소 전환 ───────── */
+/* 나타나자마자 약 1초(0~22%, 한 칸 0.135초) 갈라졌다가 가라앉는다. .glitch는 4.5초마다 되풀이, .glitch-once는 한 번만. 요소가 새로 생기거나 key가 바뀌면 처음부터 다시 돈다. */
+.glitch { position: relative; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; opacity: 0; pointer-events: none; white-space: nowrap; }
+.glitch::before { color: #ff3d8b; }
+.glitch::after { color: #29d3ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .glitch { animation: glitch-skew 4.5s infinite steps(1); }
+  .glitch::before { animation: glitch-a 4.5s infinite steps(1); }
+  .glitch::after { animation: glitch-b 4.5s infinite steps(1); }
+  .glitch-once, .glitch-once::before, .glitch-once::after { animation-iteration-count: 1; }
+}
+@keyframes glitch-a { 0% { opacity: 0.85; transform: translate(-3px, 1px); clip-path: inset(10% 0 55% 0); } 3% { opacity: 0.85; transform: translate(3px, -1px); clip-path: inset(55% 0 12% 0); } 6% { opacity: 0.85; transform: translate(-2px, 0); clip-path: inset(30% 0 40% 0); } 9% { opacity: 0.85; transform: translate(-3px, 1px); clip-path: inset(10% 0 55% 0); } 12% { opacity: 0.85; transform: translate(3px, -1px); clip-path: inset(55% 0 12% 0); } 15% { opacity: 0.85; transform: translate(-2px, 0); clip-path: inset(30% 0 40% 0); } 18% { opacity: 0.85; transform: translate(-3px, 1px); clip-path: inset(10% 0 55% 0); } 22%, 100% { opacity: 0; transform: none; clip-path: none; } }
+@keyframes glitch-b { 0% { opacity: 0.85; transform: translate(3px, 0); clip-path: inset(50% 0 15% 0); } 3% { opacity: 0.85; transform: translate(-3px, 1px); clip-path: inset(8% 0 62% 0); } 6% { opacity: 0.85; transform: translate(2px, -1px); clip-path: inset(38% 0 32% 0); } 9% { opacity: 0.85; transform: translate(3px, 0); clip-path: inset(50% 0 15% 0); } 12% { opacity: 0.85; transform: translate(-3px, 1px); clip-path: inset(8% 0 62% 0); } 15% { opacity: 0.85; transform: translate(2px, -1px); clip-path: inset(38% 0 32% 0); } 18% { opacity: 0.85; transform: translate(3px, 0); clip-path: inset(50% 0 15% 0); } 22%, 100% { opacity: 0; transform: none; clip-path: none; } }
+@keyframes glitch-skew { 0% { transform: skewX(-6deg); } 3% { transform: skewX(5deg); } 6% { transform: skewX(-2deg); } 9% { transform: skewX(-6deg); } 12% { transform: skewX(5deg); } 15% { transform: skewX(-2deg); } 18% { transform: skewX(-6deg); } 22%, 100% { transform: none; } }
+
+.detail-hero { view-transition-name: resort-art; }
+::view-transition-group(resort-art) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); overflow: clip; border-radius: 18px; }
+::view-transition-old(resort-art), ::view-transition-new(resort-art) { height: 100%; object-fit: cover; }
