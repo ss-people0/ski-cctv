@@ -297,3 +297,24 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .detail-hero { view-transition-name: resort-art; }
 ::view-transition-group(resort-art) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); overflow: clip; border-radius: 18px; }
 ::view-transition-old(resort-art), ::view-transition-new(resort-art) { height: 100%; object-fit: cover; }
+
+/* ───────── 눈 오는 날: 상세 카드 윗면에 쌓인 눈(App.vue snowing). 주간엔 흰 눈이 안 보여 회색 윤곽선을 둔다. ───────── */
+.resort-detail.snowing .slope-info,
+.resort-detail.snowing .wx,
+.resort-detail.snowing .emergency,
+.resort-detail.snowing .navi-card { position: relative; }
+.resort-detail.snowing .slope-info::after,
+.resort-detail.snowing .wx::after,
+.resort-detail.snowing .emergency::after,
+.resort-detail.snowing .navi-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 11px; border-radius: 17px 17px 0 0; pointer-events: none; filter: drop-shadow(0 1.5px 1px rgba(60, 70, 90, 0.28));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='11' viewBox='0 0 56 11'%3E%3Cpath d='M0 0H56V5C52 5 51 10 45 10C39 10 39 6 33 6C27 6 27 10 21 10C15 10 15 5 10 5C6 5 5 7 0 5Z' fill='%23e3e6ed'/%3E%3Cpath d='M0 0H56V2.5C52 2.5 51 7.5 45 7.5C39 7.5 39 3.5 33 3.5C27 3.5 27 7.5 21 7.5C15 7.5 15 2.5 10 2.5C6 2.5 5 4.5 0 2.5Z' fill='%23fff'/%3E%3Cpath d='M0 5C5 7 6 5 10 5C15 5 15 10 21 10C27 10 27 6 33 6C39 6 39 10 45 10C51 10 52 5 56 5' fill='none' stroke='%238f96a8' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x top left / 56px 11px;
+}
+.resort-detail.snowing .wx { padding-top: 8px; } /* 쌓인 눈이 제목 글자를 가리지 않게 */
+/* 야간: 어두운 카드 위라 흰 눈 그대로 쓴다. 주간은 위 회색 음영 눈(흰 카드에서도 두께가 보이게). */
+:root[data-theme='dark'] .resort-detail.snowing .slope-info::after,
+:root[data-theme='dark'] .resort-detail.snowing .wx::after,
+:root[data-theme='dark'] .resort-detail.snowing .emergency::after,
+:root[data-theme='dark'] .resort-detail.snowing .navi-card::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='11' viewBox='0 0 56 11'%3E%3Cpath d='M0 0H56V5C52 5 51 10 45 10C39 10 39 6 33 6C27 6 27 10 21 10C15 10 15 5 10 5C6 5 5 7 0 5Z' fill='%23fff'/%3E%3Cpath d='M0 5C5 7 6 5 10 5C15 5 15 10 21 10C27 10 27 6 33 6C39 6 39 10 45 10C51 10 52 5 56 5' fill='none' stroke='%23a3a8b8' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"); filter: none;
+}

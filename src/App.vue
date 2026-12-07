@@ -6,6 +6,7 @@ import HeroPlayer from './components/cam/HeroPlayer.vue'
 import SlopeStatusCard from './components/SlopeStatusCard.vue'
 import WeatherIcon from './components/WeatherIcon.vue'
 import WeeklyWeather from './components/WeeklyWeather.vue'
+import SnowFall from './components/SnowFall.vue'
 import X6Mark from './components/X6Mark.vue'
 import { alertsFor, alertSummary, loadAlerts, topLevel, type AlertsFile, type WeatherAlert } from './data/alerts'
 import { resorts, type Resort } from './data/cams'
@@ -75,6 +76,12 @@ const heroMode = computed(() => !!currentResort.value?.cams.length)
 // PC 2단 상세(왼쪽 2/3 = 일러스트·슬로프·날씨·연락처, 오른쪽 1/3 = 라이브 캠). 모든 스키장 상세에 켠다(2026-12-01, 용평에서 확인 뒤 확대).
 // 실제 2단은 style.css의 1024px 이상 규칙에서만 걸리고, 모바일·태블릿은 예전 한 줄 배치 그대로다.
 const pcSplit = computed(() => !!currentResort.value)
+
+// 지금 눈이 오는 스키장 상세에서만 눈 내림 + 카드 위 쌓인 눈을 보여 준다(Open-Meteo 눈 코드: 약·보통·강한 눈, 싸락눈, 소낙눈).
+// 개발 서버에서는 ?snowDemo=1 로 날씨와 상관없이 미리 본다(배포 빌드에는 없다).
+const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86])
+const snowDemo = import.meta.env.DEV && new URLSearchParams(location.search).get('snowDemo') === '1'
+const snowing = computed(() => !!currentResort.value && (snowDemo || (weather.value?.code != null && SNOW_CODES.has(weather.value.code))))
 // 영상을 켜면 상단 화면(=플레이어)이 헤더 바로 아래에 같이 붙는다.
 const heroPlaying = computed(() => heroMode.value && !!playingCamId.value)
 
@@ -264,6 +271,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
 
 <template>
   <main :class="{ 'pc-split-page': pcSplit }">
+    <SnowFall v-if="snowing" />
     <!-- 상세 헤더: ← · 스키장 이름 · 로고. 스크롤해도 화면 맨 위에 붙어 있다. -->
     <header v-if="currentResort" class="topbar detail-bar" :class="{ 'with-player': heroPlaying }">
       <button type="button" class="topbar-back" aria-label="스키장 목록으로" @click="goBack">←</button>
@@ -362,7 +370,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
       </button>
     </nav>
 
-    <section v-if="currentResort" class="resort-detail" :class="{ 'pc-split': pcSplit }">
+    <section v-if="currentResort" class="resort-detail" :class="{ 'pc-split': pcSplit, snowing }">
       <!-- 일러스트·이름·슬로프·날씨·연락처(PC 왼쪽 2/3). 모바일에서는 상자를 만들지 않아 예전처럼 한 줄로 이어진다(style.css .detail-main). -->
       <div class="detail-main">
         <div class="detail-hero" :class="{ playing: heroPlaying }">
