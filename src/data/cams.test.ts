@@ -107,15 +107,15 @@ test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문�
   expect(formatPromo(muju.promo, null, '2026-12-20')).toBe(muju.promo?.text) // 별도 공지 시까지 유지
 })
 
-// 2026-12-02: 비발디파크 공지 227699(적용 12/2~추후 안내 시까지) — 리프트·렌탈 회원 55% / 일반 40% 할인.
-// 끝나는 날이 정해지지 않아 untilDate 없이 두고, 공지가 바뀌면 사람이 지운다.
-test('비발디 12/2 할인은 55%·40%를 담고 날짜로 끝나지 않는다', () => {
+// 2026-12-07: 비발디파크 슬로프 전면 운영 중단 — 적용 12.08(화)~추후 안내 시까지, 재오픈은 현장 판단 후 재공지.
+// 사용자가 공유한 스키어스 아카데미 게시물 기준(공홈 공지 전) — 무주처럼 사유 한 줄만 두고 끝나는 날 없이 둔다.
+test('비발디 12/8 전면 중단 안내는 날짜로 끝나지 않고 공지 문구를 담는다', () => {
   const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
   expect(vivaldi.promo?.untilDate).toBeUndefined()
   expect(vivaldi.promo?.untilSlope).toBeUndefined()
-  for (const part of ['12월 2일', '55%', '40%', '리프트', '렌탈']) expect(vivaldi.promo?.text).toContain(part)
-  expect(formatPromo(vivaldi.promo, null, '2026-12-02')).toBe(vivaldi.promo?.text)
-  expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 추후 안내 시까지 유지
+  for (const part of ['기상 악화', '12월 8일', '전면 운영 중단', '재오픈']) expect(vivaldi.promo?.text).toContain(part)
+  expect(formatPromo(vivaldi.promo, null, '2026-12-07')).toBe(vivaldi.promo?.text)
+  expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 별도 공지 시까지 유지
 })
 
 // 공식 공지 「스노우파크 운영일정 안내」(2026-12-07 09:38): 12/7~10 주간만 운영하고 오픈슬로프는 D1·B2·D+.
