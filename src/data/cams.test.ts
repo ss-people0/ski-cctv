@@ -118,14 +118,16 @@ test('비발디 12/2 할인은 55%·40%를 담고 날짜로 끝나지 않는다'
   expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 추후 안내 시까지 유지
 })
 
-// 12/4 개장일 하루 특가는 개장일까지만 보이고 12/5 0시(KST)부터 사라진다.
-test('웰리힐리 12/4 개장 특가는 개장일까지만 보인다', () => {
+// 공식 공지 「스노우파크 운영일정 안내」(2026-12-07 09:38): 12/7~10 주간만 운영하고 오픈슬로프는 D1·B2·D+.
+// 3면이 다 열리기 전까지 이벤트 특가이고, 개장일(12/4) 하루 특가는 그날까지만 보였다.
+test('웰리힐리 3면 개장 전 특가는 공지 기간 마지막 날(12/10)까지만 보인다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
-  expect(wellihilli.promo?.untilDate).toBe('2026-12-04')
-  expect(formatPromo(wellihilli.promo, null, '2026-12-04')).toBe(wellihilli.promo?.text)
-  expect(formatPromo(wellihilli.promo, null, '2026-12-05')).toBeNull()
+  expect(wellihilli.promo?.untilDate).toBe('2026-12-10')
+  expect(formatPromo(wellihilli.promo, null, '2026-12-07')).toBe(wellihilli.promo?.text)
+  expect(formatPromo(wellihilli.promo, null, '2026-12-10')).toBe(wellihilli.promo?.text)
+  expect(formatPromo(wellihilli.promo, null, '2026-12-11')).toBeNull()
   const text = wellihilli.promo?.text ?? ''
-  for (const part of ['4시간', '7시간권 2만원', '렌탈 1만원', '08:30', '100명']) expect(text).toContain(part)
+  for (const part of ['3면', 'D1', 'B2', 'D+', '4시간', '7시간권', '장비렌탈']) expect(text).toContain(part)
 })
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
