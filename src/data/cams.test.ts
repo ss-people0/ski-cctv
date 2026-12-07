@@ -64,20 +64,31 @@ test('시각이 없는 개장 공지는 날짜만 보여준다', () => {
   expect(formatUpcoming([{ name: '스키장', date: '2026-11-28' }], '2026-11-27')).toEqual(['스키장 11월 28일 오픈 예정'])
 })
 
-// 2026-12-04 사용자가 공유한 하이원 26/27 슬로프 오픈 계획서: 3차(12/11 금)는 제우스Ⅲ·아테나Ⅱ.
-// 4차 이후(12/18 아폴로Ⅰ·제우스Ⅱ, 12/25 빅토리아Ⅱ 등)는 "하나씩만 공개" 요청대로 아직 넣지 않는다.
-test('하이원 3차 오픈 예정은 12/11 제우스Ⅲ·아테나Ⅱ만 담는다', () => {
+// 2026-12-04 사용자가 공유한 하이원 26/27 슬로프 오픈 계획서: 3차는 제우스Ⅲ·아테나Ⅱ.
+// 2026-12-07 공식 공지 「슬로프 운영 변경안내」가 3차를 '2026년 12월 3주차'로 밀어, 3주차 첫날(월)인 12/14로 둔다.
+// 4차 이후는 "하나씩만 공개" 요청대로 아직 넣지 않는다.
+test('하이원 3차 오픈 예정은 12월 3주차(12/14) 제우스Ⅲ·아테나Ⅱ만 담는다', () => {
   const high1 = resorts.find((r) => r.id === 'high1')!
   expect(high1.upcoming).toEqual([
-    { name: '제우스Ⅲ', date: '2026-12-11' },
-    { name: '아테나Ⅱ', date: '2026-12-11' },
+    { name: '제우스Ⅲ', date: '2026-12-14' },
+    { name: '아테나Ⅱ', date: '2026-12-14' },
   ])
   expect(formatUpcoming(high1.upcoming, '2026-12-04')).toEqual([
-    '제우스Ⅲ 12월 11일 오픈 예정',
-    '아테나Ⅱ 12월 11일 오픈 예정',
+    '제우스Ⅲ 12월 14일 오픈 예정',
+    '아테나Ⅱ 12월 14일 오픈 예정',
   ])
-  // 오픈 당일(12/11)부터는 문구가 저절로 빠진다.
-  expect(formatUpcoming(high1.upcoming, '2026-12-11')).toEqual([])
+  // 오픈 당일(12/14)부터는 문구가 저절로 빠진다.
+  expect(formatUpcoming(high1.upcoming, '2026-12-14')).toEqual([])
+})
+
+// 2026-12-07 공지·공식 인스타: 이상기온으로 아폴로Ⅵ 12/8~12/18 일시중단, 12/19 재오픈 예정. 슬로프 2면 운영 동안 50% 할인.
+test('하이원 아폴로Ⅵ 일시중단 안내는 재오픈일 전날(12/18)까지만 보인다', () => {
+  const high1 = resorts.find((r) => r.id === 'high1')!
+  expect(high1.promo?.untilDate).toBe('2026-12-18')
+  for (const part of ['12월 8일', '18일', '아폴로Ⅵ', '12월 19일', '50%']) expect(high1.promo?.text).toContain(part)
+  expect(formatPromo(high1.promo, null, '2026-12-07')).toBe(high1.promo?.text)
+  expect(formatPromo(high1.promo, null, '2026-12-18')).toBe(high1.promo?.text)
+  expect(formatPromo(high1.promo, null, '2026-12-19')).toBeNull() // 재오픈일 0시부터 빠진다
 })
 
 // 개장일이 지난 '스키장 개장' 공지는 데이터에서도 지운다(2026-11-30 사용자 요청).
@@ -87,13 +98,17 @@ test('개장한 리조트의 지난 개장 공지는 남기지 않는다', () =>
 })
 
 // 2026-12-01 사용자 승인: 알펜시아 50% 할인 · 웰리힐리 12/4 개장 특가 · 휘닉스 챔피온 12/11 예정.
-// 알펜시아 할인은 슬로프 현황의 칩 이름과 이름이 정확히 같아야 브라보가 열릴 때 저절로 빠진다.
-test('알펜시아 50% 할인은 브라보 슬로프가 개장하면 끝난다', () => {
+// 2026-12-07 저녁 공식 공지 10762: 우천·기상으로 12/8~12/11 스키장 임시 휴장.
+// 날짜로 끝나는 휴장 안내가 promo를 쓰고, 기간이 정해지지 않은 50% 할인은 season 줄로 옮겼다.
+test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, 50% 할인은 season 줄에 남는다', () => {
   const alpensia = resorts.find((r) => r.id === 'alpensia')!
-  expect(alpensia.promo?.untilSlope).toBe('브라보')
-  expect(alpensia.promo?.untilDate).toBeUndefined() // 날짜가 아니라 브라보 개장이 끝나는 조건이다
-  expect(alpensia.promo?.text).toContain('50%')
-  expect(formatPromo(alpensia.promo, null, '2026-12-01')).toBe(alpensia.promo?.text)
+  expect(alpensia.promo?.untilDate).toBe('2026-12-11')
+  expect(alpensia.promo?.untilSlope).toBeUndefined()
+  for (const part of ['12월 8일', '11일', '임시 휴장']) expect(alpensia.promo?.text).toContain(part)
+  expect(formatPromo(alpensia.promo, null, '2026-12-07')).toBe(alpensia.promo?.text)
+  expect(formatPromo(alpensia.promo, null, '2026-12-11')).toBe(alpensia.promo?.text) // 휴장 마지막 날까지
+  expect(formatPromo(alpensia.promo, null, '2026-12-12')).toBeNull() // 재개일 0시부터 빠진다
+  expect(alpensia.season).toContain('50%')
 })
 
 // 2026-12-06 무주 공식 공지 "스키장 휴장 안내": 기상 악화로 12월 6일부터 별도 공지 시까지 임시휴장.
@@ -107,13 +122,13 @@ test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문�
   expect(formatPromo(muju.promo, null, '2026-12-20')).toBe(muju.promo?.text) // 별도 공지 시까지 유지
 })
 
-// 2026-12-07: 비발디파크 슬로프 전면 운영 중단 — 적용 12.08(화)~추후 안내 시까지, 재오픈은 현장 판단 후 재공지.
-// 사용자가 공유한 스키어스 아카데미 게시물 기준(공홈 공지 전) — 무주처럼 사유 한 줄만 두고 끝나는 날 없이 둔다.
-test('비발디 12/8 전면 중단 안내는 날짜로 끝나지 않고 공지 문구를 담는다', () => {
+// 2026-12-07: 비발디파크 스키장·스노위랜드 임시 휴장 — 공홈 공지 227699가 16:39에 고쳐져 적용일자 12.08(화)~추후 안내 시까지로 올라왔다.
+// 끝나는 날이 없어 untilDate 없이 두고, 재개 공지가 나오면 사람이 지운다.
+test('비발디 12/8 임시 휴장 안내는 날짜로 끝나지 않고 공지 문구를 담는다', () => {
   const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
   expect(vivaldi.promo?.untilDate).toBeUndefined()
   expect(vivaldi.promo?.untilSlope).toBeUndefined()
-  for (const part of ['기상 악화', '12월 8일', '전면 운영 중단', '재오픈']) expect(vivaldi.promo?.text).toContain(part)
+  for (const part of ['기상 악화', '12월 8일', '임시 휴장', '추후']) expect(vivaldi.promo?.text).toContain(part)
   expect(formatPromo(vivaldi.promo, null, '2026-12-07')).toBe(vivaldi.promo?.text)
   expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 별도 공지 시까지 유지
 })
@@ -332,12 +347,12 @@ test('공식 페이지 링크는 웹캠·CCTV 페이지가 아니라 스키장 �
 // 이름을 고치거나 공식 표기가 바뀌면 조용히 안 붙는 대신 여기서 먼저 걸리게 한다.
 // 2026-12-05: 같은 표시를 상시 중단(비발디 재즈·휘닉스 익스트림파크)에 더해, 그날 비로 닫힌 슬로프에도 쓴다
 // (모나용평 뉴옐로우 · 웰리힐리 B2·D+). 공식 현황이 다시 OPEN이 되면 저절로 풀리므로 목록에 남아 있어도 된다.
-test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 비발디·휘닉스·모나용평·웰리힐리 네 곳이다', () => {
+test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 하이원·비발디·휘닉스·모나용평·웰리힐리 다섯 곳이다', () => {
   const file = JSON.parse(readFileSync('public/data/slopes.json', 'utf8')) as {
     resorts: { id: string; slopes: { name: string }[] }[]
   }
   const suspended = resorts.filter((r) => r.suspendedSlopes?.length)
-  expect(suspended.map((r) => r.id).sort()).toEqual(['phoenix', 'vivaldi', 'wellihilli', 'yongpyong'])
+  expect(suspended.map((r) => r.id).sort()).toEqual(['high1', 'phoenix', 'vivaldi', 'wellihilli', 'yongpyong'])
   for (const resort of suspended) {
     const entry = file.resorts.find((r) => r.id === resort.id)
     expect(entry, `${resort.id}: slopes.json에 없다`).toBeTruthy()
@@ -348,6 +363,7 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
   expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual(['챔피온', '익스트림 파크(킥커 존)', '익스트림 파크(파크 존)'])
   expect(resorts.find((r) => r.id === 'yongpyong')!.suspendedSlopes).toEqual(['뉴옐로우'])
   expect(resorts.find((r) => r.id === 'wellihilli')!.suspendedSlopes).toEqual(['B2', 'D+'])
+  expect(resorts.find((r) => r.id === 'high1')!.suspendedSlopes).toEqual(['아폴로Ⅵ'])
 })
 
 // 슬로프 네비(beta) 버튼은 지금 만든 용평·지산·하이원·웰리힐리에만 붙는다(2026-12-02 사용자 요청, 12-03 하이원, 12-05 지산 추가). 다른 스키장은 아직 네비가 없다.
