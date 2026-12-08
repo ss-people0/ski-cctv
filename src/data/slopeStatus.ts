@@ -330,6 +330,18 @@ export interface NoticeOpen {
   slopes: readonly string[] // 공지에 적힌 개방 슬로프 이름 — cams.ts slopeCatalog와 똑같이 적는다
 }
 
+// 손으로 적는 '✕ 임시중단' 항목.
+// - 문자열만 적으면 지금까지처럼 '공식 현황이 그 슬로프를 CLOSE로 내려 줄 때만' 임시중단으로 보이고,
+//   다시 OPEN으로 올라오면 저절로 개방이 된다.
+// - 재개일이 정해져 있으면 until을 함께 적는다. 그 기간에는 공식 현황이 OPEN이어도 임시중단으로 보여 준다 —
+//   하이원처럼 수집기가 '한 번 연 슬로프는 시즌 끝까지'(stick_open)를 적용해 CLOSE 값을 어제의 OPEN으로
+//   덮어쓰는 곳은 공식 값을 그대로 믿을 수 없기 때문이다. 기한이 지나면 손입력을 풀고 공식 현황을 따른다.
+export interface SuspendedSlope {
+  name: string
+  until?: string // 이 날(YYYY-MM-DD, KST)까지 임시중단으로 보여 준다. 다음 날부터 손입력을 풀린다
+}
+export type SuspendedSlopeEntry = string | SuspendedSlope
+
 // 할인·이벤트처럼 기간이 정해진 안내. 끝나는 조건(예: 드래곤 슬로프 개장, 12/4 하루 특가)이 오면 화면에서 저절로 빠진다.
 export interface PromoNotice {
   text: string
@@ -360,13 +372,22 @@ const isKnown = (row: SlopeRow) => [row.day, row.night, row.state].some((v) => v
 const isNightRow = (row: SlopeRow) => row.night === 'OPEN' || (row.slot?.includes('야간') && row.state === 'OPEN')
 const isDayRow = (row: SlopeRow) => row.day === 'OPEN' || (!row.slot?.includes('야간') && row.state === 'OPEN')
 
-function toChip(name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>, suspendedNames: ReadonlySet<string>): SlopeChip {
+function toChip(
+  name: string,
+  rows: SlopeRow[],
+  upcomingNames: ReadonlySet<string>,
+  suspendedNames: ReadonlySet<string>,
+  suspendedOverridesOpen: ReadonlySet<string>,
+): SlopeChip {
   const open = rows.some(isOpen)
   const nightOnly = open && rows.some(isNightRow) && !rows.some(isDayRow)
-  if (open) return { name, status: 'open', nightOnly }
   // 임시 중단: 공식 현황에 상태값이 있고 닫혀 있을 때만(자료가 비어 있으면 '정보 미확인' 그대로 둔다).
-  // 다시 OPEN으로 올라오면 위에서 open이 되므로 이 이름을 지우지 않아도 저절로 풀린다.
-  if (suspendedNames.has(name) && rows.some(isKnown)) return { name, status: 'suspended', nightOnly: false }
+  // 다시 OPEN으로 올라오면 이 이름을 지우지 않아도 저절로 풀린다.
+  // 다만 재개일(until)을 적어 둔 항목은 공식 현황이 OPEN이어도 임시중단이 이긴다 — 하이원 아폴로Ⅵ처럼
+  // 수집기가 CLOSE를 어제의 OPEN으로 덮어써(stick_open) 공식 값을 믿을 수 없는 경우를 위한 길이다.
+  const suspended = suspendedNames.has(name) && rows.some(isKnown)
+  if (suspended && (!open || suspendedOverridesOpen.has(name))) return { name, status: 'suspended', nightOnly: false }
+  if (open) return { name, status: 'open', nightOnly }
   if (upcomingNames.has(name)) return { name, status: 'upcoming', nightOnly: false }
   return { name, status: rows.some(isKnown) ? 'closed' : 'unknown', nightOnly: false }
 }
@@ -388,7 +409,7 @@ export function buildSlopeBoard(
   upcoming?: readonly UpcomingOpening[],
   catalog?: readonly CatalogSlope[],
   noticeOpen?: NoticeOpen,
-  suspendedSlopes?: readonly string[],
+  suspendedSlopes?: readonly SuspendedSlopeEntry[],
 ): SlopeBoard | null {
   // 수집 실패는 '미개방'으로 보이면 안 되지만, 공식 코스 목록(catalog)이 있으면 그 목록으로 형식을 갖춰 보여준다.
   const usable = entry && entry.status !== 'error' && entry.status !== 'skipped' ? entry : undefined
@@ -407,7 +428,13 @@ export function buildSlopeBoard(
   // 그날 수집된 자료인데 목록만 비었으면 '전부 미개방'이 아니라 '정보 미확인(?)'으로 보여 준다.
   const openedWithoutRows = !!usable && !live && usable.status === 'partial' && usable.sourceDate === today && !notice
   const preseason = badge === null && !openedWithoutRows && !notice
-  const toBoardChip = (name: string, rows: SlopeRow[], upcomingNames: ReadonlySet<string>, suspendedNames: ReadonlySet<string>): SlopeChip => {
+  const toBoardChip = (
+    name: string,
+    rows: SlopeRow[],
+    upcomingNames: ReadonlySet<string>,
+    suspendedNames: ReadonlySet<string>,
+    suspendedOverridesOpen: ReadonlySet<string>,
+  ): SlopeChip => {
     if (preseason) return { name, status: upcomingNames.has(name) ? 'upcoming' : 'closed', nightOnly: false }
     // 공지에 있는 3면만 개방, 나머지는 미개방. 공지에 없는 코스를 '정보 미확인(?)'으로 남기지 않는다.
     // 공지 목록에 아직 없지만 오픈 예정으로 올린 슬로프는 '미개방'이 아니라 노란 '개방 예정'으로 보여 준다(웰리힐리 D+ 12/5).
@@ -417,11 +444,22 @@ export function buildSlopeBoard(
         status: notice.has(name) ? 'open' : upcomingNames.has(name) ? 'upcoming' : 'closed',
         nightOnly: false,
       }
-    return toChip(name, rows, upcomingNames, suspendedNames)
+    return toChip(name, rows, upcomingNames, suspendedNames, suspendedOverridesOpen)
   }
 
   // 기상 등으로 임시 중단된 슬로프(손입력 cams.ts). 이름은 공식 현황 표기와 글자까지 같아야 붙는다.
-  const suspendedNames = new Set(suspendedSlopes ?? [])
+  // until이 지난 항목은 손입력을 풀고(공식 현황을 그대로 따름), until이 있는 항목은 공식 OPEN보다 우선한다.
+  const suspendedNames = new Set<string>()
+  const suspendedOverridesOpen = new Set<string>()
+  for (const item of suspendedSlopes ?? []) {
+    if (typeof item === 'string') {
+      suspendedNames.add(item)
+      continue
+    }
+    if (item.until && item.until < today) continue
+    suspendedNames.add(item.name)
+    if (item.until) suspendedOverridesOpen.add(item.name)
+  }
 
   const byName = new Map<string, SlopeRow[]>()
   for (const row of slopes) byName.set(row.name, [...(byName.get(row.name) ?? []), row])
@@ -432,7 +470,7 @@ export function buildSlopeBoard(
   const byLevel = new Map<string, SlopeChip[]>()
   for (const [name, rows] of byName) {
     const level = rows[0].level ?? ''
-    byLevel.set(level, [...(byLevel.get(level) ?? []), toBoardChip(name, rows, upcomingNames, suspendedNames)])
+    byLevel.set(level, [...(byLevel.get(level) ?? []), toBoardChip(name, rows, upcomingNames, suspendedNames, suspendedOverridesOpen)])
   }
   const rank = (level: string) => (LEVEL_ORDER.includes(level) ? LEVEL_ORDER.indexOf(level) : LEVEL_ORDER.length)
   const groups = [...byLevel] // sort는 안정 정렬이라 모르는 등급끼리는 처음 나온 순서가 유지된다

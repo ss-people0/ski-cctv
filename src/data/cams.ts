@@ -1,7 +1,7 @@
 // 스키장 웹캠 데이터
 // - 시즌마다 주소가 바뀌므로 코드가 아니라 이 파일만 고치면 되게 관리한다.
 // - status: 'active'(사용 중) | 'pending'(주소 미공개/오픈 전) | 'investigate'(방식 확인 필요)
-import type { CatalogSlope, MonthSchedule, NightStart, NoticeOpen, PromoNotice, SlopeHour, UpcomingOpening } from './slopeStatus';
+import type { CatalogSlope, MonthSchedule, NightStart, NoticeOpen, PromoNotice, SlopeHour, SuspendedSlopeEntry, UpcomingOpening } from './slopeStatus';
 
 export type CamStatus = 'active' | 'pending' | 'investigate';
 
@@ -43,8 +43,10 @@ export interface Resort {
   upcoming?: UpcomingOpening[]; // 공지된 슬로프 오픈 예정(손으로 입력, 날짜 지나면 화면에서 자동으로 빠짐)
   nightStart?: NightStart; // 공지된 야간 운영 시작일(손으로 입력, 시작일이 되면 화면에서 자동으로 빠짐)
   noticeOpen?: NoticeOpen; // 공식 현황이 비어 있는 동안 공지 기준으로 보여 줄 개방 슬로프(강촌). 공식 값이 들어오면 자동으로 안 씀
-  suspendedSlopes?: string[]; // 기상·정설 등으로 임시 중단된 슬로프 이름. 공식 현황(slopes.json) 표기와 글자까지 같게 적는다.
+  suspendedSlopes?: SuspendedSlopeEntry[]; // 기상·정설 등으로 임시 중단된 슬로프 이름. 공식 현황(slopes.json) 표기와 글자까지 같게 적는다.
   // 공식 현황에서 그 슬로프가 다시 OPEN으로 잡히면 화면에서 저절로 '개방'으로 바뀐다(재개 공지가 나오면 이 줄을 지운다).
+  // 재개일이 정해져 있으면 { name, until }로 적는다 — 그 기간에는 공식 현황이 OPEN이어도 '✕ 임시중단'으로 보여 준다
+  // (하이원처럼 '한 번 연 슬로프는 시즌 끝까지' 규칙으로 수집값이 CLOSE로 내려오지 않는 곳). until이 지나면 손입력이 저절로 풀린다.
   promo?: PromoNotice; // 기간이 정해진 할인·이벤트 안내(끝나는 조건이 오면 자동으로 빠짐)
   slopeCatalog?: CatalogSlope[]; // 공식 슬로프 안내에서 옮긴 전체 목록. 실시간 목록이 비어 있을 때만 화면에 쓴다
   monthSchedule?: MonthSchedule; // 공홈 월별 운영일정 달력(날짜별 주간·야간·심야). 오늘 시간대의 '미운영'을 이걸로 정한다
@@ -291,9 +293,10 @@ export const resorts: readonly Resort[] = [
       { name: '아테나Ⅱ', date: '2026-12-14' },
     ],
     // 2026-12-07 공지·공식 인스타: 이상기온과 폭우로 아폴로Ⅵ의 눈이 녹아 12/8~12/18 일시중단, 12/19 재오픈 예정.
-    // 하이원은 '한 번 열린 슬로프는 시즌 끝까지' 규칙(stick_open)을 쓰는 곳이라 공식 현황이 CLOSE여도 칩은 개방으로 남는다.
-    // 그래서 눈에 보이는 안내는 promo 한 줄이 맡고, 이 목록은 나중에 공식 현황이 CLOSE로 내려올 때 빨간 '✕ 임시중단'으로 잇기 위해 둔다.
-    suspendedSlopes: ['아폴로Ⅵ'],
+    // 하이원은 '한 번 열린 슬로프는 시즌 끝까지' 규칙(stick_open)을 쓰는 곳이라, 공식 현황이 CLOSE로 내려와도
+    // 수집기가 어제의 OPEN을 붙잡아 사이트에 계속 '✓ 개방'으로 뜨고 개방 수도 부풀었다(2026-12-08 사용자 지적).
+    // 그래서 재개일(until)을 함께 적어 그 기간에는 공식 OPEN보다 이 손입력을 우선한다. 12/19부터는 저절로 풀려 공식 현황을 따른다.
+    suspendedSlopes: [{ name: '아폴로Ⅵ', until: '2026-12-18' }],
     // 슬로프 2면 운영 동안 리프트·장비 렌탈 50% 할인(공식 공지·인스타: 3면 운영 시 정상요금). 아폴로Ⅵ 재오픈일까지 보여 준다.
     promo: { text: '이상기온으로 12월 8일~18일 아폴로Ⅵ 일시중단(12월 19일 재오픈 예정) · 2면 운영 동안 리프트·장비 50%', untilDate: '2026-12-18' },
     // 운영시간은 공식 이용요금 안내 기준 고정값(수집기도 같은 값).

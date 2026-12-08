@@ -231,6 +231,37 @@ test('suspended slopes show as suspended only while the official feed says close
   expect(lastSeason?.groups[0].chips[0].status).toBe('closed')
 })
 
+// 2026-12-08: 하이원 아폴로Ⅵ — 수집기가 '한 번 연 슬로프는 시즌 끝까지'(stick_open)를 적용해 공식 현황이 CLOSE로
+// 내려와도 어제의 OPEN을 덮어쓰기 때문에, 공식 값만 보고는 '✕ 임시중단'을 보여 줄 수 없었다.
+// 재개일(until)을 적어 둔 항목은 그 기간 동안 공식 OPEN보다 우선하고, 기한이 지나면 저절로 손입력이 풀린다.
+test('재개일(until)을 적은 임시중단은 공식 현황이 OPEN이어도 임시중단으로 보이고, 기한이 지나면 저절로 풀린다', () => {
+  const slopes = [
+    { name: '아폴로Ⅵ', level: '상급', day: 'OPEN', night: 'CLOSE' }, // stick_open이 어제의 OPEN을 붙잡은 값
+    { name: '아폴로Ⅴ', level: '상급', day: 'OPEN', night: 'CLOSE' },
+    { name: '아테나Ⅱ', level: '상급', day: 'CLOSE', night: 'CLOSE' },
+  ]
+  const suspended = [{ name: '아폴로Ⅵ', until: '2026-12-18' }]
+  const board = (today: string, list: (string | { name: string; until?: string })[] = suspended) =>
+    buildSlopeBoard(make({ slopes }), today, undefined, undefined, undefined, list)
+
+  // 중단 기간(12/8~12/18)에는 공식 현황이 OPEN이어도 빨간 '✕ 임시중단'이고 개방 수에도 잡히지 않는다.
+  const during = board('2026-12-08')
+  expect(during?.groups[0].chips).toEqual([
+    { name: '아폴로Ⅵ', status: 'suspended', nightOnly: false },
+    { name: '아폴로Ⅴ', status: 'open', nightOnly: false },
+    { name: '아테나Ⅱ', status: 'closed', nightOnly: false },
+  ])
+  expect(during?.openCount).toBe(1)
+  expect(during?.total).toBe(3)
+  expect(board('2026-12-18')?.groups[0].chips[0].status).toBe('suspended') // 재개일 전날까지는 중단
+  // 재개일(12/19)부터는 손입력이 풀려 공식 현황(OPEN)을 그대로 따른다.
+  expect(board('2026-12-19')?.groups[0].chips[0].status).toBe('open')
+  // 기한이 없는 기존 항목은 지금까지처럼 공식 OPEN이 이긴다(다른 리조트 동작 그대로).
+  expect(board('2026-12-08', ['아폴로Ⅵ'])?.groups[0].chips[0].status).toBe('open')
+  // 목록에 없는 이름·글자가 다른 이름은 아무것도 바꾸지 않는다.
+  expect(board('2026-12-08', [{ name: '아폴로ⅵ', until: '2026-12-18' }])?.groups[0].chips[0].status).toBe('open')
+})
+
 test('last-season data (pre-season) shows the official list all closed, ignoring old states and old hours', () => {
   const lastSeason = make({
     status: 'ok',
