@@ -99,8 +99,8 @@ test('개장한 리조트의 지난 개장 공지는 남기지 않는다', () =>
 
 // 2026-12-01 사용자 승인: 알펜시아 50% 할인 · 웰리힐리 12/4 개장 특가 · 휘닉스 챔피온 12/11 예정.
 // 2026-12-07 저녁 공식 공지 10762: 우천·기상으로 12/8~12/11 스키장 임시 휴장.
-// 날짜로 끝나는 휴장 안내가 promo를 쓰고, 기간이 정해지지 않은 50% 할인은 season 줄로 옮겼다.
-test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, 50% 할인은 season 줄에 남는다', () => {
+// 2026-12-08 사용자 요청으로 '브라보 개장 전까지 50% 할인' 문구는 season 줄에서 지웠다 — 휴장 안내만 promo에 남는다.
+test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, 50% 할인 문구는 없앴다', () => {
   const alpensia = resorts.find((r) => r.id === 'alpensia')!
   expect(alpensia.promo?.untilDate).toBe('2026-12-11')
   expect(alpensia.promo?.untilSlope).toBeUndefined()
@@ -108,7 +108,8 @@ test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, 50% 할인
   expect(formatPromo(alpensia.promo, null, '2026-12-07')).toBe(alpensia.promo?.text)
   expect(formatPromo(alpensia.promo, null, '2026-12-11')).toBe(alpensia.promo?.text) // 휴장 마지막 날까지
   expect(formatPromo(alpensia.promo, null, '2026-12-12')).toBeNull() // 재개일 0시부터 빠진다
-  expect(alpensia.season).toContain('50%')
+  expect(alpensia.season).not.toContain('50%')
+  expect(alpensia.season).not.toContain('할인')
 })
 
 // 2026-12-06 무주 공식 공지 "스키장 휴장 안내": 기상 악화로 12월 6일부터 별도 공지 시까지 임시휴장.
