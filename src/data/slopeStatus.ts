@@ -142,7 +142,10 @@ export function operatingSignals(
   // 개장일이 지났으면 그날 아침 수집 전이어도 켜 둔다(개장일 9시에 '미운영'으로 보이지 않게).
   if (opensOn) return { closed: false }
   // 이번 시즌 값인데 개방 슬로프가 하나도 없고 상태 칸이 다 채워져 있으면(곤지암) 미운영이다.
-  if (chips.length && chips.every((c) => c.status === 'closed' || c.status === 'upcoming')) return { closed: true }
+  // '임시중단'(suspended)도 닫힌 상태다 — 비발디처럼 suspendedSlopes가 섞여 있어도 전 슬로프가 닫히면 미운영으로 내린다(2026-12-08).
+  if (chips.length && chips.every((c) => c.status === 'closed' || c.status === 'upcoming' || c.status === 'suspended')) {
+    return { closed: true }
+  }
   return { closed: false }
 }
 

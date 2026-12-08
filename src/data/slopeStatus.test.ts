@@ -561,6 +561,42 @@ test('this season with every slope closed is not operating, but missing state va
   expect(operatingSignals(null, make({ status: 'error' }), TODAY)).toEqual({ closed: false })
 })
 
+// 2026-12-08: 비발디파크 임시 휴장 — 전 슬로프가 CLOSE인데 suspendedSlopes(['재즈']) 때문에 한 칩이 '임시중단'이 되면서
+// '전부 닫힘' 판정을 빠져나가 주간·정설이 켜진 채로 남았다. '임시중단'도 닫힌 상태로 센다.
+test('a resort closed for a temporary shutdown still counts 임시중단 chips as closed and greys every time band', () => {
+  const vivaldiHours = [
+    { label: '주간', value: '09:00~17:30' },
+    { label: '정설', value: '17:30~19:00' },
+    { label: '야간', value: '19:00~23:00' },
+    { label: '심야', value: '23:00~03:00', from: '2026-12-18', note: '12/18~2/13 · 월요일 제외' },
+  ]
+  const shutdown = make({
+    sourceDate: TODAY,
+    nightOpen: false,
+    slopes: [
+      { name: '블루스', level: '초심', day: 'CLOSE', night: 'CLOSE' },
+      { name: '재즈', level: '중급', day: 'CLOSE', night: 'CLOSE' },
+      { name: '락(미운영)', level: '최상급', day: 'CLOSE', night: 'CLOSE' },
+    ],
+  })
+  const board = buildSlopeBoard(shutdown, TODAY, undefined, undefined, undefined, ['재즈'])
+  expect(board?.groups.flatMap((g) => g.chips).map((c) => c.status)).toEqual(['closed', 'suspended', 'closed'])
+  expect(operatingSignals(board, shutdown, TODAY)).toEqual({ closed: true })
+  expect(offOf(vivaldiHours, operatingSignals(board, shutdown, TODAY))).toEqual([true, true, true, true])
+  // 재개되면(수집값이 OPEN으로 돌아오면) 손입력을 지우지 않아도 저절로 켜진다.
+  const reopened = make({
+    sourceDate: TODAY,
+    nightOpen: false,
+    slopes: [
+      { name: '블루스', level: '초심', day: 'OPEN', night: 'CLOSE' },
+      { name: '재즈', level: '중급', day: 'OPEN', night: 'CLOSE' },
+    ],
+  })
+  const reopenedBoard = buildSlopeBoard(reopened, TODAY, undefined, undefined, undefined, ['재즈'])
+  expect(operatingSignals(reopenedBoard, reopened, TODAY)).toMatchObject({ closed: false })
+  expect(offOf(vivaldiHours, operatingSignals(reopenedBoard, reopened, TODAY))).toEqual([false, false, true, true])
+})
+
 test('a preopen resort (개장일 미공지) turns operating by itself once a slope shows up open', () => {
   const resort = { preopen: true }
   expect(operatingSignals(null, undefined, TODAY, resort)).toEqual({ closed: true })
