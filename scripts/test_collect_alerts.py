@@ -10,7 +10,8 @@ import urllib.error
 from unittest import mock
 
 import collect_alerts
-from collect_alerts import KST, PermanentError, TransientError, build_alerts, fetch, parse_now_data, starts_at, write_if_changed, zone_matches
+from collect_alerts import (KST, ZONE_ALL, ZONE_MOUNTAIN, ZONE_PLAIN, PermanentError, TransientError,
+                            build_alerts, fetch, parse_now_data, starts_at, write_if_changed, zone_matches)
 
 HEAD = "#START7777\n# REG_UP  REG_UP_KO  REG_ID  REG_KO  TM_FC  TM_EF  WRN  LVL  CMD  ED_TM\n"
 # 실제 응답(2026-11-29)에서 옮긴 줄: 평창군산지 강풍 '예비'는 아직 발효 전이라 띄우지 않는다.
@@ -90,10 +91,23 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(starts_at("202612011230"), "12월 1일 12:30")  # 표에 없으면 시각 그대로
 
     def test_zone_name_matching(self):
-        self.assertTrue(zone_matches("평창군산지", "평창군", True))
-        self.assertFalse(zone_matches("평창군평지", "평창군", True))
-        self.assertTrue(zone_matches("이천시", "이천시", False))
-        self.assertFalse(zone_matches("광주광역시", "광주시", False))  # 경기 광주와 광주광역시는 다르다
+        self.assertTrue(zone_matches("평창군산지", "평창군", ZONE_MOUNTAIN))
+        self.assertFalse(zone_matches("평창군평지", "평창군", ZONE_MOUNTAIN))
+        self.assertTrue(zone_matches("이천시", "이천시"))
+        self.assertFalse(zone_matches("광주광역시", "광주시"))  # 경기 광주와 광주광역시는 다르다
+
+    def test_plain_zone_matching_skips_mountain(self):
+        # 비발디(홍천군 서면): 홍천군산지는 내면만 해당하므로 산지 특보를 받으면 안 된다(2026-12-08)
+        self.assertFalse(zone_matches("홍천군산지", "홍천군", ZONE_PLAIN))
+        self.assertTrue(zone_matches("홍천군평지", "홍천군", ZONE_PLAIN))
+        self.assertTrue(zone_matches("홍천군", "홍천군", ZONE_PLAIN))
+
+    def test_vivaldi_takes_hongcheon_plain_but_not_mountain(self):
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군산지"))}, set())
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군평지"))}, {"vivaldi"})
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군"))}, {"vivaldi"})
+        # 다른 시군 산지는 그대로(춘천시·횡성군은 시군 전체를 보는 ZONE_ALL)
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="정선군산지"))}, {"high1"})
 
     def test_several_kinds_kept(self):
         kinds = sorted(a["kind"] for a in self.build(row("대설"), row("한파"), row("강풍")))

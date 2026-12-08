@@ -1,7 +1,7 @@
 """기상청 API허브 '특보현황 조회'(wrn_now_data)를 받아 public/data/alerts.json 을 만든다.
 
 - 인증키는 환경변수 KMA_AUTH_KEY(GitHub 비밀값)로만 받는다. 로그·화면에 주소/키를 찍지 않는다.
-- 스키장 → 특보구역 연결은 RESORT_AREAS 한 곳(시·군 이름으로 찾는다).
+- 스키장 → 특보구역 연결은 RESORT_AREAS 한 곳(시·군 + 구역 종류로 찾는다).
 - 받기에 실패하면 파일을 건드리지 않는다(화면은 수집 시각이 3시간 넘으면 알아서 띠를 숨긴다).
 - 실행: KMA_AUTH_KEY=... python3 scripts/collect_alerts.py --out public/data/alerts.json
 """
@@ -20,31 +20,39 @@ from pathlib import Path
 URL = "https://apihub.kma.go.kr/api/typ01/url/wrn_now_data.php"
 KST = dt.timezone(dt.timedelta(hours=9))
 
-# 스키장 id → (시·군, 산지 구역만 볼지). 기상청은 특보를 시·군 단위로 내고, 강원 등은 '평창군산지'·'평창군평지'처럼
+# 스키장 id → (시·군, 볼 구역 종류). 기상청은 특보를 시·군 단위로 내고, 강원 등은 '평창군산지'·'평창군평지'처럼
 # 구역을 나눈다(읍면동이 어느 쪽인지 알려 주는 자료는 API에 없다). 그래서 구역 이름(REG_KO)으로 찾는다:
-#  - mountain=True: '시군+산지' 또는 시군 전체 구역만(고지대 스키장 — 평지 특보는 해당 없음)
-#  - mountain=False: 그 시군의 모든 구역('시군', '시군산지', '시군평지')
+#  - ZONE_MOUNTAIN: '시군'·'시군산지'만(고지대 스키장 — 평지 특보는 해당 없음)
+#  - ZONE_PLAIN: '시군'·'시군평지'만(평지 스키장 — 산지 특보는 해당 없음). 홍천군은 산지가 내면뿐이고
+#    비발디파크는 서면이라 산지 특보를 받으면 안 된다(2026-12-08 사용자 지적)
+#  - ZONE_ALL: 그 시군의 모든 구역('시군', '시군산지', '시군평지')
 # 산지로 둔 곳은 스키장이 높은 산(해발 700m 이상 슬로프)에 있는 경우다. 나머지는 확실치 않아 시군 전체를 본다.
-RESORT_AREAS: dict[str, tuple[str, bool]] = {
-    "yongpyong": ("평창군", True),  # 대관령면 — 2026-11-29 응답에서 '평창군산지' 확인
-    "alpensia": ("평창군", True),  # 대관령면(용평과 같은 구역)
-    "phoenix": ("평창군", True),  # 봉평면 태기산 자락
-    "high1": ("정선군", True),  # 고한읍
-    "wellihilli": ("횡성군", False),  # 둔내면
-    "gangchon": ("춘천시", False),
-    "vivaldi": ("홍천군", False),
-    "oakvalley": ("원주시", False),
-    "jisan": ("이천시", False),
-    "konjiam": ("광주시", False),  # 경기 광주(광주광역시 아님 — 이름이 달라 섞이지 않는다)
-    "muju": ("무주군", False),
-    "o2": ("태백시", False),  # 2026-11-29 응답에서 '태백시'는 나뉘지 않은 한 구역
-    "edenvalley": ("양산시", False),
+ZONE_MOUNTAIN = "mountain"
+ZONE_PLAIN = "plain"
+ZONE_ALL = "all"
+
+RESORT_AREAS: dict[str, tuple[str, str]] = {
+    "yongpyong": ("평창군", ZONE_MOUNTAIN),  # 대관령면 — 2026-11-29 응답에서 '평창군산지' 확인
+    "alpensia": ("평창군", ZONE_MOUNTAIN),  # 대관령면(용평과 같은 구역)
+    "phoenix": ("평창군", ZONE_MOUNTAIN),  # 봉평면 태기산 자락
+    "high1": ("정선군", ZONE_MOUNTAIN),  # 고한읍
+    "wellihilli": ("횡성군", ZONE_ALL),  # 둔내면
+    "gangchon": ("춘천시", ZONE_ALL),
+    "vivaldi": ("홍천군", ZONE_PLAIN),  # 서면 — 홍천군산지는 내면만 해당(2026-12-08)
+    "oakvalley": ("원주시", ZONE_ALL),
+    "jisan": ("이천시", ZONE_ALL),
+    "konjiam": ("광주시", ZONE_ALL),  # 경기 광주(광주광역시 아님 — 이름이 달라 섞이지 않는다)
+    "muju": ("무주군", ZONE_ALL),
+    "o2": ("태백시", ZONE_ALL),  # 2026-11-29 응답에서 '태백시'는 나뉘지 않은 한 구역
+    "edenvalley": ("양산시", ZONE_ALL),
 }
 
 
-def zone_matches(reg_ko: str, city: str, mountain: bool) -> bool:
-    if mountain:
+def zone_matches(reg_ko: str, city: str, zones: str = ZONE_ALL) -> bool:
+    if zones == ZONE_MOUNTAIN:
         return reg_ko in (city, f"{city}산지")
+    if zones == ZONE_PLAIN:
+        return reg_ko in (city, f"{city}평지")
     return reg_ko.startswith(city)
 
 
@@ -121,8 +129,8 @@ def build_alerts(rows: list[dict[str, str]], now: dt.datetime) -> list[dict]:
         # 주의보·경보는 발효시각이 지난 것만, 예비특보는 반대로 발효 예정(미래)인 것만 띄운다.
         if (level == "preliminary") != (r["tm_ef"] > now_key):
             continue
-        for resort_id, (city, mountain) in RESORT_AREAS.items():
-            if not zone_matches(r["reg_ko"], city, mountain):
+        for resort_id, (city, zones) in RESORT_AREAS.items():
+            if not zone_matches(r["reg_ko"], city, zones):
                 continue
             alert = {"resortId": resort_id, "kind": kind, "level": level, "issuedAt": fmt_time(r["tm_fc"]), "zone": r["reg_ko"]}
             if level == "preliminary":
