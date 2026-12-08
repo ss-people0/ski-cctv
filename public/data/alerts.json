@@ -1,14 +1,6 @@
 {
-  "updatedAt": "2026-12-08T05:45:25Z",
+  "updatedAt": "2026-12-08T06:55:16Z",
   "alerts": [
-    {
-      "resortId": "vivaldi",
-      "kind": "snow",
-      "level": "preliminary",
-      "issuedAt": "2026-12-08T08:30",
-      "zone": "홍천군산지",
-      "startsAt": "12월 8일 오후(12~18시)"
-    },
     {
       "resortId": "yongpyong",
       "kind": "snow",
