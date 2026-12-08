@@ -88,7 +88,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional', rainbowRequired: true }, // 레인보우존만 착용 필수
     officialPage: 'https://www.yongpyong.co.kr/',
     seasonPass: 'X6+', // 2026-11-30 사용자 확인: X6+ 통합시즌권 6곳
-    coord: { lat: 37.6459, lon: 128.6815 }, // 평창 대관령면
+    coord: { lat: 37.64429, lon: 128.67924 }, // 평창 대관령면
     symbol: 'symbols/yongpyong.png',
     navi: 'https://ss-people0.github.io/ski-navi-preview/',
     emergency: [
@@ -206,7 +206,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 평창',
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://phoenixhnr.co.kr/',
-    coord: { lat: 37.5847, lon: 128.3233 }, // 평창 봉평면
+    coord: { lat: 37.58311, lon: 128.32451 }, // 평창 봉평면
     symbol: 'symbols/phoenix.svg',
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
     note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 사이트 헤더 로고(logo_ph_wh.svg)의 벡터를 사이트 글자색으로 바꿔 쓴다(2026-11-29) — 어두운 앱 아이콘 사진 대신 투명 배경이라 라이트 화면에 맞는다.',
@@ -275,7 +275,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.high1.com/ski/index.do',
     seasonPass: 'X6+',
-    coord: { lat: 37.1943, lon: 128.8199 }, // 정선 고한읍 마운틴허브 슬로프 기준(2026-12-08 카카오 지도 '고한리 산 350')
+    coord: { lat: 37.2081, lon: 128.8259 }, // 정선 고한읍 마운틴허브 슬로프 기준(2026-12-08 카카오 지도 '고한리 산 350')
     symbol: 'symbols/high1.png',
     navi: 'https://ss-people0.github.io/ski-navi-preview/high1/',
     emergency: [{ label: '패트롤', tels: ['033-590-7119'] }],
@@ -345,7 +345,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.wellihillipark.com/',
     seasonPass: 'X6+',
-    coord: { lat: 37.4905, lon: 128.2506 }, // 횡성 둔내면 웰리힐리파크 베이스/콘도 기준(2026-12-08 카카오 지도 '둔내면 고원로 451')
+    coord: { lat: 37.49073, lon: 128.24944 }, // 횡성 둔내면 웰리힐리파크 베이스/콘도 기준(2026-12-08 카카오 지도 '둔내면 고원로 451')
     symbol: 'symbols/wellihilli.png',
     navi: 'https://ss-people0.github.io/ski-navi-preview/wellihilli/',
     emergency: [{ label: '패트롤실', tels: ['033-340-3696'] }],
@@ -438,7 +438,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.alpensia.com/',
     seasonPass: 'X6+',
-    coord: { lat: 37.6571, lon: 128.6721 }, // 평창 대관령면 알펜시아 스키하우스 기준(2026-12-08 카카오 지도 '솔봉로 325')
+    coord: { lat: 37.6563, lon: 128.6733 }, // 평창 대관령면 알펜시아 스키하우스 기준(2026-12-08 카카오 지도 '솔봉로 325')
     symbol: 'symbols/alpensia.png',
     emergency: [{ label: '패트롤 상황실', tels: ['033-339-0305'] }],
     // 공식 공지 10734(2026-11-27) "26/27 동계시즌 스키장 운영 일정 안내": 스키장 2026.11.28(토)~2027.3.7(일).
@@ -478,7 +478,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.elysian.co.kr/about-gangchon/ski', // 루트는 강촌·제주 선택 인트로라 강촌 스키 메인을 쓴다
     seasonPass: 'X6+',
-    coord: { lat: 37.8196, lon: 127.5882 }, // 춘천 남산면 엘리시안강촌 스키장 기준(2026-12-08 카카오 지도 '북한강변길 688')
+    coord: { lat: 37.82055, lon: 127.58929 }, // 춘천 남산면 엘리시안강촌 스키장 기준(2026-12-08 카카오 지도 '북한강변길 688')
     symbol: 'symbols/gangchon.png',
     emergency: [{ label: '패트롤', tels: ['033-260-2000'] }],
     // 26/27 시즌은 당초 12/4 개장 예정이던 것을 6일 앞당겨 11/28에 조기 개장했다.
@@ -534,7 +534,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 홍천',
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.sonohotelsresorts.com/skiboard',
-    coord: { lat: 37.6481, lon: 127.6841 }, // 홍천 서면 팔봉리
+    coord: { lat: 37.64486, lon: 127.68287 }, // 홍천 서면 팔봉리
     symbol: 'symbols/vivaldi.png',
     // 공식 스키&보드 이용안내(2026-11-27 확인): 운영기간 2026.11.27~2027.3.1, 정설 17:30~19:00,
     // 심야 23:00~다음 날 03:00은 12/18~2/13(월요일 미운영). 11/27 개장부터 매일 09:00~23:00이라 지금은 야간까지 운영 중, 심야만 운영 전이다.
@@ -609,7 +609,7 @@ export const resorts: readonly Resort[] = [
     region: '전북 무주',
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.mdysresort.com/',
-    coord: { lat: 35.8931, lon: 127.7435 }, // 무주 설천면 심곡리
+    coord: { lat: 35.88928, lon: 127.74351 }, // 무주 설천면 심곡리
     symbol: 'symbols/muju.png',
     // 공식 홈페이지 공지(2026-11-25 17:30): 11/27(금) 09:00 오픈, 오픈 슬로프 '설천 스피츠 하단', 09:00~22:00.
     // 정설 16:00~18:00, 주간 09:00~16:00 / 야간 18:00~22:00.
@@ -693,7 +693,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 태백',
     helmetPolicy: { level: 'required' },
     officialPage: 'https://o2resort.com/',
-    coord: { lat: 37.1706, lon: 128.9475 }, // 태백 서학로
+    coord: { lat: 37.1776, lon: 128.94666 }, // 태백 서학로
     symbol: 'symbols/o2.png',
     // 공식 슬로프 오픈현황: 주간(오전) 09:00~13:00 / (오후) 12:30~16:30 / 야간 18:00~21:30.
     // 야간은 금·토·공휴일 전날만 운영한다(공식 스키 종합이용요금). 11/26 09:00 개장(드림1부터), 11/28 글로리2 추가.
@@ -748,7 +748,7 @@ export const resorts: readonly Resort[] = [
     region: '경기 광주',
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.konjiamresort.co.kr/',
-    coord: { lat: 37.3372, lon: 127.2953 }, // 광주 도척면
+    coord: { lat: 37.33699, lon: 127.29214 }, // 광주 도척면
     symbol: 'symbols/konjiam.png',
     // 공식 공지(2026-11-19): 개장 일정은 제설·기상·안전 점검 후 공지 → 11-29 기준 날짜 미공지. 지금은 개장 전이라 야간·심야가 미운영이다.
     // 공식 스키장 안내: 개장일~12/27 08:00~24:00(정설 18:00~19:00), 12/28~ 주중 08:00·주말/공휴일 07:00에 열어 다음 날 01:00까지.
@@ -799,7 +799,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 원주',
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://oakvalley.co.kr/', // www는 301로 한 번 더 넘어간다
-    coord: { lat: 37.4032, lon: 127.8171 }, // 원주 지정면 오크밸리 스키장 기준(2026-12-08 카카오 지도 '판대리 577-2')
+    coord: { lat: 37.40662, lon: 127.80949 }, // 원주 지정면 오크밸리 스키장 기준(2026-12-08 카카오 지도 '판대리 577-2')
     symbol: 'symbols/oakvalley.png',
     // 공식 인스타 12/2 "26/27 오크밸리 스키장 개장 안내": 12월 17일 개장, 개장일은 I 슬로프만, 시즌 2026.12.17~2027.02.21(예정).
     // (같은 시즌권 공지의 활주 I·F·G + I-1 퍼니런파크·D 게이트, 리프트 2기 구성은 그대로.)
@@ -830,7 +830,7 @@ export const resorts: readonly Resort[] = [
     region: '경남 양산',
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.edenvalley.co.kr/main.asp', // 루트는 골프 사이트로 넘어가서 리조트 메인을 쓴다
-    coord: { lat: 35.4291, lon: 128.9845 }, // 양산 원동면 어실로
+    coord: { lat: 35.42795, lon: 128.98449 }, // 양산 원동면 어실로
     symbol: 'symbols/edenvalley.png',
     // 공식 26/27 시즌권 안내: 12월 중순 개장 예정, 첫 개방은 베이직(초급)·우라누스(중급), 운영 13:30~23:00(정설 17:30~19:00).
     // 정설 뒤 19:00부터가 야간이다(공식 안내 '13:30~23:00'). 개장 전에는 주간·정설까지 미운영으로 내린다.

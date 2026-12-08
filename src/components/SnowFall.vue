@@ -46,8 +46,8 @@ function draw(time: number, step: boolean) {
   lastTime = time
   const night = document.documentElement.dataset.theme === 'dark'
   ctx.clearRect(0, 0, width, height)
-  ctx.fillStyle = night ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.98)'
-  ctx.shadowColor = night ? 'rgba(255,255,255,0.35)' : 'rgba(70,76,92,0.95)' // 주간엔 회색 그림자로 흰 눈을 띄운다
+  ctx.fillStyle = night ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.98)'
+  ctx.shadowColor = night ? 'rgba(255,255,255,0.15)' : 'rgba(70,76,92,0.95)' // 주간엔 회색 그림자로 흰 눈을 띄운다
   ctx.shadowBlur = night ? 3 : 3.5
   flakes = flakes.map((flake) => {
     const moved = step ? { ...flake, y: flake.y + flake.vy * dt, phase: flake.phase + dt * 1.2 } : flake
