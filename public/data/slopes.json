@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-09T05:26:23+09:00",
+ "generatedAt": "2026-12-09T08:02:15+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
    "id": "yongpyong",
    "name": "모나용평",
    "sourceUrl": "https://yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-   "fetchedAt": "2026-12-09T05:26:23+09:00",
+   "fetchedAt": "2026-12-09T08:02:15+09:00",
    "sourceDate": "2026-12-09",
    "status": "ok",
    "hours": [
@@ -232,7 +232,7 @@
    "id": "high1",
    "name": "하이원리조트",
    "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-   "fetchedAt": "2026-12-09T05:26:25+09:00",
+   "fetchedAt": "2026-12-09T08:02:16+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -433,7 +433,7 @@
    "id": "jisan",
    "name": "지산리조트",
    "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-   "fetchedAt": "2026-12-09T05:26:27+09:00",
+   "fetchedAt": "2026-12-09T08:02:21+09:00",
    "sourceDate": "2026-03-01",
    "status": "ok",
    "hours": [
@@ -758,7 +758,7 @@
    "id": "gangchon",
    "name": "엘리시안 강촌",
    "sourceUrl": "https://api.elysian.co.kr/api/v1/resort-Intro/slope-list",
-   "fetchedAt": "2026-12-09T05:26:29+09:00",
+   "fetchedAt": "2026-12-09T08:02:24+09:00",
    "sourceDate": "2026-12-09",
    "status": "ok",
    "hours": [],
@@ -846,7 +846,7 @@
    "id": "alpensia",
    "name": "알펜시아",
    "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-   "fetchedAt": "2026-12-09T05:26:30+09:00",
+   "fetchedAt": "2026-12-09T08:02:25+09:00",
    "sourceDate": "2026-11-27",
    "status": "stale",
    "hours": [],
@@ -924,8 +924,8 @@
    "id": "wellihilli",
    "name": "웰리힐리파크",
    "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-   "fetchedAt": "2026-12-09T05:26:30+09:00",
-   "sourceDate": "2026-12-08",
+   "fetchedAt": "2026-12-09T08:02:26+09:00",
+   "sourceDate": "2026-12-09",
    "status": "ok",
    "hours": [
     {
@@ -1080,17 +1080,17 @@
      "night": "CLOSE"
     }
    ],
-   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-08 14:26:23",
+   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-09 07:49:06",
    "error": null,
    "httpStatus": 200,
-   "siteUpdatedAt": "2026-12-08 14:26:23",
+   "siteUpdatedAt": "2026-12-09 07:49:06",
    "nightOpen": false
   },
   {
    "id": "vivaldi",
    "name": "비발디파크",
    "sourceUrl": "https://www.sonohotelsresorts.com/skiboard",
-   "fetchedAt": "2026-12-09T05:26:34+09:00",
+   "fetchedAt": "2026-12-09T08:02:30+09:00",
    "sourceDate": "2026-12-09",
    "status": "ok",
    "hours": [
@@ -1192,7 +1192,7 @@
    "id": "muju",
    "name": "무주 덕유산",
    "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp?g=S&n_date=2026-12-09",
-   "fetchedAt": "2026-12-09T05:26:35+09:00",
+   "fetchedAt": "2026-12-09T08:02:32+09:00",
    "sourceDate": "2026-12-09",
    "status": "ok",
    "hours": [],
@@ -1358,7 +1358,7 @@
    "id": "o2",
    "name": "오투",
    "sourceUrl": "https://o2resort.com/SKI/slopeOpen.jsp",
-   "fetchedAt": "2026-12-09T05:26:36+09:00",
+   "fetchedAt": "2026-12-09T08:02:33+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1446,7 +1446,7 @@
    "id": "konjiam",
    "name": "곤지암",
    "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-   "fetchedAt": "2026-12-09T05:26:37+09:00",
+   "fetchedAt": "2026-12-09T08:02:35+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1514,22 +1514,39 @@
   },
   {
    "id": "oakvalley",
-   "name": "oakvalley",
-   "sourceUrl": "",
-   "fetchedAt": "2026-12-09T05:26:54+09:00",
+   "name": "오크밸리",
+   "sourceUrl": "https://api.oakvalley.co.kr/api/v1/skis/slopes",
+   "fetchedAt": "2026-12-09T08:02:37+09:00",
    "sourceDate": null,
-   "status": "error",
+   "status": "stale",
    "hours": [],
-   "slopes": [],
+   "slopes": [
+    {
+     "name": "I",
+     "day": "OPEN",
+     "level": "초급"
+    },
+    {
+     "name": "G",
+     "day": "OPEN",
+     "level": "중급"
+    },
+    {
+     "name": "F",
+     "day": "OPEN",
+     "level": "중급"
+    }
+   ],
    "lifts": [],
-   "note": null,
-   "error": "URLError: <urlopen error timed out>"
+   "note": "개장 전(2026-12-11) — API 값은 지난 시즌 기본값",
+   "error": null,
+   "httpStatus": 200
   },
   {
    "id": "edenvalley",
    "name": "에덴밸리",
    "sourceUrl": "https://www.edenvalley.co.kr/",
-   "fetchedAt": "2026-12-09T05:26:54+09:00",
+   "fetchedAt": "2026-12-09T08:02:38+09:00",
    "sourceDate": null,
    "status": "skipped",
    "hours": [],
