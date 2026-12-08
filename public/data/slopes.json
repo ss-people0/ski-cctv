@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08T14:02:14+09:00",
+ "generatedAt": "2026-12-08T14:10:25+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -610,7 +610,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-08T12:40:19+09:00",
+   "fetchedAt": "2026-12-08T14:10:25+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -752,10 +752,7 @@
    "note": "응답에 기준 날짜 필드가 없음 → 조회 시각(fetchedAt) 표시",
    "error": null,
    "httpStatus": 200,
-   "nightOpen": false,
-   "failStreak": 2,
-   "lastError": "URLError: <urlopen error timed out>",
-   "lastErrorAt": "2026-12-08T13:40:30+09:00"
+   "nightOpen": false
   },
   {
    "id": "gangchon",
