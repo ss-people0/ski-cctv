@@ -470,3 +470,11 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **`main()` 기본 수집 목록**에서 웰리힐리 제외를 풀었다(이제 예약 실행마다 함께 긁는다). `--exclude`·`keep_uncollected` 동작은 그대로다.
 - **테스트**: Python 82개 통과 — `ParseNuxtPayloadTest`(인자·이스케이프·중첩), `ParseWellihilliTest`(19면 순서·야간/심야 합산·빠진 코드는 상태 없이·리프트), `WellihilliCollectTest`(HTTP 오류·개편 시 `status: error`, 예외 없음), `WellihilliCatalogTest`(`cams.ts` 카탈로그와 이름 1:1), `StickOpenTest`(오늘 CLOSE를 그대로 씀). `npm test` 189개, `npm run build` 통과.
 - **수동 실행 확인**(2026-12-05 08:23 KST): `python3 scripts/collect_slopes.py --out …` → 13곳 모두 정상, `wellihilli ok · sourceDate 2026-12-05 · 사이트 갱신 08:08:47 · 19면 중 B2·D1·D+ OPEN(주·야간) · 나머지 CLOSE`, 패밀리 리프트도 OPEN(12/5 운영 시작).
+
+## 2026-12-08: 휘닉스 특보구역을 평창군평지로 · GPS 5곳을 슬로프 기준으로 수정
+
+사용자 지적: "휘닉스는 봉평면이라 평창군평지인데(`평창군산지`는 진부면·대관령면만) 대설예비특보가 잘못 떠 있다" + 웰리힐리·강촌 등 좌표가 실제 스키장이 아닌 곳을 가리킨다.
+
+- **`collect_alerts.py`**: `"phoenix": ("평창군", ZONE_PLAIN)` — 평창군산지는 진부면·대관령면만이라 봉평면 휘닉스는 평지 구역. `test_collect_alerts.py`의 휘닉스 기대값 3곳을 고치고 `test_phoenix_takes_pyeongchang_plain_but_not_mountain`을 추가(Python 89개 통과).
+- **`cams.ts` `coord` 5곳** (카카오 지도 역지오코딩으로 주소 대조, 2026-12-08): 웰리힐리 `37.4905, 128.2506`(둔내면 고원로 451) · 엘리시안강촌 `37.8196, 127.5882`(남산면 북한강변길 688) · 하이원 `37.1943, 128.8199`(고한읍 고한리 산 350, 마운틴허브 슬로프) · 오크밸리 `37.4032, 127.8171`(지정면 판대리 577-2) · 알펜시아 `37.6571, 128.6721`(대관령면 솔봉로 325 — 이전 `128.6815`는 용산리 164-22로 실제로는 다른 자리). 좌표는 Open-Meteo 날씨 조회에 그대로 쓰인다.
+- **배포·확인**: 커밋 `1eead19` → `Collect weather alerts` 수동 실행이 `alerts.json`에서 phoenix를 뺀 커밋 `045902c`를 만들고 `Deploy to GitHub Pages` success. 라이브(`https://ss-people0.github.io/ski-cctv/`) 목록에서 휘닉스 카드에 특보 배지 없음(용평·알펜시아·하이원·오투는 그대로 `대설예비특보`), 휘닉스 상세에 특보 띠 없음, 용평 상세는 `평창군산지 대설예비특보` 띠 유지. 배포 번들에서 새 좌표 5개 확인·옛 좌표 5개 없음. 캡처 `work/check-2026-12-08/live-1208-1830-*`.
