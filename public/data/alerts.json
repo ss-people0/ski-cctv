@@ -1,6 +1,13 @@
 {
-  "updatedAt": "2026-12-08T16:30:24Z",
+  "updatedAt": "2026-12-08T17:15:28Z",
   "alerts": [
+    {
+      "resortId": "high1",
+      "kind": "snow",
+      "level": "watch",
+      "issuedAt": "2026-12-09T02:10",
+      "zone": "정선군산지"
+    },
     {
       "resortId": "yongpyong",
       "kind": "snow",
@@ -21,14 +28,6 @@
       "level": "preliminary",
       "issuedAt": "2026-12-08T08:30",
       "zone": "태백시",
-      "startsAt": "12월 9일 새벽(0~6시)"
-    },
-    {
-      "resortId": "high1",
-      "kind": "snow",
-      "level": "preliminary",
-      "issuedAt": "2026-12-08T08:30",
-      "zone": "정선군산지",
       "startsAt": "12월 9일 새벽(0~6시)"
     }
   ]
