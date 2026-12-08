@@ -1,6 +1,13 @@
 {
-  "updatedAt": "2026-12-08T18:55:54Z",
+  "updatedAt": "2026-12-08T19:05:22Z",
   "alerts": [
+    {
+      "resortId": "o2",
+      "kind": "snow",
+      "level": "watch",
+      "issuedAt": "2026-12-09T04:00",
+      "zone": "태백시"
+    },
     {
       "resortId": "high1",
       "kind": "snow",
@@ -21,14 +28,6 @@
       "level": "watch",
       "issuedAt": "2026-12-09T00:00",
       "zone": "평창군산지"
-    },
-    {
-      "resortId": "o2",
-      "kind": "snow",
-      "level": "preliminary",
-      "issuedAt": "2026-12-08T08:30",
-      "zone": "태백시",
-      "startsAt": "12월 9일 새벽(0~6시)"
     }
   ]
 }
