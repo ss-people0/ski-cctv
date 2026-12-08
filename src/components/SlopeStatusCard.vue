@@ -73,7 +73,11 @@ const percent = computed(() => (props.board?.total ? (props.board.openCount / pr
         <span class="arrow" :class="{ up: !collapsed }" aria-hidden="true">▾</span>
       </button>
       <div class="progress" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
-      <p v-if="board.preseason" class="preseason">올 시즌 오픈 전이에요. 공식 현황이 올라오면 자동으로 바뀌어요.</p>
+      <!-- 지난 시즌 값만 있어 '개장 전'으로 보이는 곳이라도, 지금 걸려 있는 안내(휴장 등)가 있으면 개장 전이라고 말하지 않는다.
+           알펜시아 12/8~11 임시 휴장 첫날(2026-12-08): 사이트 갱신일(11/27)이 낡아 preseason이 되면서 휴장 중인데도
+           '올 시즌 오픈 전'이라는 줄이 "알파 슬로프 개방 중"과 나란히 떠 모순이었다. -->
+      <p v-if="board.preseason && promo" class="preseason">오늘은 운영하는 슬로프가 없어요. 아래 안내를 확인해 주세요.</p>
+      <p v-else-if="board.preseason" class="preseason">올 시즌 오픈 전이에요. 공식 현황이 올라오면 자동으로 바뀌어요.</p>
       <p v-else-if="unverified" class="preseason">공식 사이트에 오늘 슬로프별 개방 값이 아직 없어요.</p>
       <p v-else-if="board.byNotice" class="preseason">개장 공지에 적힌 슬로프 기준으로 보여 드려요.</p>
       <p v-else-if="asOfText" class="preseason">{{ asOfText }}</p>
