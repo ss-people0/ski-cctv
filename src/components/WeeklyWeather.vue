@@ -216,9 +216,11 @@ const ariaSummary = computed(() =>
 
 .wx-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
 .wx-day { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 0; border-radius: 10px; }
-.wx-day.today { background: #f0f0f0; }
+.wx-day.today { background: #075056; }
 .d-name { color: var(--muted); font-size: 0.7rem; font-weight: 700; }
 .today .d-name { color: var(--blue-dark); font-weight: 800; }
+/* 주간: 오늘·오늘 예상 강설·지금 칸은 포인트 청록 바탕에 흰 글자 */
+.wx-day.today *, .hour.first * { color: #fff; }
 .d-icon { margin: 1px 0; }
 .d-temp { font-size: 0.8rem; font-weight: 800; }
 
@@ -250,8 +252,8 @@ const ariaSummary = computed(() =>
 .key-stats li { display: flex; flex-direction: column; gap: 2px; padding: 8px 2px; border-radius: 12px; background: var(--ice-light); text-align: center; }
 .key-stats span { color: var(--muted); font-size: 0.68rem; font-weight: 700; word-break: keep-all; }
 .key-stats b { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; }
-.key-stats .snow { background: #f9f9fa; }
-.key-stats .snow b { color: #48484c; }
+.key-stats .snow { background: #075056; }
+.key-stats .snow b, .key-stats .snow span { color: #fff; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; margin: 0; }
 .stats div { min-width: 0; text-align: center; }
 .stats dt { color: var(--muted); font-size: 0.68rem; font-weight: 700; word-break: keep-all; }
@@ -267,7 +269,7 @@ const ariaSummary = computed(() =>
 .hours { display: flex; gap: 6px; margin: 0 -14px; padding: 2px 14px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; /* 스냅이 첫 칸을 가장자리로 끌어당겨 왼쪽 여백이 사라지던 것을 막는다 */ -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hours::-webkit-scrollbar { display: none; }
 .hour { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 52px; padding: 8px 0; border-radius: 12px; background: var(--ice-light); scroll-snap-align: start; font-size: 0.78rem; }
-.hour.first { background: #f0f0f0; }
+.hour.first { background: #075056; }
 .hour.newday { background: #f9f9fa; }
 .h-time { font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .h-sub { margin-top: -2px; color: var(--muted); font-size: 0.66rem; font-weight: 700; }
@@ -312,4 +314,7 @@ const ariaSummary = computed(() =>
 :root[data-theme='dark'] .key-stats .snow, :root[data-theme='dark'] .hour.newday { background: #2b2b2d; }
 :root[data-theme='dark'] .key-stats .snow b, :root[data-theme='dark'] .snow-t, :root[data-theme='dark'] .h-snow { color: #d0d0d4; }
 :root[data-theme='dark'] .track { background: #2c2c2e; }
+/* 야간: 오늘·오늘 예상 강설·지금 칸은 선명한 주황으로 강조한다(글자는 어둡게 — 주황 위 흰 글자는 대비가 낮다). */
+:root[data-theme='dark'] .wx-day.today, :root[data-theme='dark'] .key-stats .snow, :root[data-theme='dark'] .hour.first { background: #f07a26; }
+:root[data-theme='dark'] .wx-day.today *, :root[data-theme='dark'] .key-stats .snow *, :root[data-theme='dark'] .key-stats .snow span, :root[data-theme='dark'] .key-stats .snow b, :root[data-theme='dark'] .hour.first * { color: #000; }
 </style>

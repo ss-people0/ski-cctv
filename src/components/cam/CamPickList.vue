@@ -86,11 +86,11 @@ const linkUrl = (cam: Cam) => (cam.type === 'link' && cam.url) || props.resort.o
 .pick-title { margin: 0 4px 6px; color: var(--muted); font-size: 0.8rem; font-weight: 800; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pick { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-.pick:not(.off):hover { border-color: var(--blue); }
-.pick.on { border-color: var(--blue); background: #f0f0f0; color: var(--blue-dark); }
+.pick:not(.off):hover { border-color: var(--point); }
+.pick.on { border-color: var(--point); background: #e6f0f0; color: var(--point); font-weight: 800; }
 .pick.off { color: var(--muted); cursor: default; }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: #c9c6dc; }
-.pick.on .dot { background: var(--alert); box-shadow: 0 0 0 3px #d94a4f33; }
+.pick.on .dot { background: var(--point); box-shadow: 0 0 0 3px color-mix(in srgb, var(--point) 28%, transparent); }
 .pick-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .live { flex: none; font-size: 0.75rem; font-weight: 700; }
 

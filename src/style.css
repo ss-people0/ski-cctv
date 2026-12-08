@@ -5,8 +5,9 @@
   --muted: #8a8a90;
   --line: #e8e8ea;
   --surface: #fff; /* 카드 (CamCard도 사용) */
-  --blue: #3a3a3c; /* 재생 버튼 — 파스텔 바이올렛 */
-  --blue-dark: #1c1c1e;
+  --blue: #FF4E45;
+  --point: #075056; /* 포인트 색(주간 청록). 라이브 캠 선택 등 "지금 이것" 강조에 쓴다 */ /* 재생 버튼 — 파스텔 바이올렛 */
+  --blue-dark: #075056;
   --ice-light: #f2f2f3; /* 영상 자리 표시 */
   --alert: #d94a4f;
   --alert-bar-h: 30px; /* 특보 띠 한 줄 높이 — 띠와 드롭다운 높이 계산이 같이 쓴다 */
@@ -138,7 +139,7 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 .emergency-wrap .emergency { flex: 2 1 250px; margin-top: 0; }
 .navi-card {
   flex: 1 1 170px; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 16px 18px;
-  border-radius: 18px; background: linear-gradient(135deg, #3a3a3c 0%, #1c1c1e 100%); color: #fff; text-decoration: none;
+  border-radius: 18px; background: #075056; color: #fff; text-decoration: none;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); transition: transform 0.15s, box-shadow 0.15s;
 }
 .navi-card:hover, .navi-card:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36); }
@@ -224,6 +225,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
   --muted: #a3a3aa;
   --line: #2a2a2d;
   --surface: #171718;
+  --blue: #3a3a3c;
+  --point: #f07a26; /* 야간 포인트 주황 */
   --blue-dark: #f2f2f2; /* 글자색으로 쓰이는 곳이 많아 밝게(버튼 배경 hover는 아래서 따로) */
   --ice-light: #222224;
   --bar-bg: rgba(23, 23, 24, 0.95);
@@ -318,3 +321,8 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 :root[data-theme='dark'] .resort-detail.snowing .navi-card::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='11' viewBox='0 0 56 11'%3E%3Cpath d='M0 0H56V5C52 5 51 10 45 10C39 10 39 6 33 6C27 6 27 10 21 10C15 10 15 5 10 5C6 5 5 7 0 5Z' fill='%23fff'/%3E%3Cpath d='M0 5C5 7 6 5 10 5C15 5 15 10 21 10C27 10 27 6 33 6C39 6 39 10 45 10C51 10 52 5 56 5' fill='none' stroke='%23a3a8b8' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"); filter: none;
 }
+
+/* 야간: 슬로프 네비 카드도 날씨 강조와 같은 주황(글자·아이콘은 검정). */
+:root[data-theme='dark'] .navi-card { background: #f07a26; color: #000; }
+:root[data-theme='dark'] .navi-beta { background: rgba(0, 0, 0, 0.14); }
+:root[data-theme='dark'] .navi-icon { filter: brightness(0); }
