@@ -275,7 +275,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.high1.com/ski/index.do',
     seasonPass: 'X6+',
-    coord: { lat: 37.2096, lon: 128.8257 }, // 정선 고한읍
+    coord: { lat: 37.1943, lon: 128.8199 }, // 정선 고한읍 마운틴허브 슬로프 기준(2026-12-08 카카오 지도 '고한리 산 350')
     symbol: 'symbols/high1.png',
     navi: 'https://ss-people0.github.io/ski-navi-preview/high1/',
     emergency: [{ label: '패트롤', tels: ['033-590-7119'] }],
@@ -345,7 +345,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.wellihillipark.com/',
     seasonPass: 'X6+',
-    coord: { lat: 37.5066, lon: 128.2707 }, // 횡성 둔내면
+    coord: { lat: 37.4905, lon: 128.2506 }, // 횡성 둔내면 웰리힐리파크 베이스/콘도 기준(2026-12-08 카카오 지도 '둔내면 고원로 451')
     symbol: 'symbols/wellihilli.png',
     navi: 'https://ss-people0.github.io/ski-navi-preview/wellihilli/',
     emergency: [{ label: '패트롤실', tels: ['033-340-3696'] }],
@@ -438,7 +438,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://www.alpensia.com/',
     seasonPass: 'X6+',
-    coord: { lat: 37.6565, lon: 128.6815 }, // 평창 대관령면
+    coord: { lat: 37.6571, lon: 128.6721 }, // 평창 대관령면 알펜시아 스키하우스 기준(2026-12-08 카카오 지도 '솔봉로 325')
     symbol: 'symbols/alpensia.png',
     emergency: [{ label: '패트롤 상황실', tels: ['033-339-0305'] }],
     // 공식 공지 10734(2026-11-27) "26/27 동계시즌 스키장 운영 일정 안내": 스키장 2026.11.28(토)~2027.3.7(일).
@@ -478,7 +478,7 @@ export const resorts: readonly Resort[] = [
     helmetPolicy: { level: 'required' },
     officialPage: 'https://www.elysian.co.kr/about-gangchon/ski', // 루트는 강촌·제주 선택 인트로라 강촌 스키 메인을 쓴다
     seasonPass: 'X6+',
-    coord: { lat: 37.8139, lon: 127.6386 }, // 춘천 남산면
+    coord: { lat: 37.8196, lon: 127.5882 }, // 춘천 남산면 엘리시안강촌 스키장 기준(2026-12-08 카카오 지도 '북한강변길 688')
     symbol: 'symbols/gangchon.png',
     emergency: [{ label: '패트롤', tels: ['033-260-2000'] }],
     // 26/27 시즌은 당초 12/4 개장 예정이던 것을 6일 앞당겨 11/28에 조기 개장했다.
@@ -799,7 +799,7 @@ export const resorts: readonly Resort[] = [
     region: '강원 원주',
     helmetPolicy: { level: 'optional' },
     officialPage: 'https://oakvalley.co.kr/', // www는 301로 한 번 더 넘어간다
-    coord: { lat: 37.4343, lon: 127.8175 }, // 원주 지정면 오크밸리1길 66
+    coord: { lat: 37.4032, lon: 127.8171 }, // 원주 지정면 오크밸리 스키장 기준(2026-12-08 카카오 지도 '판대리 577-2')
     symbol: 'symbols/oakvalley.png',
     // 공식 인스타 12/2 "26/27 오크밸리 스키장 개장 안내": 12월 17일 개장, 개장일은 I 슬로프만, 시즌 2026.12.17~2027.02.21(예정).
     // (같은 시즌권 공지의 활주 I·F·G + I-1 퍼니런파크·D 게이트, 리프트 2기 구성은 그대로.)

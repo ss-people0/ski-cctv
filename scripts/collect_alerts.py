@@ -24,7 +24,8 @@ KST = dt.timezone(dt.timedelta(hours=9))
 # 구역을 나눈다(읍면동이 어느 쪽인지 알려 주는 자료는 API에 없다). 그래서 구역 이름(REG_KO)으로 찾는다:
 #  - ZONE_MOUNTAIN: '시군'·'시군산지'만(고지대 스키장 — 평지 특보는 해당 없음)
 #  - ZONE_PLAIN: '시군'·'시군평지'만(평지 스키장 — 산지 특보는 해당 없음). 홍천군은 산지가 내면뿐이고
-#    비발디파크는 서면이라 산지 특보를 받으면 안 된다(2026-12-08 사용자 지적)
+#    비발디파크는 서면이라 산지 특보를 받으면 안 된다(2026-12-08 사용자 지적). 평창군산지도 진부면·대관령면만이라
+#    봉평면의 휘닉스는 평지 구역으로 본다(같은 날 사용자 지적).
 #  - ZONE_ALL: 그 시군의 모든 구역('시군', '시군산지', '시군평지')
 # 산지로 둔 곳은 스키장이 높은 산(해발 700m 이상 슬로프)에 있는 경우다. 나머지는 확실치 않아 시군 전체를 본다.
 ZONE_MOUNTAIN = "mountain"
@@ -34,7 +35,7 @@ ZONE_ALL = "all"
 RESORT_AREAS: dict[str, tuple[str, str]] = {
     "yongpyong": ("평창군", ZONE_MOUNTAIN),  # 대관령면 — 2026-11-29 응답에서 '평창군산지' 확인
     "alpensia": ("평창군", ZONE_MOUNTAIN),  # 대관령면(용평과 같은 구역)
-    "phoenix": ("평창군", ZONE_MOUNTAIN),  # 봉평면 태기산 자락
+    "phoenix": ("평창군", ZONE_PLAIN),  # 봉평면 → 평창군평지(산지는 진부면·대관령면만)
     "high1": ("정선군", ZONE_MOUNTAIN),  # 고한읍
     "wellihilli": ("횡성군", ZONE_ALL),  # 둔내면
     "gangchon": ("춘천시", ZONE_ALL),

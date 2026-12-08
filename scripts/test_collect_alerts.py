@@ -50,8 +50,9 @@ class BuildTest(unittest.TestCase):
 
     def test_real_preliminary_wind_shows_for_pyeongchang_and_jeongseon_but_sea_alert_does_not(self):
         # 2026-11-29 저녁 실제 응답: 평창군산지·정선군산지 강풍 예비(발효 예정 11/30 새벽), 동해 풍랑은 바다라 제외
+        # 평창군산지는 진부면·대관령면만이라 봉평면의 휘닉스는 받지 않는다(2026-12-08)
         alerts = build_alerts(parse_now_data(HEAD + REAL), dt.datetime(2026, 11, 29, 18, 0, tzinfo=KST))
-        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "high1", "phoenix", "yongpyong"])
+        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "high1", "yongpyong"])
         one = next(a for a in alerts if a["resortId"] == "yongpyong")
         self.assertEqual((one["kind"], one["level"], one["startsAt"], one["issuedAt"]), ("wind", "preliminary", "11월 30일 새벽(0~6시)", "2026-11-29T04:00"))
 
@@ -65,8 +66,8 @@ class BuildTest(unittest.TestCase):
     def test_in_effect_watch_in_zone(self):
         alerts = self.build(row())
         self.assertIn({"resortId": "yongpyong", "kind": "snow", "level": "watch", "issuedAt": "2026-11-30T06:00", "zone": "평창군산지"}, alerts)
-        # 같은 평창군산지는 알펜시아·휘닉스에도 해당한다
-        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "phoenix", "yongpyong"])
+        # 같은 평창군산지는 알펜시아에도 해당하고, 봉평면의 휘닉스(평지)에는 해당하지 않는다
+        self.assertEqual(sorted(a["resortId"] for a in alerts), ["alpensia", "yongpyong"])
 
     def test_warning_beats_watch_of_same_kind(self):
         alerts = self.build(row(lvl="주의"), row(lvl="경보", fc="202611300700"))
@@ -81,9 +82,15 @@ class BuildTest(unittest.TestCase):
 
     def test_mountain_resort_skips_plain_zone_but_city_wide_resort_takes_both(self):
         plain = {a["resortId"] for a in self.build(row(zone="평창군평지"))}
-        self.assertEqual(plain, set())  # 용평·알펜시아·휘닉스는 산지 구역만
+        self.assertEqual(plain, {"phoenix"})  # 용평·알펜시아는 산지 구역만, 휘닉스(봉평면)는 평지
         self.assertEqual({a["resortId"] for a in self.build(row(zone="홍천군평지"))}, {"vivaldi"})
         self.assertEqual({a["resortId"] for a in self.build(row(zone="태백시"))}, {"o2"})
+
+    def test_phoenix_takes_pyeongchang_plain_but_not_mountain(self):
+        # 평창군산지는 진부면·대관령면만 — 봉평면 휘닉스는 평지 특보만 받는다(2026-12-08 사용자 지적)
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="평창군산지"))}, {"alpensia", "yongpyong"})
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="평창군평지"))}, {"phoenix"})
+        self.assertEqual({a["resortId"] for a in self.build(row(zone="평창군"))}, {"alpensia", "phoenix", "yongpyong"})
 
     def test_starts_at_decodes_the_slot_table(self):
         self.assertEqual(starts_at("202612011759"), "12월 1일 늦은 오후(15~18시)")
