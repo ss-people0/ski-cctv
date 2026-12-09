@@ -19,6 +19,160 @@
       } catch (e) {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      html[data-theme='dark'] #splash { background: #000; }
+
+      /* 검정 배경에서는 클릭 파문 고리가 아이콘 둘레의 흰 선처럼 보여 야간엔 뺀다. */
+      html[data-theme='dark'] #splash .splash-ripple { display: none !important; }
+
+      #splash.hide {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .35s ease, visibility 0s .35s;
+        pointer-events: none;
+      }
+
+      .splash-icon {
+        position: relative;
+        width: min(30vw, 160px);
+        isolation: isolate;
+      }
+
+      .splash-logo {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .splash-trail {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        /* Follow the original blue trail without including the white board. */
+        clip-path: polygon(0 57%, 24% 57%, 15% 60%, 10% 64%, 7% 69%,
+          6% 74%, 10% 78%, 21% 78.5%, 38% 77.5%, 57% 74%, 55% 79%,
+          36% 83%, 10% 83%, 0 77%);
+      }
+
+      .splash-trail .splash-logo { filter: brightness(1.32); }
+
+      .splash-ripple,
+      .splash-pointer {
+        display: none;
+        position: absolute;
+        opacity: 0;
+      }
+
+      .splash-ripple {
+        z-index: -1;
+        inset: 10%;
+        border: 3px solid #74bcf1;
+        border-radius: 50%;
+      }
+
+      .splash-pointer {
+        top: 57%;
+        left: 62%;
+        width: 27%;
+        aspect-ratio: 1;
+        filter: drop-shadow(0 2px 2px #15175180);
+      }
+
+      .splash-pointer::before,
+      .splash-pointer::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #26236e;
+        clip-path: polygon(12% 5%, 91% 53%, 60% 59%, 75% 88%, 56% 98%,
+          40% 68%, 20% 88%);
+      }
+
+      .splash-pointer::after {
+        background: #fff;
+        transform: scale(.76);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #splash:not([data-variant='play']) .splash-ride {
+          animation: splash-carve 1.45s cubic-bezier(.22, .75, .25, 1) both;
+        }
+
+        #splash:not([data-variant='play']) .splash-trail {
+          animation: splash-trace 1.45s ease-out both;
+        }
+
+        #splash:not([data-variant='play']) .splash-trail .splash-logo {
+          animation: splash-draw 1.45s ease-out both;
+        }
+
+        #splash[data-variant='play'] .splash-icon > .splash-ride {
+          animation: splash-press 1.4s ease-in-out both;
+        }
+
+        #splash[data-variant='play'] .splash-pointer {
+          display: block;
+          animation: splash-point 1.4s ease-in-out both;
+        }
+
+        #splash[data-variant='play'] .splash-ripple {
+          display: block;
+          animation: splash-ripple 1.4s ease-out both;
+        }
+      }
+
+      @keyframes splash-carve {
+        0% { transform: translate(-42%, -16%) rotate(-19deg) scale(.83); }
+        42% { transform: translate(6%, 9%) rotate(10deg) scale(.98); }
+        70% { transform: translate(3%, -3%) rotate(-4deg) scale(1.02); }
+        100% { transform: none; }
+      }
+
+      @keyframes splash-trace {
+        0%, 10% { opacity: 0; }
+        22% { opacity: .95; }
+        70% { opacity: .65; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes splash-draw {
+        0%, 12% { clip-path: inset(0 100% 0 0); }
+        65%, 100% { clip-path: inset(0 0 0 0); }
+      }
+
+      @keyframes splash-press {
+        0%, 31% { transform: none; }
+        42% { transform: scale(.9); }
+        61% { transform: scale(1.07); }
+        80% { transform: scale(.99); }
+        100% { transform: none; }
+      }
+
+      @keyframes splash-point {
+        0% { opacity: 0; transform: translate(95%, 110%); }
+        18% { opacity: 1; }
+        36% { opacity: 1; transform: translate(0, 0); }
+        42% { opacity: 1; transform: translate(1%, 2%) scale(.91); }
+        58% { opacity: 1; transform: translate(0, 0); }
+        83%, 100% { opacity: 0; transform: translate(75%, 90%); }
+      }
+
+      @keyframes splash-ripple {
+        0%, 41% { opacity: 0; transform: scale(.65); }
+        47% { opacity: .85; }
+        90%, 100% { opacity: 0; transform: scale(1.55); }
+      }
+    </style>
     <title>스키장 CCTV</title>
     <meta name="description" content="국내 스키장 웹캠을 한 화면에서 모아 봅니다." />
     <meta property="og:type" content="website" />
@@ -37,7 +191,25 @@
     <script data-goatcounter="https://ss-people0.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <div class="splash-icon">
+        <span class="splash-ripple"></span>
+        <div class="splash-ride">
+          <img class="splash-logo" src="brand/logo-solid-splash.png" width="480" height="486" alt="" fetchpriority="high" />
+          <div class="splash-trail">
+            <img class="splash-logo" src="brand/logo-solid-splash.png" width="480" height="486" alt="" />
+          </div>
+        </div>
+        <span class="splash-pointer"></span>
+      </div>
+    </div>
     <div id="app"></div>
+    <script>
+      const splashVariant = new URLSearchParams(location.search).get('splash')
+      if (splashVariant === 'ride' || splashVariant === 'play') {
+        document.getElementById('splash').dataset.variant = splashVariant
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
