@@ -165,8 +165,8 @@ test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
 test('웰리힐리는 자동 수집을 기준으로 두고 손입력 개방 목록을 두지 않는다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
   expect(wellihilli.noticeOpen).toBeUndefined()
-  // 개장 공지에서만 아는 안내는 그대로 남는다(패밀리 리프트 12/5부터, D+는 슬로프 현황이 보여 준다).
-  expect(wellihilli.season).toContain('패밀리 리프트')
+  // 개장 공지에서만 아는 안내는 그대로 남는다(12/9 공지 — 델타1만 주간 운영, D+는 슬로프 현황이 보여 준다).
+  expect(wellihilli.season).toContain('델타1')
   expect(wellihilli.upcoming ?? []).toEqual([])
   expect(formatUpcoming(wellihilli.upcoming, '2026-12-05')).toEqual([])
   // 수집기가 내는 이름과 카탈로그가 1:1이라야 칩이 19면으로 맞는다(scripts/test_collect_slopes.py가 전체 이름을 검사한다).
@@ -266,11 +266,12 @@ test('웰리힐리 정상광장은 공홈과 같은 cam05 주소로 바로 재�
 })
 
 // 공홈 '월별 운영일정' 달력(2026년 12월, 사용자 캡처)을 그대로 옮겼는지 확인한다.
+// 2026-12-09 공지 「스노우파크 운영 안내」로 12/11 이후 야간도 꺼졌다(별도 공지 시까지 미운영).
 test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   const schedule = resorts.find((r) => r.id === 'wellihilli')!.monthSchedule!
   expect(schedule.month).toBe('2026-12')
   expect(schedule.summary).toContain('12월 운영일정')
-  // 12/4~31은 주간이 모두 있고, 12/6~10만 야간이 빠지고 12/25~26만 심야가 붙는다.
+  // 12/4~31은 주간이 모두 있고, 야간은 12/4~5에만 있다(12/6부터는 공지로 미운영).
   for (const day of ['04', '05', '06', '10', '11', '24', '25', '26', '27', '31']) {
     expect(dayPlan(schedule, `2026-12-${day}`), day).not.toBeNull()
   }
@@ -278,9 +279,8 @@ test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   const range = (from: string) => schedule.ranges.find((r) => r.from === from)!
   expect(range('2026-12-04')).toMatchObject({ to: '2026-12-05', day: true, night: true })
   expect(range('2026-12-06')).toMatchObject({ to: '2026-12-10', day: true, night: false })
-  expect(range('2026-12-11')).toMatchObject({ to: '2026-12-24', day: true, night: true })
-  expect(range('2026-12-25')).toMatchObject({ to: '2026-12-26', day: true, night: true, dawn: true })
-  expect(range('2026-12-27')).toMatchObject({ to: '2026-12-31', day: true, night: true })
+  expect(range('2026-12-11')).toMatchObject({ to: '2026-12-31', day: true, night: false })
+  expect(dayPlan(schedule, '2026-12-25')).toEqual({ day: true, night: false, dawn: false })
 })
 
 // 2026-12-04 12:48 모나용평 공식 인스타그램(@yongpyongresort_official, https://www.instagram.com/p/DggxiiahzmI/) 공지:

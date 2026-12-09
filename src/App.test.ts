@@ -610,7 +610,8 @@ test('비발디 상세는 캠 버튼을 모두 살려 두고 목록 위에 작�
   expect(app.find('.cams-notice').exists()).toBe(false)
 })
 
-// 웰리힐리 공홈 '월별 운영일정' 달력(2026년 12월): 12/6~10 주간만, 12/11 야간 재개.
+// 웰리힐리 공홈 '월별 운영일정' 달력(2026년 12월): 12/6~10 주간만.
+// 2026-12-09 공지 「스노우파크 운영 안내」로 12/11 이후도 야간 미운영(별도 공지 시까지).
 test('월별 운영일정이 지나간 날(12/7)에는 웰리힐리 상세의 야간이 미운영으로 보인다', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   vi.setSystemTime(new Date('2026-12-07T10:00:00+09:00'))
@@ -625,15 +626,16 @@ test('월별 운영일정이 지나간 날(12/7)에는 웰리힐리 상세의 �
   expect(app.findAll('.hours-note').some((n) => n.text().includes('12월 운영일정'))).toBe(true)
 })
 
-test('야간이 재개되는 12/11에는 웰리힐리 상세의 야간이 켜진다', async () => {
+test('12월 9일 공지 뒤에는 12/11에도 웰리힐리 상세의 야간이 꺼져 있다', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   vi.setSystemTime(new Date('2026-12-11T10:00:00+09:00'))
   const app = mount(App)
   await app.findAll('.resort-row')[resorts.findIndex((r) => r.id === 'wellihilli')].trigger('click')
 
-  expect(app.get('.plan-line').text()).toContain('오늘은 주간·야간 운영해요')
+  expect(app.get('.plan-line').text()).toContain('오늘은 주간만 운영해요')
   const night = app.findAll('.hours > div').find((d) => d.text().includes('야간'))!
-  expect(night.classes()).not.toContain('off')
+  expect(night.classes()).toContain('off')
+  expect(night.text()).not.toContain('12월 4일부터')
 })
 
 // ───────── PC 2단 상세(용평 먼저 시험): 왼쪽 2/3 = 일러스트·슬로프·날씨·연락처, 오른쪽 1/3 = 라이브 캠 ─────────
