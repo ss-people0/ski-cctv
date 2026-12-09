@@ -1462,6 +1462,11 @@ SAME_SEASON_DAYS = 7  # 화면(slopeStatus.ts)과 같은 기준: 이보다 오�
 # 2026-12-05: 웰리힐리도 같은 이유로 넣었다 — 공홈 '슬로프 오픈현황'이 그날 값을 그대로 주므로,
 # 날씨로 닫은 면을 어제의 OPEN으로 붙잡으면 안 된다(사이트 갱신일이 오늘일 때만 적용).
 LIVE_STATUS_RESORTS = {"vivaldi", "wellihilli"}
+# 2026-12-09: 임시중단 슬로프 목록(손으로 고치는 곳은 여기 한 곳). 나머지 슬로프는 '한 번 열리면 유지'(stick_open) 그대로 — 저녁에 공식 표가
+# 전부 CLOSE로 돌아가도 그날 현황은 열린 채 남는다. 목록에 있는 슬로프만 유지하지 않고 공식 값을 그대로 쓰며, 닫혀 있으면 행에 `suspended: true`를 붙인다.
+# → slopes.json을 읽는 현황 카드(빨간 임시중단)와 슬로프 네비(닫힘) 둘 다 같은 값을 본다. 공식 표가 OPEN으로 바뀌면 이 목록을 안 고쳐도 그날 저절로 열린다.
+# 재개된 뒤 시간이 지나면 이름만 지운다. (하이원 아폴로Ⅵ: 이상기온으로 12/8~, 공식 표는 CLOSE인데 stick_open이 어제의 OPEN을 붙잡아 '운영중'으로 떴다.)
+SUSPENDED_SLOPES: dict[str, tuple[str, ...]] = {"high1": ("아폴로Ⅵ",)}
 
 
 def _is_this_season(entry: dict[str, Any], today: dt.date) -> bool:
@@ -1497,7 +1502,12 @@ def stick_open(
     if resort_id in LIVE_STATUS_RESORTS and new.get("sourceDate") == today.isoformat():
         return new
     prev_rows = {(r.get("name"), r.get("slot")): r for r in prev["slopes"]}
-    return {**new, "slopes": [_keep_day_open(r, prev_rows) for r in new["slopes"]]}
+    suspended = set(SUSPENDED_SLOPES.get(resort_id or "", ()))
+    rows = [
+        (r if r.get("day") == "OPEN" else {**r, "suspended": True}) if r.get("name") in suspended else _keep_day_open(r, prev_rows)
+        for r in new["slopes"]
+    ]
+    return {**new, "slopes": rows}
 
 
 def read_previous(path: str) -> dict[str, dict[str, Any]]:

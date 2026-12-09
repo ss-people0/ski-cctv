@@ -231,6 +231,23 @@ test('suspended slopes show as suspended only while the official feed says close
   expect(lastSeason?.groups[0].chips[0].status).toBe('closed')
 })
 
+// 2026-12-09: 수집기가 행에 `suspended: true`를 붙이면(collect_slopes.py SUSPENDED_SLOPES) cams.ts 손입력 없이도 빨간 임시중단이다.
+// 슬로프 네비는 같은 행의 CLOSE를 읽어 닫힘으로 본다.
+test('수집기가 suspended 표시를 붙인 행은 임시중단 칩이 되고 개방 수에 안 잡힌다', () => {
+  const slopes = [
+    { name: '아폴로Ⅵ', level: '상급', day: 'CLOSE', night: 'CLOSE', suspended: true },
+    { name: '아폴로Ⅴ', level: '상급', day: 'OPEN', night: 'CLOSE' },
+    { name: '아테나Ⅱ', level: '상급', day: 'CLOSE', night: 'CLOSE' },
+  ]
+  const board = buildSlopeBoard(make({ slopes }), '2026-12-09')
+  expect(board?.groups[0].chips).toEqual([
+    { name: '아폴로Ⅵ', status: 'suspended', nightOnly: false },
+    { name: '아폴로Ⅴ', status: 'open', nightOnly: false },
+    { name: '아테나Ⅱ', status: 'closed', nightOnly: false }, // 표시 없는 닫힌 슬로프는 그대로 미개방
+  ])
+  expect(board?.openCount).toBe(1)
+})
+
 // 2026-12-08: 하이원 아폴로Ⅵ — 수집기가 '한 번 연 슬로프는 시즌 끝까지'(stick_open)를 적용해 공식 현황이 CLOSE로
 // 내려와도 어제의 OPEN을 덮어쓰기 때문에, 공식 값만 보고는 '✕ 임시중단'을 보여 줄 수 없었다.
 // 재개일(until)을 적어 둔 항목은 그 기간 동안 공식 OPEN보다 우선하고, 기한이 지나면 저절로 손입력이 풀린다.

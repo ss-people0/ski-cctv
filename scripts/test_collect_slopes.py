@@ -731,6 +731,27 @@ class StickOpenTest(unittest.TestCase):
         out = stick_open(new, prev, dt.date(2026, 12, 5), "wellihilli")
         self.assertEqual([s["day"] for s in out["slopes"]], ["CLOSE", "OPEN"])
 
+    # 2026-12-09: 임시중단 목록(SUSPENDED_SLOPES)의 슬로프만 유지하지 않고 공식 값을 쓴다. 나머지는 '한 번 열리면 유지'(저녁에 공식 표가 CLOSE가 돼도 그날 현황 유지).
+    def high1(self, slopes):
+        return {"id": "high1", "status": "ok", "sourceDate": None, "slopes": slopes}
+
+    def test_suspended_slope_takes_official_close_and_is_flagged_while_others_stay_open(self):
+        prev = self.high1([{"name": "아폴로Ⅵ", "day": "OPEN", "night": "CLOSE"}, {"name": "제우스Ⅲ-1", "day": "OPEN", "night": "CLOSE"}])
+        new = self.high1([{"name": "아폴로Ⅵ", "day": "CLOSE", "night": "CLOSE"}, {"name": "제우스Ⅲ-1", "day": "CLOSE", "night": "CLOSE"}])
+        out = stick_open(new, prev, dt.date(2026, 12, 9), "high1")["slopes"]
+        self.assertEqual(out[0], {"name": "아폴로Ⅵ", "day": "CLOSE", "night": "CLOSE", "suspended": True})
+        self.assertEqual(out[1], {"name": "제우스Ⅲ-1", "day": "OPEN", "night": "CLOSE"})  # 저녁 CLOSE에도 유지
+
+    def test_suspended_slope_opens_by_itself_when_the_official_table_turns_open(self):
+        prev = self.high1([{"name": "아폴로Ⅵ", "day": "CLOSE", "night": "CLOSE", "suspended": True}])
+        new = self.high1([{"name": "아폴로Ⅵ", "day": "OPEN", "night": "CLOSE"}])
+        self.assertEqual(stick_open(new, prev, dt.date(2026, 12, 19), "high1")["slopes"][0], {"name": "아폴로Ⅵ", "day": "OPEN", "night": "CLOSE"})
+
+    def test_suspended_list_is_per_resort(self):
+        prev = {"id": "yongpyong", "status": "ok", "slopes": [{"name": "아폴로Ⅵ", "day": "OPEN"}]}
+        new = {"id": "yongpyong", "status": "ok", "slopes": [{"name": "아폴로Ⅵ", "day": "CLOSE"}]}
+        self.assertEqual(stick_open(new, prev, dt.date(2026, 12, 9), "yongpyong")["slopes"][0]["day"], "OPEN")
+
     def test_other_resorts_keep_the_sticky_rule(self):
         prev = self.entry([{"name": "핑크", "day": "OPEN"}], sourceDate="2026-12-01")
         new = self.entry([{"name": "핑크", "day": "CLOSE"}], sourceDate="2026-12-02")

@@ -10,6 +10,7 @@ export interface SlopeRow {
   state?: string | null // 휘팍처럼 주간/야간을 한 칸(state)으로 주는 경우
   slot?: string | null // 휘팍: 같은 슬로프가 주간/야간 행으로 나뉠 때의 구분
   level?: string | null // 스키장 공식 난이도(초급·초중급·중급·…·파크·익스트림)
+  suspended?: boolean | null // 수집기가 '임시중단'으로 표시한 행(collect_slopes.py SUSPENDED_SLOPES). 슬로프 네비도 같은 값을 읽는다
 }
 
 export interface SlopeHour {
@@ -388,7 +389,8 @@ function toChip(
   // 다시 OPEN으로 올라오면 이 이름을 지우지 않아도 저절로 풀린다.
   // 다만 재개일(until)을 적어 둔 항목은 공식 현황이 OPEN이어도 임시중단이 이긴다 — 하이원 아폴로Ⅵ처럼
   // 수집기가 CLOSE를 어제의 OPEN으로 덮어써(stick_open) 공식 값을 믿을 수 없는 경우를 위한 길이다.
-  const suspended = suspendedNames.has(name) && rows.some(isKnown)
+  // 수집기가 행에 직접 붙인 표시(suspended: true)도 같은 뜻이다 — cams.ts 손입력 없이 slopes.json 한 곳에서 네비와 같이 정해진다.
+  const suspended = (suspendedNames.has(name) || rows.some((r) => r.suspended === true)) && rows.some(isKnown)
   if (suspended && (!open || suspendedOverridesOpen.has(name))) return { name, status: 'suspended', nightOnly: false }
   if (open) return { name, status: 'open', nightOnly }
   if (upcomingNames.has(name)) return { name, status: 'upcoming', nightOnly: false }
