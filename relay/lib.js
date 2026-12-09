@@ -55,6 +55,62 @@ export function rewriteTo(text, toRelay) {
     .join('\n')
 }
 
+class RangeUnsupported extends Error {}
+
+/**
+ * 조각 하나를 Range로 나눠 동시에 받는다(2026-12-08).
+ * 하이원 원본은 연결 하나당 속도를 제한한다(실측 초당 약 220KB → 3.8MB 조각이 17초). 4개 연결로 나눠 받으면 5.7초였다.
+ * 조각이 10초 분량인데 받는 데 그보다 오래 걸리면 중계가 502로 포기하거나 화면이 계속 뒤처진다.
+ *
+ * 돌려주는 값: 이어 붙인 Buffer. 나눠 받을 수 없으면 null — 호출한 쪽이 기존처럼 한 번에 받는다
+ * (HEAD가 안 되거나 Range를 안 지원하거나 조각이 작은 경우, 구간 요청에 200으로 통째로 답하는 경우).
+ * 한 구간이라도 실패하면 나머지를 바로 취소하고 오류를 그대로 던진다. 너무 큰 조각은 오류.
+ */
+export async function fetchRanged(src, { headers = {}, parts = 4, minBytes = 512 * 1024, maxBytes = 8 * 1024 * 1024, signal } = {}) {
+  let head
+  try {
+    head = await fetch(src, { method: 'HEAD', headers, signal, redirect: 'follow' })
+  } catch (e) {
+    if (signal?.aborted) throw e
+    return null
+  }
+  const size = Number(head.headers.get('content-length') || 0)
+  const usable = head.ok && /bytes/i.test(head.headers.get('accept-ranges') || '') && size >= minBytes
+  try {
+    await head.body?.cancel()
+  } catch {}
+  if (!usable) return null
+  if (size > maxBytes) throw new Error('segment too large')
+
+  const step = Math.ceil(size / parts)
+  const stop = new AbortController()
+  const combined = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal
+  try {
+    const chunks = await Promise.all(
+      Array.from({ length: parts }, async (_, i) => {
+        const start = i * step
+        const end = Math.min(size, start + step) - 1
+        if (start > end) return Buffer.alloc(0)
+        const res = await fetch(src, { headers: { ...headers, Range: `bytes=${start}-${end}` }, signal: combined, redirect: 'follow' })
+        if (res.status !== 206) {
+          try {
+            await res.body?.cancel()
+          } catch {}
+          throw new RangeUnsupported()
+        }
+        const buf = Buffer.from(await res.arrayBuffer())
+        if (buf.length !== end - start + 1) throw new Error('short range response')
+        return buf
+      }),
+    )
+    return Buffer.concat(chunks, size)
+  } catch (e) {
+    stop.abort()
+    if (e instanceof RangeUnsupported) return null
+    throw e
+  }
+}
+
 /** 중계가 원본을 받아올 때 쓰는 공통 설정(원본이 브라우저 User-Agent를 요구하는 곳이 있다). */
 export const FETCH_OPTS = {
   headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' },

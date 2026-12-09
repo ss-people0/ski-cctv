@@ -10,7 +10,7 @@
 // VM 메모리가 498MB뿐이라 .ts 세그먼트만 인메모리에 64MB까지(FIFO-LRU, TTL 45초) 담고,
 // 같은 세그먼트를 동시에 여러 명이 요청하면 원본에는 한 번만 가도록 in-flight Promise를 공유한다.
 import http from 'node:http'
-import { FETCH_OPTS, corsHeaders, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
+import { FETCH_OPTS, corsHeaders, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
 import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
 import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
@@ -21,6 +21,10 @@ const HOST = process.env.HOST || '127.0.0.1'
 const CACHE_MAX_BYTES = 32 * 1024 * 1024 // VM RAM이 작아 32MB까지만
 const CACHE_TTL_MS = 45 * 1000
 const MAX_SEGMENT_BYTES = 8 * 1024 * 1024 // 이보다 큰 조각은 캐시하지 않고 그대로 흘려보낸다
+const HIGH1_SEGMENT_TIMEOUT_MS = 25_000 // 하이원 조각 대기 상한(기본 9초에서 늘림)
+// 하이원 조각을 동시에 몇 구간으로 받을지(1이면 나누지 않음). 2026-12-08 VM에서 실측한 조각(약 4.1MB) 수신 시간:
+// 1구간 29.5초 · 4구간 8.8초 · 6구간 6.1초 · 8구간 4.2초 — 조각이 10초 분량이라 4는 여유가 없고 8은 원본에 연결을 너무 많이 연다.
+const HIGH1_PARTS = Math.max(1, Math.min(8, Number(process.env.HIGH1_PARTS) || 6))
 const MAX_UPSTREAM = 6 // 원본에 동시에 열어 두는 요청 수(메모리 상한)
 const MUJU_TOKEN_TTL_MS = 5 * 60 * 1000
 const O2_FILE_TTL_MS = 10 * 60 * 1000
@@ -139,30 +143,52 @@ async function fetchText(src, { headers = {}, timeout = 10000 } = {}, { counted 
   }
 }
 
+// 한 번에 통째로 받는다. 동시 요청 슬롯은 부른 쪽이 잡는다.
+async function downloadWhole(src, headers, signal) {
+  const res = await fetch(src, {
+    ...FETCH_OPTS,
+    headers: { ...FETCH_OPTS.headers, ...headers },
+    signal,
+  })
+  if (!res.ok) {
+    try {
+      await res.body?.cancel()
+    } catch {}
+    throw new UpstreamError(`upstream ${res.status}`, res.status)
+  }
+  const declared = Number(res.headers.get('content-length') || 0)
+  if (declared > MAX_SEGMENT_BYTES) {
+    try {
+      await res.body?.cancel()
+    } catch {}
+    throw new UpstreamError('segment too large', 502)
+  }
+  const buf = Buffer.from(await res.arrayBuffer())
+  if (buf.length > MAX_SEGMENT_BYTES) throw new UpstreamError('segment too large', 502)
+  return buf
+}
+
 async function fetchBuffer(src, { headers = {}, timeout = 9000 } = {}) {
   await slot()
   try {
-    const res = await fetch(src, {
-      ...FETCH_OPTS,
-      headers: { ...FETCH_OPTS.headers, ...headers },
-      signal: AbortSignal.timeout(timeout),
-    })
-    if (!res.ok) {
-      try {
-        await res.body?.cancel()
-      } catch {}
-      throw new UpstreamError(`upstream ${res.status}`, res.status)
+    return await downloadWhole(src, headers, AbortSignal.timeout(timeout))
+  } finally {
+    release()
+  }
+}
+
+// 하이원 조각용(2026-12-08): 원본이 연결 하나당 속도를 제한하므로(약 220KB/s) Range로 나눠 동시에 받는다 — 실측 17초 → 5.7초.
+// 슬롯은 조각 하나당 1개만 잡는다(동시 요청 상한·메모리 사용량은 그대로). 나눠 받을 수 없으면 기존처럼 한 번에 받는다.
+// HIGH1_PARTS=1 이면 나누지 않는다(서버 코드를 고치지 않고 되돌리는 스위치).
+async function fetchBufferRanged(src, { headers = {}, timeout = 9000, parts = HIGH1_PARTS } = {}) {
+  await slot()
+  try {
+    const signal = AbortSignal.timeout(timeout)
+    if (parts > 1) {
+      const ranged = await fetchRanged(src, { headers: { ...FETCH_OPTS.headers, ...headers }, parts, maxBytes: MAX_SEGMENT_BYTES, signal })
+      if (ranged) return ranged
     }
-    const declared = Number(res.headers.get('content-length') || 0)
-    if (declared > MAX_SEGMENT_BYTES) {
-      try {
-        await res.body?.cancel()
-      } catch {}
-      throw new UpstreamError('segment too large', 502)
-    }
-    const buf = Buffer.from(await res.arrayBuffer())
-    if (buf.length > MAX_SEGMENT_BYTES) throw new UpstreamError('segment too large', 502)
-    return buf
+    return await downloadWhole(src, headers, signal)
   } finally {
     release()
   }
@@ -240,7 +266,8 @@ async function handleHigh1(url) {
     const { value } = await share(`high1-m3u8|${ch}|${f}`, () => fetchText(src, { headers }))
     return m3u8(high1Playlist(value, ch))
   }
-  return segmentResponse(await segment(`high1|${ch}|${f}`, () => fetchBuffer(src, { headers })))
+  // 하이원 원본이 느려 조각(≈3.7MB)이 10초를 넘기는 날이 있다(2026-12-08 실측 3~13초) → 조각만 25초까지 기다린다.
+  return segmentResponse(await segment(`high1|${ch}|${f}`, () => fetchBufferRanged(src, { headers, timeout: HIGH1_SEGMENT_TIMEOUT_MS })))
 }
 
 async function handleKonjiam(url) {
