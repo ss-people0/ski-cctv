@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T15:02:28+09:00",
+ "generatedAt": "2026-12-09T15:10:22+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -610,7 +610,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-09T14:40:09+09:00",
+   "fetchedAt": "2026-12-09T15:10:22+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
