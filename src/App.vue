@@ -188,13 +188,19 @@ onMounted(() => {
 })
 onUnmounted(() => window.removeEventListener('popstate', onPopState))
 
+const HERO_VISIBLE_MIN_PX = 80 // 일러스트 아랫단이 화면 위에서 이만큼도 안 남으면 '안 보임'
 let leaving = false // ← 버튼과 뒤로가기 신호가 연달아 와도 전환은 한 번만
 async function showList() {
   if (leaving) return
   leaving = true
   playingCamId.value = null
+  // 일러스트가 화면 밖(위)으로 스크롤돼 있으면 카드로 날아오는 효과가 '위에서 내려오는' 것처럼 보인다 → 이동 대신 부드러운 겹침 전환.
+  const heroBottom = document.querySelector('.detail-hero')?.getBoundingClientRect().bottom ?? 0
+  const heroOffscreen = heroBottom < HERO_VISIBLE_MIN_PX
+  if (heroOffscreen) document.documentElement.classList.add('vt-plain')
   try {
     await withTransition(async () => {
+      if (heroOffscreen) sharedId.value = null
       selectedId.value = null
       weather.value = null
       await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
@@ -202,6 +208,7 @@ async function showList() {
     })
   } finally {
     leaving = false
+    document.documentElement.classList.remove('vt-plain')
   }
 }
 
