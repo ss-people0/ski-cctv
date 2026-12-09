@@ -8,14 +8,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f1fb" />
+    <meta name="theme-color" content="#ffffff" />
     <script>
       // 야간 모드: 첫 화면이 하얗게 번쩍이지 않게 그리기 전에 먼저 정한다(규칙은 src/useTheme.ts와 같다).
       try {
         var saved = localStorage.getItem('ski-cctv-theme')
         var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#12131f')
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000')
       } catch (e) {}
     </script>
     <script>

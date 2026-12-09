@@ -5,7 +5,7 @@ import { shallowRef } from 'vue'
 export type ThemeName = 'light' | 'dark'
 
 const STORAGE_KEY = 'ski-cctv-theme'
-const BROWSER_BAR_COLOR: Record<ThemeName, string> = { light: '#f3f1fb', dark: '#12131f' }
+const BROWSER_BAR_COLOR: Record<ThemeName, string> = { light: '#ffffff', dark: '#000000' } // 사이트 배경색(주간 흰색·야간 검정)과 같게 — 앱 상단 상태바가 이 값을 따라간다
 
 const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
 

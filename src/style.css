@@ -25,6 +25,7 @@
   font-family: var(--sans);
 }
 body { margin: 0; min-height: 100vh; background: var(--page-bg); }
+* { -webkit-tap-highlight-color: transparent; } /* 안드로이드 크롬이 카드·버튼을 누를 때 입히는 파란 강조를 끈다(2026-12-09 폰에서 확인) */
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 16px 48px; }
 
