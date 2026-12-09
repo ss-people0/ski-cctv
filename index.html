@@ -20,7 +20,7 @@
     </script>
     <script>
       // 시작 화면은 탭을 연 뒤 첫 방문에만 보인다. 새로고침·같은 탭 이동에서는 그리기 전에 감춘다.
-      // ?splash=ride|play 로 열면 시험용으로 늘 보인다. 저장소를 못 쓰면(시크릿 등) 매번 보인다.
+      // 주소에 ?splash=1 처럼 splash= 가 있으면 시험용으로 늘 보인다. 저장소를 못 쓰면(시크릿 등) 매번 보인다.
       try {
         if (!/[?&]splash=/.test(location.search)) {
           if (sessionStorage.getItem('ski-cctv-splash-seen')) document.documentElement.dataset.splash = 'seen'
@@ -43,9 +43,6 @@
       html[data-theme='dark'] #splash { background: #000; }
 
       html[data-splash='seen'] #splash { display: none; }
-
-      /* 검정 배경에서는 클릭 파문 고리가 아이콘 둘레의 흰 선처럼 보여 야간엔 뺀다. */
-      html[data-theme='dark'] #splash .splash-ripple { display: none !important; }
 
       #splash.hide {
         opacity: 0;
@@ -78,68 +75,17 @@
 
       .splash-trail .splash-logo { filter: brightness(1.32); }
 
-      .splash-ripple,
-      .splash-pointer {
-        display: none;
-        position: absolute;
-        opacity: 0;
-      }
-
-      .splash-ripple {
-        z-index: -1;
-        inset: 10%;
-        border: 3px solid #74bcf1;
-        border-radius: 50%;
-      }
-
-      .splash-pointer {
-        top: 57%;
-        left: 62%;
-        width: 27%;
-        aspect-ratio: 1;
-        filter: drop-shadow(0 2px 2px #15175180);
-      }
-
-      .splash-pointer::before,
-      .splash-pointer::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: #26236e;
-        clip-path: polygon(12% 5%, 91% 53%, 60% 59%, 75% 88%, 56% 98%,
-          40% 68%, 20% 88%);
-      }
-
-      .splash-pointer::after {
-        background: #fff;
-        transform: scale(.76);
-      }
-
       @media (prefers-reduced-motion: no-preference) {
-        #splash:not([data-variant='play']) .splash-ride {
+        #splash .splash-ride {
           animation: splash-carve 1.45s cubic-bezier(.22, .75, .25, 1) both;
         }
 
-        #splash:not([data-variant='play']) .splash-trail {
+        #splash .splash-trail {
           animation: splash-trace 1.45s ease-out both;
         }
 
-        #splash:not([data-variant='play']) .splash-trail .splash-logo {
+        #splash .splash-trail .splash-logo {
           animation: splash-draw 1.45s ease-out both;
-        }
-
-        #splash[data-variant='play'] .splash-icon > .splash-ride {
-          animation: splash-press 1.4s ease-in-out both;
-        }
-
-        #splash[data-variant='play'] .splash-pointer {
-          display: block;
-          animation: splash-point 1.4s ease-in-out both;
-        }
-
-        #splash[data-variant='play'] .splash-ripple {
-          display: block;
-          animation: splash-ripple 1.4s ease-out both;
         }
       }
 
@@ -160,29 +106,6 @@
       @keyframes splash-draw {
         0%, 12% { clip-path: inset(0 100% 0 0); }
         65%, 100% { clip-path: inset(0 0 0 0); }
-      }
-
-      @keyframes splash-press {
-        0%, 31% { transform: none; }
-        42% { transform: scale(.9); }
-        61% { transform: scale(1.07); }
-        80% { transform: scale(.99); }
-        100% { transform: none; }
-      }
-
-      @keyframes splash-point {
-        0% { opacity: 0; transform: translate(95%, 110%); }
-        18% { opacity: 1; }
-        36% { opacity: 1; transform: translate(0, 0); }
-        42% { opacity: 1; transform: translate(1%, 2%) scale(.91); }
-        58% { opacity: 1; transform: translate(0, 0); }
-        83%, 100% { opacity: 0; transform: translate(75%, 90%); }
-      }
-
-      @keyframes splash-ripple {
-        0%, 41% { opacity: 0; transform: scale(.65); }
-        47% { opacity: .85; }
-        90%, 100% { opacity: 0; transform: scale(1.55); }
       }
     </style>
     <title>스키장 CCTV</title>
@@ -205,23 +128,15 @@
   <body>
     <div id="splash" aria-hidden="true">
       <div class="splash-icon">
-        <span class="splash-ripple"></span>
         <div class="splash-ride">
           <img class="splash-logo" src="brand/logo-solid-splash.png" width="480" height="486" alt="" fetchpriority="high" />
           <div class="splash-trail">
             <img class="splash-logo" src="brand/logo-solid-splash.png" width="480" height="486" alt="" />
           </div>
         </div>
-        <span class="splash-pointer"></span>
       </div>
     </div>
     <div id="app"></div>
-    <script>
-      const splashVariant = new URLSearchParams(location.search).get('splash')
-      if (splashVariant === 'ride' || splashVariant === 'play') {
-        document.getElementById('splash').dataset.variant = splashVariant
-      }
-    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
