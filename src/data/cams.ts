@@ -58,9 +58,8 @@ export interface Resort {
 const PLAY_LIMIT_SEC = 15;
 // 하이원도 중계(도쿄 VM, relay/vm/)로 받으므로 중계 캠과 같은 15초만 보여 준다(2026-11-28 사용자 요청, 이전 30초).
 const HIGH1_PLAY_LIMIT_SEC = 15;
-// 하이원 원본(http :1935)을 https로 넘겨주는 중계(relay/vm/, Oracle Cloud 도쿄 VM). 원본 url로 되돌리면 https에서 다시 새 창(popupUrl)으로 열린다.
+// 오라클 VM 중계(relay/vm/). 하이원은 2026-12-09 원본이 VM 접속을 막아(502) 중계를 빼고 원본 url로 둔다 → https에서 새 창(popupUrl)으로 열린다. 되돌리려면 url을 `${RELAY}/high1?ch=N&f=playlist.m3u8`로.
 const RELAY = 'https://168-110-4-96.sslip.io/api';
-const HIGH1_RELAY = `${RELAY}/high1`;
 // 곤지암·무주·오투도 같은 중계(relay/api/konjiam·muju·o2.js)로 http 원본을 https로 받는다.
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;
@@ -310,27 +309,27 @@ export const resorts: readonly Resort[] = [
     // 묶음 순서: 전경(정상·베이스) → 초급 제우스 → 초·중급 아테나 → 중·상급 헤라·빅토리아·아폴로.
     cams: [
       // 정상·베이스: 하이원탑에서 내려오며 마주치는 허브·베이스 전경.
-      { id: 'high1-ch3',  group: '정상·베이스', name: '하이원탑',              type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=3&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=3' },
-      { id: 'high1-ch5',  group: '정상·베이스', name: '마운틴 허브 베이스',     type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=5&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=5' },
-      { id: 'high1-ch7',  group: '정상·베이스', name: '마운틴 베이스',          type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=7&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=7' },
-      { id: 'high1-ch11', group: '정상·베이스', name: '밸리 허브 베이스',       type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=11&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=11' },
-      { id: 'high1-ch16', group: '정상·베이스', name: '아폴로 베이스',          type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=16&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=16' },
-      { id: 'high1-ch18', group: '정상·베이스', name: '밸리 베이스',            type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=18&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=18' },
+      { id: 'high1-ch3',  group: '정상·베이스', name: '하이원탑',              type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch3.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=3' },
+      { id: 'high1-ch5',  group: '정상·베이스', name: '마운틴 허브 베이스',     type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch5.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=5' },
+      { id: 'high1-ch7',  group: '정상·베이스', name: '마운틴 베이스',          type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch7.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=7' },
+      { id: 'high1-ch11', group: '정상·베이스', name: '밸리 허브 베이스',       type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch11.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=11' },
+      { id: 'high1-ch16', group: '정상·베이스', name: '아폴로 베이스',          type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch16.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=16' },
+      { id: 'high1-ch18', group: '정상·베이스', name: '밸리 베이스',            type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch18.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=18' },
       // 제우스(초급): 제우스 2번은 하이원탑에서, 3번은 밸리 허브에서 시작해 아래로 이어진다.
-      { id: 'high1-ch1',  group: '제우스',      name: '제우스 2번 슬로프 입구', type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=1&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=1' },
-      { id: 'high1-ch10', group: '제우스',      name: '제우스 2번',             type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=10&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=10' },
-      { id: 'high1-ch13', group: '제우스',      name: '제우스 3번 슬로프',      type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=13&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=13' },
-      { id: 'high1-ch14', group: '제우스',      name: '제우스 3번 중단부',      type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=14&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=14' },
-      { id: 'high1-ch17', group: '제우스',      name: '제우스 3번 하단',        type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=17&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=17' },
+      { id: 'high1-ch1',  group: '제우스',      name: '제우스 2번 슬로프 입구', type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=1' },
+      { id: 'high1-ch10', group: '제우스',      name: '제우스 2번',             type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch10.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=10' },
+      { id: 'high1-ch13', group: '제우스',      name: '제우스 3번 슬로프',      type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch13.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=13' },
+      { id: 'high1-ch14', group: '제우스',      name: '제우스 3번 중단부',      type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch14.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=14' },
+      { id: 'high1-ch17', group: '제우스',      name: '제우스 3번 하단',        type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch17.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=17' },
       // 아테나(초·중급): 마운틴 허브에서 시작해 마운틴 베이스로 내려온다.
-      { id: 'high1-ch4',  group: '아테나',      name: '아테나 1번 슬로프',      type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=4&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=4' },
-      { id: 'high1-ch6',  group: '아테나',      name: '아테나 2번 슬로프',      type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=6&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=6' },
-      { id: 'high1-ch8',  group: '아테나',      name: '아테나 2번 슬로프 하단', type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=8&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=8' },
+      { id: 'high1-ch4',  group: '아테나',      name: '아테나 1번 슬로프',      type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch4.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=4' },
+      { id: 'high1-ch6',  group: '아테나',      name: '아테나 2번 슬로프',      type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch6.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=6' },
+      { id: 'high1-ch8',  group: '아테나',      name: '아테나 2번 슬로프 하단', type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch8.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=8' },
       // 헤라·빅토리아·아폴로(중·상급): 하이원탑·밸리탑에서 내려오는 급경사 구역.
-      { id: 'high1-ch2',  group: '헤라·빅토리아·아폴로', name: '헤라 2번 슬로프 입구', type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=2&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=2' },
-      { id: 'high1-ch9',  group: '헤라·빅토리아·아폴로', name: '빅토리아 상단',          type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=9&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=9' },
-      { id: 'high1-ch12', group: '헤라·빅토리아·아폴로', name: '빅토리아 1번 슬로프',    type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=12&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=12' },
-      { id: 'high1-ch15', group: '헤라·빅토리아·아폴로', name: '아폴로 4번 중단부',      type: 'hls', status: 'active', url: `${HIGH1_RELAY}?ch=15&f=playlist.m3u8`, playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=15' },
+      { id: 'high1-ch2',  group: '헤라·빅토리아·아폴로', name: '헤라 2번 슬로프 입구', type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch2.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=2' },
+      { id: 'high1-ch9',  group: '헤라·빅토리아·아폴로', name: '빅토리아 상단',          type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch9.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=9' },
+      { id: 'high1-ch12', group: '헤라·빅토리아·아폴로', name: '빅토리아 1번 슬로프',    type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch12.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=12' },
+      { id: 'high1-ch15', group: '헤라·빅토리아·아폴로', name: '아폴로 4번 중단부',      type: 'hls', status: 'active', url: 'http://59.30.12.195:1935/live/ch15.stream/playlist.m3u8', playLimitSec: HIGH1_PLAY_LIMIT_SEC, previewOnly: true, popupUrl: 'http://www.high1.com/webcam/pop_webcam.do?ch=15' },
     ],
   },
 

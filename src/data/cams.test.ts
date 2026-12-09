@@ -238,7 +238,7 @@ test('하이원 18개 캠은 정상·베이스 → 제우스 → 아테나 → �
 })
 
 // 묶는 순서를 바꿔도 채널 주소는 그대로여야 한다(ch=1~18, 팝업도 같은 번호).
-test('하이원 채널 1~18은 id·중계 주소·팝업 번호가 서로 맞는다', () => {
+test('하이원 채널 1~18은 id·원본 주소·팝업 번호가 서로 맞는다', () => {
   const high1 = resorts.find((r) => r.id === 'high1')!
   expect(high1.cams.map((c) => c.id).sort()).toEqual(
     Array.from({ length: 18 }, (_, i) => `high1-ch${i + 1}`).sort(),
@@ -247,7 +247,7 @@ test('하이원 채널 1~18은 id·중계 주소·팝업 번호가 서로 맞는
     const ch = cam.id.replace('high1-ch', '')
     expect(cam.type).toBe('hls')
     if (cam.type !== 'hls') continue
-    expect(cam.url).toContain(`?ch=${ch}&f=playlist.m3u8`)
+    expect(cam.url).toBe(`http://59.30.12.195:1935/live/ch${ch}.stream/playlist.m3u8`)
     expect(cam.popupUrl).toBe(`http://www.high1.com/webcam/pop_webcam.do?ch=${ch}`)
   }
 })
