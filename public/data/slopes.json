@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T08:02:22+09:00",
+ "generatedAt": "2026-12-11T08:10:26+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -754,9 +754,9 @@
    "error": null,
    "httpStatus": 200,
    "nightOpen": false,
-   "failStreak": 11,
+   "failStreak": 12,
    "lastError": "URLError: <urlopen error timed out>",
-   "lastErrorAt": "2026-12-10T17:40:42+09:00"
+   "lastErrorAt": "2026-12-11T08:10:41+09:00"
   },
   {
    "id": "gangchon",
