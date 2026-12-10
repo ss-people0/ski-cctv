@@ -1,12 +1,4 @@
 {
-  "updatedAt": "2026-12-10T07:05:19Z",
-  "alerts": [
-    {
-      "resortId": "high1",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-09T02:10",
-      "zone": "정선군산지"
-    }
-  ]
+  "updatedAt": "2026-12-10T08:35:14Z",
+  "alerts": []
 }
