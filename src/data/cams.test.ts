@@ -99,6 +99,7 @@ test('개장한 리조트의 지난 개장 공지는 남기지 않는다', () =>
 
 // 2026-12-01 사용자 승인: 알펜시아 50% 할인 · 웰리힐리 12/4 개장 특가 · 휘닉스 챔피온 12/11 예정.
 // 2026-12-07 저녁 공식 공지 10762: 우천·기상으로 12/8~12/11 스키장 임시 휴장.
+// 2026-12-10 오전 공지 10772: 스키장 12/12(토) 재개장 — 재개장일은 upcoming이 맡고 휴장 박스는 12/11까지.
 // 2026-12-08 사용자 요청으로 '브라보 개장 전까지 50% 할인' 문구는 season 줄에서 지웠고,
 // 이어서 '알파 슬로프 개방 중 · 다음은 브라보' 문구까지 지워 season 줄 자체를 없앴다 — 휴장 안내만 promo에 남는다.
 test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, season 줄은 없다', () => {
@@ -109,6 +110,10 @@ test('알펜시아 12/8~11 임시 휴장은 12/11까지만 보이고, season 줄
   expect(formatPromo(alpensia.promo, null, '2026-12-07')).toBe(alpensia.promo?.text)
   expect(formatPromo(alpensia.promo, null, '2026-12-11')).toBe(alpensia.promo?.text) // 휴장 마지막 날까지
   expect(formatPromo(alpensia.promo, null, '2026-12-12')).toBeNull() // 재개일 0시부터 빠진다
+  // 재개장일은 🎿 오픈 예정 줄이 맡는다 — 당일이 되거나 개방 슬로프가 잡히면 저절로 빠진다.
+  expect(alpensia.upcoming).toEqual([{ name: '스키장', date: '2026-12-12' }])
+  expect(formatUpcoming(alpensia.upcoming, '2026-12-11')).toEqual(['스키장 12월 12일 오픈 예정'])
+  expect(formatUpcoming(alpensia.upcoming, '2026-12-12')).toEqual([])
   // 개방 상황은 공식 현황 칩이 보여 주므로 season 한 줄은 두지 않는다(2026-12-08 사용자 요청).
   expect(alpensia.season).toBeUndefined()
 })
@@ -180,7 +185,7 @@ test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 익스�
   expect(phoenix.upcoming ?? []).not.toContainEqual({ name: '챔피온', date: '2026-12-04' })
   expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).not.toContain('챔피온 12월 4일 오픈 예정')
   const text = phoenix.promo?.text ?? ''
-  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 6~10일 야간 미운영', '챔피언·콘돌·곤돌라']) expect(text).toContain(part)
+  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 11일(금)부터 야간 운영 재개', '챔피언·콘돌·곤돌라']) expect(text).toContain(part)
 })
 
 // 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
@@ -197,16 +202,19 @@ test('휘닉스는 12/3부터 임시파크 운영 중단을 안내한다', () =>
 
 // 2026-12-05 공홈 14516 "휘닉스 스노우파크 슬로프/리프트 운영 변경 안내(12/5~12/10)":
 // 12/5는 야간까지 정상 운영, 12/6~10은 주간 영업만, 12/7부터 챔피언·콘돌·곤돌라 중단, 12/10 야간부터 보강 제설.
-test('휘닉스 12월 일정: 12/6~10은 야간만 꺼지고 12/11부터는 달력이 정하지 않는다', () => {
+// 2026-12-10 같은 공지가 12/11(금)부터 야간 운영 재개(호크1·스패로우)를 밝혀 12/11은 주·야간으로 달력에 넣는다.
+test('휘닉스 12월 일정: 12/6~10은 야간만 꺼지고 12/11은 야간 재개, 12/12부터는 달력이 정하지 않는다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   const schedule = phoenix.monthSchedule!
   expect(schedule.month).toBe('2026-12')
   expect(schedule.summary).toContain('12월 6~10일')
+  expect(schedule.summary).toContain('12월 11일(금)부터 야간 운영 재개')
   expect(dayPlan(schedule, '2026-12-04')).toBeNull()
   expect(dayPlan(schedule, '2026-12-05')).toEqual({ day: true, night: true, dawn: false })
   expect(dayPlan(schedule, '2026-12-06')).toEqual({ day: true, night: false, dawn: false })
   expect(dayPlan(schedule, '2026-12-10')).toEqual({ day: true, night: false, dawn: false })
-  expect(dayPlan(schedule, '2026-12-11')).toBeNull()
+  expect(dayPlan(schedule, '2026-12-11')).toEqual({ day: true, night: true, dawn: false })
+  expect(dayPlan(schedule, '2026-12-12')).toBeNull()
   // 야간 줄은 12/6~10에 '미운영'만 보이고 '12월 4일부터' 같은 시작일 안내를 붙이지 않는다.
   const nightOf = (today: string) =>
     withOffLines(phoenix.hours, today, { closed: false, nightOpen: true }, dayPlan(schedule, today)).find((h) => h.label === '야간')!
@@ -365,7 +373,12 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
     for (const name of suspendedNames(resort)) expect(names.has(name), `${resort.id}: '${name}'`).toBe(true)
   }
   expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toEqual(['재즈'])
-  expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual(['챔피온', '익스트림 파크(킥커 존)', '익스트림 파크(파크 존)'])
+  expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual([
+    '챔피온',
+    '도도(강습전용)',
+    '익스트림 파크(킥커 존)',
+    '익스트림 파크(파크 존)',
+  ])
   expect(resorts.find((r) => r.id === 'yongpyong')!.suspendedSlopes).toEqual(['뉴옐로우'])
   expect(resorts.find((r) => r.id === 'wellihilli')!.suspendedSlopes).toEqual(['B2', 'D+'])
   // 하이원 아폴로Ⅵ는 여기 적지 않는다(2026-12-09): 수집기(SUSPENDED_SLOPES)가 slopes.json 행에 표시해 네비와 같은 값을 쓴다.
