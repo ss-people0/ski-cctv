@@ -216,6 +216,15 @@ test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 익스�
   for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 11일(금)부터 야간 운영 재개', '챔피언·콘돌·곤돌라']) expect(text).toContain(part)
 })
 
+// 2026-12-11 사용자가 보낸 @misoffpiste 정리표(12/10 기준)는 공식 공지 14515(2026-11-26) 표와 날짜가 모두 같다(변경 없음).
+// 하이원처럼 "지금꺼 이후 하나씩만" 올리는 방침대로 다음 차례인 펭귄 12/18만 예정으로 담는다.
+test('휘닉스 다음 개방 예정은 펭귄 12월 18일 하나만 담는다', () => {
+  const phoenix = resorts.find((r) => r.id === 'phoenix')!
+  expect(phoenix.upcoming).toEqual([{ name: '펭귄', date: '2026-12-18' }])
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-11')).toEqual(['펭귄 12월 18일 오픈 예정'])
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-18')).toEqual([]) // 오픈 당일부터 빠진다
+})
+
 // 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
 // 12월 3일(목)부터 임시파크 운영 중단. 재개 일정이 없어 untilDate 없이 두고, 파크 재개 공지가 나오면 사람이 지운다.
 test('휘닉스는 12/3부터 임시파크 운영 중단을 안내한다', () => {
