@@ -24,11 +24,11 @@ test('오픈 예정은 날짜와 시각을 함께 보여준다', () => {
   ])
 })
 
-// 2026-12-04 사용자 지시: 강촌 제브라는 하단만 개방된 상태다. 칩은 '✓ 제브라' 하나 그대로 두고
-// 하단만이라는 사실은 season 문구로 알린다(칩 이름을 '제브라(하단)'로 바꾸면 공식 표기와 어긋난다).
-test('엘리시안강촌은 제브라가 하단만 개방이라는 안내를 문구로 보여 준다', () => {
+// 2026-12-04 사용자 지시로 칩은 그대로 두고 하단만 개방이라는 사실을 season 문구로 알렸는데,
+// 2026-12-11 공식 현황에서 제브라(호스/제브라)가 CLOSE로 내려와 문구를 '팬더·래빗'으로 줄였다(칩이 사실을 보여 준다).
+test('엘리시안강촌은 지금 열린 슬로프만 문구로 알린다(제브라 하단 안내는 닫혀 빠짐)', () => {
   const gangchon = resorts.find((r) => r.id === 'gangchon')!
-  expect(gangchon.season).toContain('제브라(하단만)')
+  expect(gangchon.season).toBe('팬더·래빗 개방 중')
   expect(gangchon.noticeOpen?.slopes).toEqual(['팬더', '래빗', '제브라'])
 })
 
@@ -178,7 +178,7 @@ test('오크밸리는 12월 11일(금) 야간 개장 예정으로 안내하고 �
   const night = oakvalley.hours!.find((h) => h.label === '야간')!
   expect(night.from).toBe('2026-12-11')
   expect(night.off).toBeUndefined()
-  expect(night.offNote).toBe('12/11부터')
+  expect(night.offNote).toBe('12월 11일 개장 예정')
   // 개장일(12/11) 주간에는 주간·정설을 운영하지 않는다 → 12/12부터.
   for (const label of ['주간', '정설']) {
     const hour = oakvalley.hours!.find((h) => h.label === label)!
@@ -187,7 +187,7 @@ test('오크밸리는 12월 11일(금) 야간 개장 예정으로 안내하고 �
   }
   expect(oakvalley.hoursNote).toBeUndefined() // 26/27 시간표가 공지로 확정돼 '지난 시즌 기준' 안내를 뺐다
   expect(oakvalley.upcoming).toEqual([{ name: '스키장', date: '2026-12-11' }]) // 개장 전 판정·'오픈 예정' 줄이 이 날짜를 쓴다
-  expect(oakvalley.season).toContain('12월 11일(금) 야간 개장 예정')
+  expect(oakvalley.season).toContain('12월 11일(금) 야간 18:30 개장 예정')
   expect(formatUpcoming(oakvalley.upcoming, '2026-12-10')).toEqual(['스키장 12월 11일 오픈 예정'])
   // 개장일이 되면 '오픈 예정' 줄은 저절로 빠진다.
   expect(formatUpcoming(oakvalley.upcoming, '2026-12-11')).toEqual([])
