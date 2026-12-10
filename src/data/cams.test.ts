@@ -153,16 +153,26 @@ test('웰리힐리 3면 개장 전 특가는 공지 기간 마지막 날(12/10)�
 })
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
-// 2026-12-02: 오크밸리 공식 API 설명 "※ 12/11 (금) 야간 개장 예정" — 야간을 12/11부터 운영으로 두고 '미공지' off를 풀었다.
-// 2026-12-03: 공식 인스타 12/2 게시물로 개장일이 12/17로 바뀌었고(API 설명은 12/11 문구 그대로), 시간표도 공지로 확정됐다.
-test('오크밸리 야간은 12/17부터 운영으로 안내한다', () => {
+// 2026-12-10 사용자 확정: 개장일은 12월 11일(금) 야간(공식 API 설명·외부 안내가 12/11, 인스타 12/2의 12/17은 WINTER FESTA 시작일).
+// 개장일에는 야간만 열고 주간·정설은 12/12부터라 두 줄의 시작일이 다르다.
+test('오크밸리는 12월 11일(금) 야간 개장 예정으로 안내하고 주간·정설은 12/12부터 켠다', () => {
   const oakvalley = resorts.find((r) => r.id === 'oakvalley')!
   const night = oakvalley.hours!.find((h) => h.label === '야간')!
-  expect(night.from).toBe('2026-12-17')
+  expect(night.from).toBe('2026-12-11')
   expect(night.off).toBeUndefined()
-  expect(night.offNote).toBe('12월 17일부터')
+  expect(night.offNote).toBe('12/11부터')
+  // 개장일(12/11) 주간에는 주간·정설을 운영하지 않는다 → 12/12부터.
+  for (const label of ['주간', '정설']) {
+    const hour = oakvalley.hours!.find((h) => h.label === label)!
+    expect(hour.from).toBe('2026-12-12')
+    expect(hour.offNote).toBe('12/12부터')
+  }
   expect(oakvalley.hoursNote).toBeUndefined() // 26/27 시간표가 공지로 확정돼 '지난 시즌 기준' 안내를 뺐다
-  expect(formatUpcoming(oakvalley.upcoming, '2026-12-02')).toContain('스키장 12월 17일 오픈 예정')
+  expect(oakvalley.upcoming).toEqual([{ name: '스키장', date: '2026-12-11' }]) // 개장 전 판정·'오픈 예정' 줄이 이 날짜를 쓴다
+  expect(oakvalley.season).toContain('12월 11일(금) 야간 개장 예정')
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-10')).toEqual(['스키장 12월 11일 오픈 예정'])
+  // 개장일이 되면 '오픈 예정' 줄은 저절로 빠진다.
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-11')).toEqual([])
 })
 
 // 2026-12-05: 공홈 '슬로프 오픈현황'을 collect_slopes.py가 자동 수집하게 되면서 손입력 noticeOpen을 지웠다.
