@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-10T05:40:11Z",
+  "updatedAt": "2026-12-10T06:01:06Z",
   "alerts": [
     {
       "resortId": "yongpyong",
       "kind": "snow",
-      "level": "warning",
-      "issuedAt": "2026-12-09T11:00",
+      "level": "watch",
+      "issuedAt": "2026-12-10T15:00",
       "zone": "평창군산지"
     },
     {
       "resortId": "alpensia",
       "kind": "snow",
-      "level": "warning",
-      "issuedAt": "2026-12-09T11:00",
+      "level": "watch",
+      "issuedAt": "2026-12-10T15:00",
       "zone": "평창군산지"
     },
     {
