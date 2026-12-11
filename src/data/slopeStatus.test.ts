@@ -569,9 +569,9 @@ test('last season values (지산) and a stale API (오크밸리) are never taken
   expect(operatingSignals(buildSlopeBoard(oak, TODAY), oak, TODAY)).toEqual({ closed: true })
 })
 
-// 2026-12-10 사용자 확정: 오크밸리 개장일은 12월 11일(금) 야간(개장일에는 야간만, 주간·정설은 12/12부터).
-// 개장 전·개장일 주간에 지난 시즌 API 잔여값(I·G·F open)이 '운영 중'으로 새면 안 된다.
-test('오크밸리 개장 전·개장일(12/11)에는 지난 시즌 값이 새지 않고 주간·정설은 12/12부터 켜진다', () => {
+// 2026-12-11 정정: 오크밸리 개장 예정일은 12월 17일(목)(제설 상황 따라 연기 검토).
+// 개장 전·개장 예정일 주간에 지난 시즌 API 잔여값(I·G·F open)이 '운영 중'으로 새면 안 된다.
+test('오크밸리 개장 전·예정일(12/17)에는 지난 시즌 값이 새지 않고 그날부터 시간표가 켜진다', () => {
   const oakvalley = resorts.find((r) => r.id === 'oakvalley')!
   const stale = make({
     id: 'oakvalley',
@@ -584,23 +584,23 @@ test('오크밸리 개장 전·개장일(12/11)에는 지난 시즌 값이 새�
     return { board, lines: withOffLines(hours, today, operatingSignals(board, entry, today, oakvalley)) }
   }
 
-  // 개장 전(12/10): 주간·정설·야간 모두 미운영 + 시작일 안내.
-  const before = render('2026-12-10', stale)
+  // 개장 전(12/16): 주간·정설·야간 모두 미운영 + 시작일 안내.
+  const before = render('2026-12-16', stale)
   expect(before.board?.preseason).toBe(true)
   expect(before.board?.openCount).toBe(0)
   expect(before.lines.map((h) => h.off)).toEqual([true, true, true])
-  expect(before.lines.map((h) => h.offNote)).toEqual(['12/12부터', '12/12부터', '12월 11일 개장 예정'])
+  expect(before.lines.map((h) => h.offNote)).toEqual(['12월 17일부터', '12월 17일부터', '12월 17일부터'])
 
-  // 개장일(12/11) 주간에도 지난 시즌 잔여값은 미개방·미운영이다(그날 저녁 야간에 열린다).
-  const opening = render('2026-12-11', stale)
+  // 개장 예정일(12/17)에도 지난 시즌 잔여값은 미개방·미운영이다.
+  const opening = render('2026-12-17', stale)
   expect(opening.board?.preseason).toBe(true)
   expect(opening.board?.openCount).toBe(0)
-  expect(operatingSignals(opening.board ?? null, stale, '2026-12-11', oakvalley)).toEqual({ closed: true })
+  expect(operatingSignals(opening.board ?? null, stale, '2026-12-17', oakvalley)).toEqual({ closed: true })
   expect(opening.lines.map((h) => h.off)).toEqual([true, true, true])
 
-  // 이튬날(12/12)부터 이번 시즌 값으로 주간·정설이 켜지고, 야간은 그날 야간 슬로프가 열렸는지에 따른다.
-  const live = make({ id: 'oakvalley', status: 'ok', sourceDate: '2026-12-12', nightOpen: false, slopes: [{ name: 'I', day: 'OPEN' }] })
-  expect(render('2026-12-12', live).lines.map((h) => h.off)).toEqual([false, false, true])
+  // 이틈날(12/18)부터 이번 시즌 값으로 주간·정설이 켜지고, 야간은 그날 야간 슬로프가 열렸는지에 따른다.
+  const live = make({ id: 'oakvalley', status: 'ok', sourceDate: '2026-12-18', nightOpen: false, slopes: [{ name: 'I', day: 'OPEN' }] })
+  expect(render('2026-12-18', live).lines.map((h) => h.off)).toEqual([false, false, true])
 })
 
 test('this season with every slope closed is not operating, but missing state values leave the timetable alone', () => {

@@ -1332,7 +1332,7 @@ def konjiam() -> dict[str, Any]:
 OAK_API = "https://api.oakvalley.co.kr/api/v1/skis/slopes"
 # 26/27 운영 코스는 I·F·G 3면(+I-1 퍼니런파크·D 게이트). API에는 옛 코스 A·B도 남아 있어 3면만 쓴다.
 OAK_SLOPES = ("I", "F", "G")
-OAK_SEASON_START = dt.date(2026, 12, 11)  # 공식 26/27 개장일
+OAK_SEASON_START = dt.date(2026, 12, 17)  # 26/27 개장 예정일(12/11 이데일리 — 제설 상황 따라 연기 검토)
 
 
 def parse_oakvalley(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1372,8 +1372,9 @@ def oakvalley() -> dict[str, Any]:
 
     out["slopes"] = parse_oakvalley(data)
     if today_kst() <= OAK_SEASON_START:
-        # 개장일까지 API가 지난 시즌 기본값(전 코스 개방)을 그대로 준다 → 화면에서 '개장 전 → 전부 미개방'으로 보이게 stale.
-        # 개장일(2026-12-11)도 사이트가 새 값으로 바뀌기 전까지는 같은 값이라, 그날 주간에 '운영 중'으로 새지 않도록 함께 묶는다.
+        # 개장 예정일까지 API가 지난 시즌 기본값(전 코스 개방)을 그대로 준다 → 화면에서 '개장 전 → 전부 미개방'으로 보이게 stale.
+        # 개장 예정일(2026-12-17)도 사이트가 새 값으로 바뀌기 전까지는 같은 값이라, 그날 주간에 '운영 중'으로 새지 않도록 함께 묶는다.
+        # 개장이 연기되면 OAK_SEASON_START도 함께 미룬다.
         out["status"] = "stale"
         out["note"] = f"개장 전({OAK_SEASON_START.isoformat()}) — API 값은 지난 시즌 기본값"
     elif not out["slopes"]:
