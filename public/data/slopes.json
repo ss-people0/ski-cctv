@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-11T17:47:15+09:00",
+ "generatedAt": "2026-12-11T21:02:12+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
    "id": "yongpyong",
    "name": "모나용평",
    "sourceUrl": "https://yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-   "fetchedAt": "2026-12-11T17:47:15+09:00",
+   "fetchedAt": "2026-12-11T21:02:12+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [
@@ -232,7 +232,7 @@
    "id": "high1",
    "name": "하이원리조트",
    "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-   "fetchedAt": "2026-12-11T17:47:17+09:00",
+   "fetchedAt": "2026-12-11T21:02:14+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -434,178 +434,15 @@
    "id": "jisan",
    "name": "지산리조트",
    "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-   "fetchedAt": "2026-12-11T17:47:20+09:00",
-   "sourceDate": "2026-03-01",
-   "status": "ok",
-   "hours": [
-    {
-     "label": "주간",
-     "value": "09:00~17:00"
-    },
-    {
-     "label": "정설",
-     "value": "17:00~18:30"
-    },
-    {
-     "label": "야간",
-     "value": "18:30~24:00"
-    },
-    {
-     "label": "심야",
-     "value": "24:00~02:00"
-    }
-   ],
-   "slopes": [
-    {
-     "name": "1·1 (레몬)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "1 (레몬)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "2 (오렌지)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "뉴 오렌지",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "3 (뉴오렌지·어린이 전용)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "5 (블루)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "상급"
-    },
-    {
-     "name": "6 (실버)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "최상급"
-    },
-    {
-     "name": "7 (실버)",
-     "slot": "주간",
-     "state": "CLOSE",
-     "level": "중상급"
-    },
-    {
-     "name": "1·1 (레몬)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "1 (레몬)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "2 (오렌지)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "뉴 오렌지",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "3 (뉴오렌지·어린이 전용)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "5 (블루)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "상급"
-    },
-    {
-     "name": "6 (실버)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "최상급"
-    },
-    {
-     "name": "7 (실버)",
-     "slot": "야간",
-     "state": "CLOSE",
-     "level": "중상급"
-    },
-    {
-     "name": "1·1 (레몬)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "1 (레몬)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "2 (오렌지)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "뉴 오렌지",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "3 (뉴오렌지·어린이 전용)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "중급"
-    },
-    {
-     "name": "5 (블루)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "상급"
-    },
-    {
-     "name": "6 (실버)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "최상급"
-    },
-    {
-     "name": "7 (실버)",
-     "slot": "심야",
-     "state": "CLOSE",
-     "level": "중상급"
-    }
-   ],
+   "fetchedAt": "2026-12-11T21:02:17+09:00",
+   "sourceDate": null,
+   "status": "error",
+   "hours": [],
+   "slopes": [],
    "lifts": [],
-   "note": "안내 기준일: 2026년 3월 1일 슬로프 운영안내",
-   "error": null,
-   "httpStatus": 200,
-   "nightOpen": false
+   "note": null,
+   "error": "HTTP 500 (브라우저 UA 확인)",
+   "httpStatus": 500
   },
   {
    "id": "phoenix",
@@ -773,7 +610,7 @@
    "id": "gangchon",
    "name": "엘리시안 강촌",
    "sourceUrl": "https://api.elysian.co.kr/api/v1/resort-Intro/slope-list",
-   "fetchedAt": "2026-12-11T17:47:22+09:00",
+   "fetchedAt": "2026-12-11T21:02:19+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [],
@@ -861,7 +698,7 @@
    "id": "alpensia",
    "name": "알펜시아",
    "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-   "fetchedAt": "2026-12-11T17:47:23+09:00",
+   "fetchedAt": "2026-12-11T21:02:20+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [],
@@ -939,7 +776,7 @@
    "id": "wellihilli",
    "name": "웰리힐리파크",
    "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-   "fetchedAt": "2026-12-11T17:47:25+09:00",
+   "fetchedAt": "2026-12-11T21:02:22+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [
@@ -1105,7 +942,7 @@
    "id": "vivaldi",
    "name": "비발디파크",
    "sourceUrl": "https://www.sonohotelsresorts.com/skiboard",
-   "fetchedAt": "2026-12-11T17:47:29+09:00",
+   "fetchedAt": "2026-12-11T21:02:26+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [
@@ -1207,7 +1044,7 @@
    "id": "muju",
    "name": "무주 덕유산",
    "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp?g=S&n_date=2026-12-11",
-   "fetchedAt": "2026-12-11T17:47:31+09:00",
+   "fetchedAt": "2026-12-11T21:02:27+09:00",
    "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [],
@@ -1373,7 +1210,7 @@
    "id": "o2",
    "name": "오투",
    "sourceUrl": "https://o2resort.com/SKI/slopeOpen.jsp",
-   "fetchedAt": "2026-12-11T17:47:34+09:00",
+   "fetchedAt": "2026-12-11T21:02:31+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1461,7 +1298,7 @@
    "id": "konjiam",
    "name": "곤지암",
    "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-   "fetchedAt": "2026-12-11T17:47:36+09:00",
+   "fetchedAt": "2026-12-11T21:02:32+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1531,7 +1368,7 @@
    "id": "oakvalley",
    "name": "오크밸리",
    "sourceUrl": "https://api.oakvalley.co.kr/api/v1/skis/slopes",
-   "fetchedAt": "2026-12-11T17:47:37+09:00",
+   "fetchedAt": "2026-12-11T21:02:33+09:00",
    "sourceDate": null,
    "status": "stale",
    "hours": [],
@@ -1561,7 +1398,7 @@
    "id": "edenvalley",
    "name": "에덴밸리",
    "sourceUrl": "https://www.edenvalley.co.kr/",
-   "fetchedAt": "2026-12-11T17:47:38+09:00",
+   "fetchedAt": "2026-12-11T21:02:34+09:00",
    "sourceDate": null,
    "status": "skipped",
    "hours": [],
