@@ -178,7 +178,7 @@ test('오크밸리는 12월 17일(목) 개장 예정으로 안내하고 주간·
     const hour = oakvalley.hours!.find((h) => h.label === label)!
     expect(hour.from).toBe('2026-12-17')
     expect(hour.off).toBeUndefined()
-    expect(hour.offNote).toBe('12월 17일부터')
+    expect(hour.offNote).toBe('12/17부터')
   }
   expect(oakvalley.hoursNote).toBeUndefined() // 26/27 시간표가 공지로 확정돼 '지난 시즌 기준' 안내를 뺐다
   expect(oakvalley.upcoming).toEqual([{ name: '스키장', date: '2026-12-17' }]) // 개장 전 판정·'오픈 예정' 줄이 이 날짜를 쓴다

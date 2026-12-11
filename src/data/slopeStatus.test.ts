@@ -589,7 +589,7 @@ test('오크밸리 개장 전·예정일(12/17)에는 지난 시즌 값이 새�
   expect(before.board?.preseason).toBe(true)
   expect(before.board?.openCount).toBe(0)
   expect(before.lines.map((h) => h.off)).toEqual([true, true, true])
-  expect(before.lines.map((h) => h.offNote)).toEqual(['12월 17일부터', '12월 17일부터', '12월 17일부터'])
+  expect(before.lines.map((h) => h.offNote)).toEqual(['12/17부터', '12/17부터', '12/17부터'])
 
   // 개장 예정일(12/17)에도 지난 시즌 잔여값은 미개방·미운영이다.
   const opening = render('2026-12-17', stale)
