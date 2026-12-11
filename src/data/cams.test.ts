@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resorts } from './cams'
-import { dayPlan, formatPromo, formatUpcoming, withOffLines } from './slopeStatus'
+import { dayPlan, dayPlanLine, formatPromo, formatUpcoming, withOffLines } from './slopeStatus'
 
 // X6+ 통합시즌권은 26/27 시즌 6개 스키장만 들어간다(2026-11-30 사용자 확인).
 // 배지는 이 값을 보고 붙으므로, 목록에 6곳 밖의 스키장이 끼면 여기서 먼저 걸린다.
@@ -254,6 +254,19 @@ test('휘닉스 12월 일정: 12/6~10은 야간만 꺼지고 12/11은 야간 재
   expect(nightOf('2026-12-06')).toMatchObject({ off: true })
   expect(nightOf('2026-12-06').offNote).toBeUndefined()
   expect(nightOf('2026-12-05')).toMatchObject({ off: false })
+})
+
+// 2026-12-11: 휘닉스를 자동 수집에서 빼고 손입력으로 옮겼다(공식 API가 해외·데이터센터 IP를 막아 타임아웃).
+// 달력이 끝나는 12/12부터는 공지 달력 대신 slopes.json의 nightOpen이 야간 줄을 정한다 —
+// 손입력 값이 nightOpen true면 야간 운영으로 보여야 한다(12/11부터 야간 재개).
+test('휘닉스 달력이 끝나는 12/12부터는 수집값 nightOpen이 야간을 켠다', () => {
+  const phoenix = resorts.find((r) => r.id === 'phoenix')!
+  expect(dayPlan(phoenix.monthSchedule, '2026-12-12')).toBeNull()
+  const nightOf = (nightOpen: boolean) =>
+    withOffLines(phoenix.hours, '2026-12-12', { closed: false, nightOpen }, null).find((h) => h.label === '야간')!
+  expect(nightOf(true)).toMatchObject({ off: false })
+  expect(nightOf(false)).toMatchObject({ off: true })
+  expect(dayPlanLine(phoenix.monthSchedule, '2026-12-12')).toBeNull() // 달력에 없는 날은 지어내지 않는다
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).

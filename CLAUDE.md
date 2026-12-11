@@ -85,11 +85,14 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 
 **슬로프 현황 = 자동 수집.** 직접 입력하는 게 아니라 로봇이 각 스키장 공식 페이지에서 긁어온다.
 
-- `collect-slopes.yml`: **2026-12-05부터 오라클 VM 타이머가 주 방아쇠**(`relay/vm/ski-slopes-dispatch@.service` + `-others.timer` 휘팍 뺀 곳 **15분마다 08~18시 KST** / `-phoenix.timer` 휘팍만 **30분마다**). 워크플로 입력 `resorts`(비움=전체 · `exclude-phoenix` · `phoenix`)로 고른다. GitHub 예약은 예비로 휘팍 뺀 나머지 매시 08:17~17:17(`17 23,0-8 * * *`)만 남김 — 휘팍 하루 3회 cron(`47 0,3,7 * * *`, 09:47/12:47/16:47)은 **주석으로 보관**(휘팍 타이머를 끄면 되살린다). 수동 실행은 비우면 전체.
-  - **휘팍 실패 신호**: 11~2월엔 실패해도 `stick_open`이 지난 값을 남겨 티가 안 난다 → `mark_failures`가 휘팍 항목에 `failStreak`·`lastError`·`lastErrorAt`을 붙이고, **연속 2번 실패하면 종료 코드 3**(커밋·push는 끝까지 하고 실행만 빨강 → GitHub 메일). 성공하면 필드가 저절로 사라진다. 휘팍 robots.txt `/api/` 금지라 막히면 타이머를 끄고 하루 3회로 되돌린다.
+- `collect-slopes.yml`: **2026-12-05부터 오라클 VM 타이머가 주 방아쇠**이고, **2026-12-11부터 휘팍은 자동 수집에서 빠졌다(손입력, 아래 "2026-12-11" 절)**.
+  - VM 타이머 `relay/vm/ski-slopes-dispatch@.service` + `-others.timer` **휘팍 뺀 12곳만 15분마다 08~18시 KST**(이건 그대로 주 방아쇠). `-phoenix.timer`(휘팍만 30분마다)는 서버에 남아 있지만 이제 워크플로가 `resorts=phoenix`를 받으면 **아무것도 안 하고 초록으로 끝난다**(메일·커밋 없음). 끄려면 맥에서 `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer`.
+  - 워크플로 입력 `resorts`: 비움 = 자동 수집 대상(휘팍 제외) · `exclude-phoenix` = 같은 뜻(VM 타이머가 쓰는 이름) · `phoenix` = 건너뜀.
+  - GitHub 예약(`17 23,0-8 * * *`, 08:17~17:17 KST)은 예비 — 타이머가 빠뜨린 날만 받쳐 준다.
+  - `scripts/collect_slopes.py`: **이름을 안 주면 `MANUAL_RESORTS`(휘팍)를 뺀 나머지만 긁는다.** `python3 scripts/collect_slopes.py phoenix`처럼 이름을 직접 주면 그때만 한 번 시도한다(진단용). `mark_failures`/exit 3(연속 2회 실패 → 실행 빨강 → GitHub 메일) 기구는 남아 있지만 **감시 목록 `WATCHED_RESORTS`가 비어 있어 지금은 나오지 않는다**.
   - 위 `scripts/collect_slopes.py` 실행 → `public/data/slopes.json` 갱신 → 바뀌면 커밋(2026-11-30부터 push 전 `pull --rebase` 대신 최신 `main`으로 맞춘 뒤 재수집, 아래 "2026-11-30 정리").
   - **시즌 중(11~2월) 개방 고정**(`stick_open`, 2026-11-27): 지난 수집에서 연 주간 슬로프는 사이트가 CLOSE를 띄워도 OPEN 유지, 수집 실패(error/빈 목록)면 지난 값 그대로. 야간·3월 이후는 실시간. 지난 시즌 값(기준일 7일 넘음, `SAME_SEASON_DAYS`)은 안 물려받음. 사용자 의견: "한 번 열리면 시즌 끝날 때까지 열려 있다". 위험: 시즌 중 실제 폐쇄(눈 부족 등)는 화면에 안 나옴.
-  - 이번에 안 모은 리조트는 `keep_uncollected`가 **기존 값을 유지**(안 하면 휘팍이 파일에서 지워져 숨김됨).
+  - 이번에 안 모은 리조트(휘팍 손입력 포함)는 `keep_uncollected`가 **기존 값을 유지**(안 하면 휘팍이 파일에서 지워져 숨김됨).
   - 정각 cron은 GitHub가 밀리거나 빠뜨림(2026-11-26 09/10시 수집 누락 → 용평 하루 종일 숨김) → 정각 피하고 매시로 둠.
   - 테스트: `python3 -m unittest discover scripts`.
 - `deploy.yml`: `main` push + **`workflow_run`(수집 워크플로 성공 후)** 트리거 → 테스트·빌드·Pages 배포.
@@ -478,3 +481,18 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **`collect_alerts.py`**: `"phoenix": ("평창군", ZONE_PLAIN)` — 평창군산지는 진부면·대관령면만이라 봉평면 휘닉스는 평지 구역. `test_collect_alerts.py`의 휘닉스 기대값 3곳을 고치고 `test_phoenix_takes_pyeongchang_plain_but_not_mountain`을 추가(Python 89개 통과).
 - **`cams.ts` `coord` 5곳** (카카오 지도 역지오코딩으로 주소 대조, 2026-12-08): 웰리힐리 `37.4905, 128.2506`(둔내면 고원로 451) · 엘리시안강촌 `37.8196, 127.5882`(남산면 북한강변길 688) · 하이원 `37.1943, 128.8199`(고한읍 고한리 산 350, 마운틴허브 슬로프) · 오크밸리 `37.4032, 127.8171`(지정면 판대리 577-2) · 알펜시아 `37.6571, 128.6721`(대관령면 솔봉로 325 — 이전 `128.6815`는 용산리 164-22로 실제로는 다른 자리). 좌표는 Open-Meteo 날씨 조회에 그대로 쓰인다.
 - **배포·확인**: 커밋 `1eead19` → `Collect weather alerts` 수동 실행이 `alerts.json`에서 phoenix를 뺀 커밋 `045902c`를 만들고 `Deploy to GitHub Pages` success. 라이브(`https://ss-people0.github.io/ski-cctv/`) 목록에서 휘닉스 카드에 특보 배지 없음(용평·알펜시아·하이원·오투는 그대로 `대설예비특보`), 휘닉스 상세에 특보 띠 없음, 용평 상세는 `평창군산지 대설예비특보` 띠 유지. 배포 번들에서 새 좌표 5개 확인·옛 좌표 5개 없음. 캡처 `work/check-2026-12-08/live-1208-1830-*`.
+
+## 2026-12-11: 휘닉스 평창 슬로프를 자동 수집에서 빼고 손입력으로 (사용자 결정)
+
+사용자: "그럼 수집기에서 휘팍을 빼버리고 휘팍만 너가 수동으로 넣는거 어때" — 2026-12-09부터 휘팍 공식 API가 해외·데이터센터 IP(작업 환경도 GitHub 러너도)를 막아 30분마다 타임아웃 → `exit 3` 실패 메일이 계속 왔다. 그래서 자동 수집에서 아예 뺀다.
+
+- **수집기**: `MANUAL_RESORTS = {"phoenix"}`. 이름 없이 실행하면 이 목록을 뺀 12곳만 긁고, 휘팍 항목은 `keep_uncollected`가 **기존 파일 값을 그대로 남긴다**(지워지거나 덮어써지지 않는다). `WATCHED_RESORTS`를 비워 `failStreak`·`exit 3`은 더 이상 생기지 않는다. `python3 scripts/collect_slopes.py phoenix`처럼 이름을 직접 주면 그때만 한 번 시도한다(실패해도 이전 값 유지·초록 종료).
+- **워크플로 입력**: `resorts=phoenix`는 `SKIP=1`로 아무것도 안 하고 끝난다(오라클 VM의 `ski-slopes-dispatch-phoenix.timer`가 아직 30분마다 깨워도 메일·커밋 없음). `exclude-phoenix`·빈 값은 예전과 같이 12곳을 긁는다.
+- **손으로 넣는 방법 — 하루 4번(09·12·15·20시) 정기 점검 때**:
+  1. 브라우저로 `https://www.phoenixhnr.co.kr/api/snowpark/slope`를 연다(curl은 타임아웃). `slopeOpenDivNm`(주간/야간)이 있는 행만 `slopeOpenYn: "Y"`면 개방, `slopeOpenDivNm`이 없는 슬로프는 닫힘(미개방)이다.
+  2. `public/data/slopes.json`의 `phoenix` 항목만 고친다 — `slopes`에 **주간·야간 행을 슬로프마다 따로**(예: `{"name":"스패로우","slot":"야간","level":"초급","state":"OPEN","hours":"18:00-22:00"}`), `nightOpen`(야간 행이 하나라도 OPEN이면 true), `fetchedAt`(확인 시각), `status: "ok"`. 공식 API가 같은 슬로프 야간 행을 두 개(18:00-21:40·18:00-22:00) 주는 경우가 있어 **한 줄로 합친다**.
+  3. `note`는 손입력이라는 설명 한 줄, `failStreak`·`lastError`·`lastErrorAt`은 넣지 않는다.
+  4. 커밋·푸시하면 `Deploy to GitHub Pages`가 이어서 뜬다(수집 커밋과 같은 경로).
+- **화면**: 주간/야간/정설 시간은 `cams.ts` 고정값, OPEN/CLOSE는 이 JSON. `monthSchedule`(12/5~11)이 끝나는 **12/12부터는 달력 대신 `nightOpen`으로 야간 줄을 켠다** — 손입력 값이 `nightOpen: true`면 `18:00~22:00`이 운영으로 보이고, false면 `미운영`이 된다. 달력을 늘리지 않는다(공지에 종료일이 없어 지어내지 않는다).
+- **주의**: 휘팍은 응답에 기준일이 없어 `sourceDate`가 null → 수집이 멈춰도 화면에 "어제 기준" 경고가 안 뜬다. 손입력이 하루라도 밀리면 어제 값이 그대로 보이므로 `fetchedAt`을 꼭 갱신한다.
+- **오라클 VM**: `-phoenix.timer`는 이제 할 일이 없다. 맥에서 `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer`로 끄면 Actions 실행 수도 줄어든다(안 꺼도 초록으로 끝나 메일은 없다).

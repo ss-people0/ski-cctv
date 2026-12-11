@@ -65,9 +65,9 @@ GitHub 예약 실행은 자주 빠져서 `Collect weather alerts`를 5분마다 
 
 - `ski-slopes-dispatch@.service`(템플릿, `%i` = 워크플로 입력 `resorts`) + 타이머 둘:
   - `ski-slopes-dispatch-others.timer` → `@exclude-phoenix`: 휘팍 뺀 곳, 08~18시 KST **02·17·32·47분**
-  - `ski-slopes-dispatch-phoenix.timer` → `@phoenix`: 휘팍만, 08~18시 KST **10·40분**(robots.txt가 `/api/` 금지 → 더 촘촘히 하지 않는다)
+  - `ski-slopes-dispatch-phoenix.timer` → `@phoenix`: 휘팍만, 08~18시 KST **10·40분** — **2026-12-11부터 할 일 없음**: 휘팍을 손입력으로 옮겨 워크플로가 이 입력을 받으면 아무것도 안 하고 끝난다(초록, 메일·커밋 없음). 끄려면 `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer`.
 - 성공은 **HTTP 204**(`journalctl -u 'ski-slopes-dispatch@*'`).
-- 휘팍이 막히면(연속 2번 실패 → Actions 실행이 빨갛게 끝나 메일) `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer` 후 워크플로 주석의 휘팍 cron(하루 3회)을 되살린다.
+- 옛 대응(휘팍이 연속 2번 실패하면 Actions가 빨개져 메일 → 타이머 끄고 워크플로 주석의 휘팍 cron을 되살리기)은 2026-12-11 손입력 전환으로 끝났다 — 휘팍 슬로프 값은 이제 정기 점검 때 사람이 `public/data/slopes.json`에 직접 넣는다(저장소 `CLAUDE.md` "2026-12-11" 절).
 - 설치: `sudo cp relay/vm/ski-slopes-dispatch* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now ski-slopes-dispatch-others.timer ski-slopes-dispatch-phoenix.timer`
 
 ## 배포·운영

@@ -967,13 +967,19 @@ class WellihilliCatalogTest(unittest.TestCase):
 
 
 class MarkFailuresTest(unittest.TestCase):
-    """휘팍처럼 감시하는 곳이 수집에 실패하면 연속 실패 횟수를 남긴다(지난 값은 그대로 두고)."""
+    """감시 목록에 든 곳이 수집에 실패하면 연속 실패 횟수를 남긴다(지난 값은 그대로 두고).
+
+    2026-12-11부터 휘팍을 손입력으로 옮기면서 감시 목록(WATCHED_RESORTS)은 비었다.
+    기구 자체는 남겨 두고 테스트는 감시 목록을 직접 넘긴다(다시 자동으로 긁는 곳이 생길 때를 위해).
+    """
+
+    WATCH = {"phoenix"}
 
     def test_error_counts_up_from_previous_streak(self):
         raw = [{"id": "phoenix", "status": "error", "error": "HTTP 403"}]
         final = [{"id": "phoenix", "status": "ok", "slopes": [1]}]  # stick_open이 지난 값을 돌려준 상태
         previous = {"phoenix": {"failStreak": 1}}
-        out = mark_failures(raw, final, previous)
+        out = mark_failures(raw, final, previous, self.WATCH)
         self.assertEqual(out[0]["failStreak"], 2)
         self.assertEqual(out[0]["lastError"], "HTTP 403")
         self.assertEqual(out[0]["slopes"], [1])  # 화면에 쓰는 값은 그대로
@@ -981,13 +987,94 @@ class MarkFailuresTest(unittest.TestCase):
 
     def test_first_failure_starts_at_one(self):
         raw = [{"id": "phoenix", "status": "error", "error": "x"}]
-        out = mark_failures(raw, [{"id": "phoenix", "status": "ok"}], {})
+        out = mark_failures(raw, [{"id": "phoenix", "status": "ok"}], {}, self.WATCH)
         self.assertEqual(out[0]["failStreak"], 1)
 
     def test_success_and_unwatched_resorts_are_untouched(self):
         raw = [{"id": "phoenix", "status": "ok"}, {"id": "jisan", "status": "error", "error": "x"}]
         final = [{"id": "phoenix", "status": "ok"}, {"id": "jisan", "status": "error"}]
-        self.assertEqual(mark_failures(raw, final, {"phoenix": {"failStreak": 5}}), final)
+        self.assertEqual(mark_failures(raw, final, {"phoenix": {"failStreak": 5}}, self.WATCH), final)
+
+    def test_nothing_is_watched_now(self):
+        # 휘팍이 손입력으로 가면 수집이 실패해도 실행이 빨개지지 않는다(exit 3 없음).
+        self.assertEqual(collect_slopes.WATCHED_RESORTS, set())
+        raw = [{"id": "phoenix", "status": "error", "error": "timeout"}]
+        final = [{"id": "phoenix", "status": "ok"}]
+        self.assertEqual(mark_failures(raw, final, {}), final)
+
+
+class ManualResortsTest(unittest.TestCase):
+    """휘팍은 자동 수집에서 빠지고, 기존 손입력 값은 실행 뒤에도 그대로 남아야 한다(2026-12-11)."""
+
+    PREVIOUS = {
+        "generatedAt": "2026-12-11T15:00:00+09:00",
+        "timezone": "Asia/Seoul",
+        "resorts": [
+            {"id": "yongpyong", "name": "모나용평", "status": "ok", "slopes": [{"name": "핑크", "day": "OPEN"}]},
+            {"id": "phoenix", "name": "휘닉스 평창", "status": "ok", "slopes": [{"name": "스패로우", "slot": "야간", "state": "OPEN"}]},
+        ],
+    }
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.path = os.path.join(self.dir, "slopes.json")
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump(self.PREVIOUS, f, ensure_ascii=False)
+
+    def fake_resorts(self, called):
+        def fake_yongpyong():
+            called.append("yongpyong")
+            return {"id": "yongpyong", "name": "모나용평", "status": "ok", "hours": [], "slopes": [{"name": "레드", "day": "OPEN"}]}
+
+        def fake_phoenix():
+            called.append("phoenix")
+            return {"id": "phoenix", "name": "휘닉스 평창", "status": "ok", "hours": [], "slopes": [{"name": "호크", "slot": "주간", "state": "OPEN"}]}
+
+        return {"yongpyong": fake_yongpyong, "phoenix": fake_phoenix}
+
+    def run_main(self, argv, called):
+        with mock.patch.object(collect_slopes, "RESORTS", self.fake_resorts(called)), \
+             mock.patch.object(collect_slopes, "MANUAL_RESORTS", {"phoenix"}), \
+             mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 11)), \
+             mock.patch("sys.argv", ["collect_slopes.py", *argv, "--out", self.path]):
+            return collect_slopes.main()
+
+    def read(self):
+        with open(self.path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_default_run_skips_phoenix_and_keeps_its_previous_value(self):
+        called = []
+        self.assertEqual(self.run_main([], called), 0)
+        self.assertEqual(called, ["yongpyong"])  # 휘팍은 안 긁는다
+        out = {r["id"]: r for r in self.read()["resorts"]}
+        self.assertEqual(out["phoenix"]["slopes"], [{"name": "스패로우", "slot": "야간", "state": "OPEN"}])
+        self.assertEqual(out["yongpyong"]["slopes"], [{"name": "레드", "day": "OPEN"}])
+        # 손입력 값에는 실패 표시를 붙이지 않는다.
+        self.assertNotIn("failStreak", out["phoenix"])
+
+    def test_explicit_phoenix_still_runs_once(self):
+        called = []
+        self.assertEqual(self.run_main(["phoenix"], called), 0)
+        self.assertEqual(called, ["phoenix"])
+        out = {r["id"]: r for r in self.read()["resorts"]}
+        self.assertEqual(out["phoenix"]["slopes"], [{"name": "호크", "slot": "주간", "state": "OPEN"}])
+        self.assertIn("yongpyong", out)  # 이번에 안 긁은 곳은 그대로 남는다
+
+    def test_explicit_phoenix_failure_keeps_manual_value_and_stays_green(self):
+        def boom():
+            raise TimeoutError("timed out")
+
+        resorts = self.fake_resorts([])
+        resorts["phoenix"] = boom
+        with mock.patch.object(collect_slopes, "RESORTS", resorts), \
+             mock.patch.object(collect_slopes, "MANUAL_RESORTS", {"phoenix"}), \
+             mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 11)), \
+             mock.patch("sys.argv", ["collect_slopes.py", "phoenix", "--out", self.path]):
+            self.assertEqual(collect_slopes.main(), 0)  # 예전처럼 exit 3으로 빨개지지 않는다
+        out = {r["id"]: r for r in self.read()["resorts"]}
+        self.assertEqual(out["phoenix"]["slopes"], [{"name": "스패로우", "slot": "야간", "state": "OPEN"}])
+        self.assertNotIn("failStreak", out["phoenix"])
 
 
 if __name__ == "__main__":

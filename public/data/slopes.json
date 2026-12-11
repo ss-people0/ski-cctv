@@ -611,7 +611,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-10T12:10:12+09:00",
+   "fetchedAt": "2026-12-11T15:31:51+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -635,6 +635,13 @@
      "level": "초급",
      "state": "OPEN",
      "hours": "09:00-16:00"
+    },
+    {
+     "name": "스패로우",
+     "slot": "야간",
+     "level": "초급",
+     "state": "OPEN",
+     "hours": "18:00-22:00"
     },
     {
      "name": "펭귄",
@@ -670,6 +677,13 @@
      "level": "중급",
      "state": "OPEN",
      "hours": "09:00-16:00"
+    },
+    {
+     "name": "호크",
+     "slot": "야간",
+     "level": "중급",
+     "state": "OPEN",
+     "hours": "18:00-22:00"
     },
     {
      "name": "밸리",
@@ -750,13 +764,10 @@
     }
    ],
    "lifts": [],
-   "note": "응답에 기준 날짜 필드가 없음 → 조회 시각(fetchedAt) 표시",
+   "note": "손입력(2026-12-11~): 공식 API가 해외·데이터센터 IP를 막아 자동 수집에서 뺐다. 하루 4번 정기 점검 때 브라우저로 공식 현황을 확인해 이 항목만 고친다. 응답에 기준 날짜가 없어 fetchedAt이 확인 시각.",
    "error": null,
    "httpStatus": 200,
-   "nightOpen": false,
-   "failStreak": 26,
-   "lastError": "URLError: <urlopen error timed out>",
-   "lastErrorAt": "2026-12-11T15:10:37+09:00"
+   "nightOpen": true
   },
   {
    "id": "gangchon",

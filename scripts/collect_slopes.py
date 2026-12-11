@@ -465,13 +465,13 @@ def jisan() -> dict[str, Any]:
     return out
 
 
-# ------------------------------------------------------------------ 4. 휘닉스 평창
+# ------------------------------------------------------------------ 4. 휘닉스 평창 (2026-12-11부터 손입력)
 def phoenix() -> dict[str, Any]:
     """내부 JSON API. 응답에 기준 날짜가 없어 fetchedAt으로 대신한다.
 
-    주의: 공식 robots.txt가 `Disallow: /api/`. 굳이 쓸 경우 저빈도(30분 이상) + 캐시,
-    가능하면 리조트 측에 문의하는 편이 맞다. CORS 헤더가 없어 브라우저 직접 호출은 불가
-    → Actions가 대신 받아 정적 JSON으로 커밋하는 구조여야 한다.
+    주의: 공식 robots.txt가 `Disallow: /api/`. 2026-12-09부터 해외·데이터센터 IP를 막아
+    이 수집기에서도 GitHub 러너에서도 타임아웃만 난다 → 자동 수집에서 빼고(MANUAL_RESORTS)
+    정기 점검 때 브라우저로 확인해 slopes.json을 직접 고친다. 이 함수는 진단용으로 남긴다.
     """
     url = "https://www.phoenixhnr.co.kr/api/snowpark/slope"
     out = base("phoenix", "휘닉스 평창", url)
@@ -1440,18 +1440,32 @@ RESORTS = {
 }
 
 
+# 자동 수집에서 빼고 손으로 넣는 리조트 (2026-12-11 사용자 결정 "수집기에서 휘팍을 빼버리고 휘팍만 너가 수동으로 넣는거").
+# 휘팍 공식 API가 2026-12-09부터 해외·데이터센터 IP(우리 작업 환경도 GitHub 러너도)를 막아 늘 타임아웃이 났고,
+# 30분마다 실행이 빨갛게 끝나(exit 3) 실패 메일이 계속 왔다. 그래서 자동 수집에서 아예 빼고,
+# 하루 4번(09·12·15·20시) 정기 점검 때 브라우저로 공식 값을 확인해 slopes.json의 phoenix 항목만 손으로 고친다.
+# 손으로 고친 값은 keep_uncollected가 그대로 남긴다(아래 main()).
+# 진단이 필요하면 `python3 scripts/collect_slopes.py phoenix`처럼 이름을 직접 줘서 그때만 긁어 본다.
+MANUAL_RESORTS = {"phoenix"}
+
 # 수집이 실패해도 stick_open이 지난 값을 남겨 겉으론 티가 안 난다 → 실패를 따로 세어 둔다.
-# 휘팍은 공식 robots.txt가 /api/ 금지라 막힐 수 있다. 연속 실패가 ALERT_STREAK 번이면 실행을 실패로 끝낸다.
-WATCHED_RESORTS = {"phoenix"}
+# 연속 실패가 ALERT_STREAK 번이면 실행을 실패로 끝낸다(exit 3 → GitHub 메일).
+# 지금은 감시하는 곳이 없다: 휘팍을 2026-12-11에 손입력으로 옮기면서 비웠다(위 MANUAL_RESORTS).
+# 다시 자동으로 긁는 곳이 생겨 실패를 메일로 받고 싶으면 그 id를 여기 넣는다.
+WATCHED_RESORTS: set[str] = set()
 ALERT_STREAK = 2
 EXIT_WATCHED_FAILED = 3
 
 
 def mark_failures(
-    raw: list[dict[str, Any]], final: list[dict[str, Any]], previous: dict[str, dict[str, Any]]
+    raw: list[dict[str, Any]],
+    final: list[dict[str, Any]],
+    previous: dict[str, dict[str, Any]],
+    watched: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """감시 리조트가 이번에 실패했으면 failStreak(연속 실패)·lastError를 붙인다. 성공하면 새 값에 없으니 저절로 지워진다."""
-    failed = {r["id"]: r for r in raw if r["id"] in WATCHED_RESORTS and r.get("status") == "error"}
+    watched = WATCHED_RESORTS if watched is None else watched
+    failed = {r["id"]: r for r in raw if r["id"] in watched and r.get("status") == "error"}
     marked = []
     for r in final:
         f = failed.get(r["id"])
@@ -1464,7 +1478,7 @@ def mark_failures(
 
 
 def keep_uncollected(collected: list[dict[str, Any]], previous_path: str) -> list[dict[str, Any]]:
-    """이번에 안 모은 리조트(휘팍은 하루 3회만 모음)는 기존 파일 값을 남겨 화면에서 사라지지 않게 한다."""
+    """이번에 안 모은 리조트(휘팍은 손입력, 나머지는 실행에 따라)는 기존 파일 값을 남겨 화면에서 사라지지 않게 한다."""
     try:
         with open(previous_path, encoding="utf-8") as f:
             previous = json.load(f).get("resorts", [])
@@ -1549,13 +1563,19 @@ def read_previous(path: str) -> dict[str, dict[str, Any]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="스키장 슬로프 현황 프로토타입 수집")
-    ap.add_argument("resorts", nargs="*", help=f"수집할 리조트 id (기본: 전체) {list(RESORTS)}")
+    ap.add_argument("resorts", nargs="*", help=f"수집할 리조트 id (기본: 자동 수집 대상 = 손입력 리조트 빼고) {list(RESORTS)}")
     ap.add_argument("--out", help="결과 JSON 저장 경로 (없으면 표준출력). 이번에 안 모은 리조트는 기존 값 유지")
-    ap.add_argument("--exclude", nargs="*", default=[], help="이번에 뺄 리조트 id (예: phoenix)")
+    ap.add_argument("--exclude", nargs="*", default=[], help="이번에 뺄 리조트 id (예: alpensia)")
     ap.add_argument("--compact", action="store_true", help="한 줄 JSON")
     args = ap.parse_args()
 
-    ids = [k for k in (args.resorts or list(RESORTS)) if k not in args.exclude]
+    # 이름을 주지 않으면 '자동 수집 대상'만 긁는다 — 손입력 리조트(휘팍)는 빼고, 그 값은 keep_uncollected가 지킨다.
+    asked = args.resorts or [k for k in RESORTS if k not in MANUAL_RESORTS]
+    ids = [k for k in asked if k not in args.exclude]
+    if args.resorts:
+        for rid in ids:
+            if rid in MANUAL_RESORTS:
+                print(f"{rid}는 손입력 리조트 — 이름을 직접 줬으니 이번 한 번만 긁어 본다(자동 수집 아님)", file=sys.stderr)
     result: dict[str, Any] = {
         "generatedAt": now_kst().isoformat(timespec="seconds"),
         "timezone": "Asia/Seoul",
