@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T11:47:24+09:00",
+ "generatedAt": "2026-12-11T11:52:18+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
@@ -928,8 +928,8 @@
    "id": "wellihilli",
    "name": "웰리힐리파크",
    "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-   "fetchedAt": "2026-12-11T11:47:34+09:00",
-   "sourceDate": "2026-12-10",
+   "fetchedAt": "2026-12-11T11:52:18+09:00",
+   "sourceDate": "2026-12-11",
    "status": "ok",
    "hours": [
     {
@@ -1084,7 +1084,7 @@
      "night": "CLOSE"
     }
    ],
-   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-10 00:04:41",
+   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-10 00:04:41 · 공홈 갱신이 2026-12-10에서 멈춤 — 12/9 공지(델타1 주간 운영) 확인되어 오늘 기준으로 표시",
    "error": null,
    "httpStatus": 200,
    "siteUpdatedAt": "2026-12-10 00:04:41",

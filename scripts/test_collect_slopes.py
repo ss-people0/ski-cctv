@@ -35,6 +35,7 @@ from collect_slopes import (
     parse_yongpyong_rows,
     stick_open,
     WELLI_SLOPES,
+    welli_source_date,
     wellihilli,
 )
 
@@ -916,6 +917,28 @@ class WellihilliCollectTest(unittest.TestCase):
         labels = {row["label"]: row["value"] for row in self.collect()["hours"]}
         self.assertEqual(labels["주간"], "09:00~16:30")
         self.assertEqual(labels["야간"], "18:30~22:00")
+
+    def test_source_date_follows_the_raw_stamp_on_every_other_day(self):
+        self.assertEqual(welli_source_date("2026-12-11 08:02:11", dt.date(2026, 12, 11)), ("2026-12-11", None))
+        self.assertEqual(welli_source_date(None, dt.date(2026, 12, 11)), (None, None))
+        # 공지로 확인한 하루(12/11)만 올린다 — 다음 날부터는 공홈 갱신일 그대로(어제 기준으로 정직하게 표시).
+        self.assertEqual(welli_source_date("2026-12-10 00:04:41", dt.date(2026, 12, 12)), ("2026-12-10", None))
+
+    def test_carries_the_yesterdays_stamp_to_today_only_on_the_confirmed_day(self):
+        self.assertEqual(
+            welli_source_date("2026-12-10 00:04:41", dt.date(2026, 12, 11)),
+            ("2026-12-11", "12/9 공지(델타1 주간 운영)"),
+        )
+
+    def test_yesterday_stamp_is_carried_to_today_with_the_raw_time_kept_in_note(self):
+        body = self.HTML.replace('"20261205"', '"20261210"').replace('"075141"', '"000441"')
+        with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 11)):
+            out = self.collect(body)
+        self.assertEqual(out["sourceDate"], "2026-12-11")
+        self.assertEqual(out["siteUpdatedAt"], "2026-12-10 00:04:41")  # 원시 값은 그대로 남긴다
+        self.assertIn("2026-12-10 00:04:41", out["note"])
+        self.assertIn("12/9 공지", out["note"])
+        self.assertEqual(out["slopes"][13], {"name": "D+", "day": "OPEN", "night": "OPEN"})
 
     def test_http_error_is_reported_not_raised(self):
         out = self.collect(status=503)

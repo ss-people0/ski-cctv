@@ -681,6 +681,17 @@ WELLI_HOURS = [
     {"label": "야간", "value": "18:30~22:00"},
 ]
 
+# 공홈 갱신이 하루 늦은 날 — 공지로 오늘 운영이 확인된 그날에만 기준일을 오늘로 올린다.
+# key: 공홈이 밝힌 마지막 갱신일, value: (보정해 줄 날, 근거). 보정해 줄 날이 아니면 원시 값을 그대로 쓴다.
+# 2026-12-11: 12/9 공지(별도 공지까지 델타1=D1 주간 운영, 야간·심야 미운영)대로 오늘도 같은 운영인데
+#   공홈 '슬로프 오픈현황'이 12/10 00:04:41 값에서 멈춰 있어 화면이 '어제(12/10) 기준'으로 떴다(사용자 요청).
+#   → 그날 하루만 오늘 기준으로 올리고, 원시 갱신 시각은 `siteUpdatedAt`과 note에 그대로 남긴다.
+#   공홈이 12/11 이후 값으로 갱신되면 이 표가 걸리지 않아 원시 값을 따른다(12/12 이후엔 아무 효과가 없다).
+WELLI_SOURCE_DATE_CARRY_OVER: dict[str, tuple[str, str]] = {
+    "2026-12-10": ("2026-12-11", "12/9 공지(델타1 주간 운영)"),
+}
+
+
 # 공식 표에 실제로 나오는 19면. 응답에는 `E+`·`Z1` 레코드도 있지만 공식 표에도 cams.ts 카탈로그에도 없어 뺀다.
 # 값은 cams.ts `slopeCatalog`의 이름과 글자까지 같아야 화면이 한 면으로 묶는다(그래서 난이도는 여기서 주지 않고
 # 카탈로그가 채우게 둔다 — 공식 표와 카탈로그의 난이도 표기가 A1·C2에서 다르다).
@@ -928,6 +939,18 @@ def parse_wellihilli(payload: Any) -> tuple[list[dict[str, Any]], list[dict[str,
     return slopes, lifts, (stamps[-1] if stamps else None)
 
 
+def welli_source_date(stamp: str | None, today: dt.date) -> tuple[str | None, str | None]:
+    """공홈이 밝힌 갱신 시각 → 화면에 쓸 기준일. (기준일, 보정 근거)를 돌려주고, 보정하지 않았으면 근거는 None.
+
+    갱신일이 `WELLI_SOURCE_DATE_CARRY_OVER`의 key이고 그 값이 오늘이면 오늘로 올린다(공지로 확인된 그날 하루만).
+    """
+    if not stamp:
+        return None, None
+    raw = stamp[:10]
+    target, reason = WELLI_SOURCE_DATE_CARRY_OVER.get(raw, ("", ""))
+    return (target, reason) if target == today.isoformat() else (raw, None)
+
+
 def wellihilli() -> dict[str, Any]:
     """공홈 '슬로프 오픈현황'(Nuxt SSR). 표와 같은 값을 `window.__NUXT__`에서 읽는다.
 
@@ -952,11 +975,15 @@ def wellihilli() -> dict[str, Any]:
     out["slopes"] = slopes
     out["lifts"] = lifts
     out["hours"] = [dict(row) for row in WELLI_HOURS]
-    out["sourceDate"] = stamp[:10] if stamp else None
+    source_date, carried = welli_source_date(stamp, today_kst())
+    out["sourceDate"] = source_date
     if stamp:
         out["siteUpdatedAt"] = stamp
     out["nightOpen"] = any(row.get("night") == "OPEN" for row in slopes)
     note = f"공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 {stamp}" if stamp else "공홈 '슬로프 오픈현황' 실시간 수집(갱신 시각 없음)"
+    if carried:
+        # 화면은 오늘 기준으로 보여 주되, 공홈이 멈춘 시작과 그 근거는 여기 남긴다.
+        note += f" · 공홈 갱신이 {stamp[:10]}에서 멈춤 — {carried} 확인되어 오늘 기준으로 표시"
     missing = [row["name"] for row in slopes if "day" not in row]
     if missing:
         out["status"] = "partial"
