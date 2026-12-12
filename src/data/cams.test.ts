@@ -158,16 +158,25 @@ test('비발디 12/8 임시 휴장 안내는 날짜로 끝나지 않고 공지 �
   expect(formatPromo(vivaldi.promo, null, '2027-01-20')).toBe(vivaldi.promo?.text) // 별도 공지 시까지 유지
 })
 
-// 공식 공지 「스노우파크 운영일정 안내」(2026-12-07 09:38): 12/7~10 주간만 운영하고 오픈슬로프는 D1·B2·D+.
-// 3면이 다 열리기 전까지 이벤트 특가이고, 개장일(12/4) 하루 특가는 그날까지만 보였다.
-test('웰리힐리 3면 개장 전 특가는 공지 기간 마지막 날(12/10)까지만 보인다', () => {
+// 공식 공지 「금일(12일) 스키장 운영 안내」(seq 938, 2026-12-12 10:58): 기상으로 추가 슬로프 오픈이 늦어져
+// 오늘만 주간 운영을 09:00~16:30 → 09:00~18:00로 1시간 30분 연장. 하루짜리라 12/13 0시부터 저절로 뺀다.
+test('웰리힐리 12월 12일 연장 운영 안내는 그날까지만 보인다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
-  expect(wellihilli.promo?.untilDate).toBe('2026-12-10')
-  expect(formatPromo(wellihilli.promo, null, '2026-12-07')).toBe(wellihilli.promo?.text)
-  expect(formatPromo(wellihilli.promo, null, '2026-12-10')).toBe(wellihilli.promo?.text)
-  expect(formatPromo(wellihilli.promo, null, '2026-12-11')).toBeNull()
+  expect(wellihilli.promo?.untilDate).toBe('2026-12-12')
+  expect(formatPromo(wellihilli.promo, null, '2026-12-12')).toBe(wellihilli.promo?.text)
+  expect(formatPromo(wellihilli.promo, null, '2026-12-13')).toBeNull()
   const text = wellihilli.promo?.text ?? ''
-  for (const part of ['3면', 'D1', 'B2', 'D+', '4시간', '7시간권', '장비렌탈']) expect(text).toContain(part)
+  for (const part of ['12월 12일', '09:00~18:00', '1시간 30분']) expect(text).toContain(part)
+  // 시간표(상시 일정)는 그대로 두고, 오늘의 예외만 이 줄로 알린다.
+  expect(wellihilli.hours!.find((h) => h.label === '주간')!.value).toBe('09:00~16:30')
+})
+
+// 공식 공지 idx 840(2026-12-01)로 에덴밸리 운영시간이 10:00~22:00(정설 16:30~18:00)으로 바뀌었다.
+test('에덴밸리는 12월 1일 공지의 변경된 운영시간(10:00~22:00)을 쓴다', () => {
+  const eden = resorts.find((r) => r.id === 'edenvalley')!
+  const hours = Object.fromEntries(eden.hours!.map((h) => [h.label, h.value]))
+  expect(hours).toEqual({ 주간: '10:00~16:30', 정설: '16:30~18:00', 야간: '18:00~22:00' })
+  expect(eden.season).toContain('쥬피터')
 })
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
