@@ -138,32 +138,40 @@ function syncViewportSize() {
 // 세로 전체화면에서 화면을 아래로 끌면 손가락을 따라 내려오고, 충분히 끌고 놓으면 닫혀 일러스트(영상 재생 화면)로 돌아간다.
 // 덜 끌고 놓으면 제자리로 돌아간다.
 const SWIPE_CLOSE_PX = 90
-const DRAG_RANGE_PX = 260 // 이만큼 끌면 영상이 일러스트 칸 크기까지 줄어든다
+const DRAG_RANGE_PX = 260 // 이만큼 끌면 가장 작아진다
+const DRAG_SHRINK = 0.4 // 가장 작아졌을 때 줄어드는 비율(원래 크기의 60%)
 let swipeStart: { x: number; y: number } | null = null
 let dragDy = 0
-let dragBoxes: { full: Box; slot: Box } | null = null
+let dragBoxes: { full: Box; slotRadius: string } | null = null
 
 function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t
 }
 
-function mixBox(full: Box, slot: Box, t: number): Box {
+// 끄는 동안의 영상 상자: 중심이 손가락(끈 거리)을 그대로 따라 내려가며 조금씩 작아지고, 모서리는 칸처럼 둥글어진다.
+function dragBox(full: Box, slotRadius: string, dy: number, t: number): Box {
   const n = (value: string) => parseFloat(value) || 0
-  const px = (key: 'top' | 'left' | 'width' | 'height' | 'borderRadius') => `${lerp(n(full[key]), n(slot[key]), t)}px`
-  return { top: px('top'), left: px('left'), width: px('width'), height: px('height'), transform: 'none', borderRadius: px('borderRadius') }
+  const scale = 1 - DRAG_SHRINK * t
+  const width = n(full.width) * scale
+  const height = n(full.height) * scale
+  return {
+    top: `${n(full.top) + dy + (n(full.height) - height) / 2}px`,
+    left: `${n(full.left) + (n(full.width) - width) / 2}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+    transform: 'none',
+    borderRadius: `${lerp(n(full.borderRadius), n(slotRadius), t)}px`,
+  }
 }
 
-// 끈 만큼 영상이 일러스트 칸 크기·자리로 줄어들며 따라 내려오고, 버튼과 배경은 옅어진다.
-// 칸을 못 찾으면 줄어들지 않고 그냥 내려온다.
+// 끈 만큼 영상이 손가락을 따라 내려오며 작아지고, 버튼과 배경은 옅어진다. 손을 떼면 일러스트 칸으로 간다(`closeFullscreen`).
 function applyDrag(dy: number) {
   const el = video.value
   if (!el) return
-  const slot = slotOf(el)
-  if (!dragBoxes && slot) dragBoxes = { full: boxOfFixed(el), slot: boxOfRect(slot.getBoundingClientRect(), heroRadius(el)) }
+  if (!dragBoxes) dragBoxes = { full: boxOfFixed(el), slotRadius: heroRadius(el) }
   dragDy = dy
   const t = Math.min(1, dy / DRAG_RANGE_PX)
-  if (dragBoxes) Object.assign(el.style, mixBox(dragBoxes.full, dragBoxes.slot, t))
-  else el.style.transform = `translateY(${dy}px)`
+  Object.assign(el.style, dragBox(dragBoxes.full, dragBoxes.slotRadius, dy, t))
   if (controls.value) controls.value.style.opacity = String(Math.max(0, 1 - t * 2))
   if (backdrop.value) backdrop.value.style.opacity = String(1 - t)
 }
