@@ -132,51 +132,98 @@ test('the browser default playback bar is gone, and a fullscreen button appears 
   expect(button.text()).toBe('') // 글리프가 남아 있지 않다
 })
 
-test('the fullscreen button asks the video element for fullscreen', async () => {
+async function openFullscreen() {
   const player = mount(HlsPlayer, { props: PROPS })
   await player.get('video').trigger('loadeddata')
-  const el = player.get('video').element as HTMLVideoElement & { webkitEnterFullscreen?: () => void }
-  const requestFullscreen = vi.fn().mockResolvedValue(undefined)
-  const webkitEnterFullscreen = vi.fn()
-  Object.assign(el, { requestFullscreen, webkitEnterFullscreen })
-
   await player.get('button.fullscreen').trigger('click')
+  return player
+}
 
-  expect(requestFullscreen).toHaveBeenCalledTimes(1)
-  expect(webkitEnterFullscreen).not.toHaveBeenCalled()
+test('the fullscreen button opens a portrait fullscreen first, with rotate and close buttons', async () => {
+  const player = await openFullscreen()
+
+  expect(player.get('video').classes()).toEqual(expect.arrayContaining(['fs', 'fs-portrait']))
+  expect(document.documentElement.classList.contains('fake-fs-open')).toBe(true)
+  expect(player.find('button.fullscreen').exists()).toBe(false) // 일러스트용 버튼은 숨는다
+  expect(player.get('button.fs-rotate').attributes('aria-label')).toBe('화면 전환')
+  expect(player.get('button.fs-close').attributes('aria-label')).toBe('전체화면 닫기')
+  expect(history.state?.fullscreen).toBe(true) // 뒤로가기로 닫으려고 쌓아 둔 칸
+  player.unmount()
 })
 
-test('on iOS Safari it falls back to webkitEnterFullscreen when requestFullscreen is missing', async () => {
-  const player = mount(HlsPlayer, { props: PROPS })
+test('fullscreen keeps the cam name on the left and LIVE on the right, like the illustration view', async () => {
+  const player = mount(HlsPlayer, { props: { ...PROPS, continuous: true } })
   await player.get('video').trigger('loadeddata')
-  const el = player.get('video').element as HTMLVideoElement & {
-    requestFullscreen?: () => Promise<void>
-    webkitEnterFullscreen?: () => void
-  }
-  // iOS Safari에는 표준 API가 없다: 속성을 비워 두고 네이티브 경로만 남긴다.
-  Object.defineProperty(el, 'requestFullscreen', { configurable: true, value: undefined })
-  const webkitEnterFullscreen = vi.fn()
-  Object.assign(el, { webkitEnterFullscreen })
-
+  await player.get('video').trigger('loadedmetadata')
   await player.get('button.fullscreen').trigger('click')
 
-  expect(webkitEnterFullscreen).toHaveBeenCalledTimes(1)
+  expect(player.get('.fs-name').text()).toBe(PROPS.label)
+  expect(player.get('.fs-status').text()).toBe('● LIVE')
+  player.unmount()
 })
 
-test('a rejected requestFullscreen also falls back to webkitEnterFullscreen', async () => {
+test('fullscreen shows the remaining preview seconds when the cam is not continuous', async () => {
   const player = mount(HlsPlayer, { props: PROPS })
   await player.get('video').trigger('loadeddata')
-  const el = player.get('video').element as HTMLVideoElement & { webkitEnterFullscreen?: () => void }
-  const requestFullscreen = vi.fn().mockRejectedValue(new Error('not allowed'))
-  const webkitEnterFullscreen = vi.fn()
-  Object.assign(el, { requestFullscreen, webkitEnterFullscreen })
-
+  await player.get('video').trigger('loadedmetadata')
   await player.get('button.fullscreen').trigger('click')
-  await Promise.resolve() // 거절된 약속이 처리될 때까지 한 박자
+
+  expect(player.get('.fs-status').text()).toMatch(/^미리보기 \d+초$/)
+  expect(player.get('.fs-status').classes()).not.toContain('live')
+  player.unmount()
+})
+
+test('the rotate button switches between portrait and landscape fullscreen', async () => {
+  const player = await openFullscreen()
+
+  await player.get('button.fs-rotate').trigger('click')
+  expect(player.get('video').classes()).toContain('fs-landscape')
+  expect(player.get('.fs-controls').classes()).toContain('fs-landscape') // 버튼 상자도 같이 눕는다
+
+  await player.get('button.fs-rotate').trigger('click')
+  expect(player.get('video').classes()).toContain('fs-portrait')
+  player.unmount()
+})
+
+test('the browser back button closes fullscreen only, back to the illustration view', async () => {
+  const player = await openFullscreen()
+  const resortState = { resortId: 'yongpyong' }
+
+  history.replaceState(resortState, '') // 우리가 쌓은 칸이 빠진 뒤의 상태
+  window.dispatchEvent(new PopStateEvent('popstate'))
   await player.vm.$nextTick()
 
-  expect(requestFullscreen).toHaveBeenCalledTimes(1)
-  expect(webkitEnterFullscreen).toHaveBeenCalledTimes(1)
+  expect(player.get('video').classes()).not.toContain('fs')
+  expect(player.find('.fs-controls').exists()).toBe(false)
+  expect(player.find('button.fullscreen').exists()).toBe(true)
+  expect(document.documentElement.classList.contains('fake-fs-open')).toBe(false)
+  player.unmount()
+})
+
+test('the close button and Escape both close fullscreen', async () => {
+  const player = await openFullscreen()
+  await player.get('button.fs-close').trigger('click')
+  expect(player.get('video').classes()).not.toContain('fs')
+
+  await player.get('button.fullscreen').trigger('click')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  await player.vm.$nextTick()
+  expect(player.get('video').classes()).not.toContain('fs')
+  player.unmount()
+})
+
+test('touch scrolling is blocked while fullscreen so the page behind does not move', async () => {
+  const player = await openFullscreen()
+  const move = new Event('touchmove', { cancelable: true })
+
+  document.dispatchEvent(move)
+  expect(move.defaultPrevented).toBe(true)
+
+  await player.get('button.fs-close').trigger('click')
+  const after = new Event('touchmove', { cancelable: true })
+  document.dispatchEvent(after)
+  expect(after.defaultPrevented).toBe(false) // 닫으면 다시 스크롤된다
+  player.unmount()
 })
 
 test('becoming visible again does not restart a stopped preview', async () => {

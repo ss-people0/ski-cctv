@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Hls from 'hls.js'
-import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { previewHlsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
@@ -58,29 +58,182 @@ function onError() {
   if (!stopped) emit('error')
 }
 
-// 전체화면: 브라우저 기본 재생바 대신 오른쪽 아래 버튼 하나만 쓴다.
-// iOS Safari의 <video>는 표준 requestFullscreen이 없거나 거절되므로 webkitEnterFullscreen으로 연다.
-function enterFullscreen() {
+// 전체화면(2026-12-12 사용자 요청): 일러스트 → [전체화면] 세로 전체화면 → [화면 전환] 가로 전체화면 → [화면 전환] 세로 전체화면
+// → 뒤로가기(또는 ✕) → 일러스트. 가로는 폰을 안 돌려도 CSS로 90° 눕혀서 보여 준다(iOS는 웹에서 방향 잠금이 막혀 있다).
+// 화면은 영상을 position: fixed로 덮는 방식이라 어느 기기에서나 같다. 가능한 곳(안드로이드·PC)은 브라우저 주소창도 숨긴다.
+// 칸에서 화면으로, 세로↔가로로 바뀔 때는 영상 상자가 부드럽게 커지고 돌아간다(`animateBox`).
+type FullscreenMode = 'off' | 'portrait' | 'landscape'
+const fullscreenMode = shallowRef<FullscreenMode>('off')
+const isFullscreen = computed(() => fullscreenMode.value !== 'off')
+// 닫는 애니메이션이 도는 동안은 영상을 아직 화면 위에 두고, 조작 버튼과 중복 닫기만 막는다.
+const closing = shallowRef(false)
+const controls = shallowRef<HTMLElement>()
+const backdrop = shallowRef<HTMLElement>()
+
+const MOVE_MS = 320
+const MOVE_EASING = 'cubic-bezier(0.2, 0, 0, 1)'
+
+// type(interface 아님): Web Animations 키프레임 자리에 그대로 넘길 수 있게 한다.
+type Box = {
+  top: string
+  left: string
+  width: string
+  height: string
+  transform: string
+  borderRadius: string
+}
+
+function reducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+// 일러스트 칸 안(position이 fixed가 아닌) 영상의 현재 상자: 화면 좌표 그대로.
+function boxOfRect(rect: DOMRect, borderRadius: string): Box {
+  return { top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none', borderRadius }
+}
+
+// 화면에 fixed로 덮여 있는 요소의 현재 상자.
+function boxOfFixed(el: HTMLElement): Box {
+  const { top, left, width, height, transform, borderRadius } = getComputedStyle(el)
+  return { top, left, width, height, transform, borderRadius }
+}
+
+// 영상이 돌아갈 자리: 바로 위 .player는 display: contents라 상자가 없으니, 상자가 있는 첫 조상을 쓴다.
+function slotOf(el: HTMLElement): HTMLElement | null {
+  let host = el.parentElement
+  while (host && getComputedStyle(host).display === 'contents') host = host.parentElement
+  return host
+}
+
+// 일러스트 칸의 모서리 둥글기: 영상이 칸으로 돌아갈 때 같이 맞춘다.
+function heroRadius(el: HTMLElement): string {
+  const host = el.closest('.detail-hero') ?? el.parentElement
+  return host ? getComputedStyle(host).borderRadius : '0px'
+}
+
+// from → to 상자로 부드럽게 옮긴다. 애니메이션을 못 쓰거나 '동작 줄이기'면 바로 끝낸다. 끝나면 done을 부른다.
+function animateBox(el: HTMLElement | undefined, from: Box, to: Box, done?: () => void) {
+  if (!el || typeof el.animate !== 'function' || reducedMotion()) return done?.()
+  const animation = el.animate([from, to], { duration: MOVE_MS, easing: MOVE_EASING })
+  if (done) void animation.finished.then(done, done)
+}
+
+function fadeIn(el: HTMLElement | undefined) {
+  if (!el || typeof el.animate !== 'function' || reducedMotion()) return
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE_MS, easing: MOVE_EASING })
+}
+
+function fadeOut(el: HTMLElement | undefined) {
+  if (!el || typeof el.animate !== 'function' || reducedMotion()) return
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MOVE_MS, easing: MOVE_EASING, fill: 'forwards' })
+}
+
+// 세로로 든 폰에서 영상을 눕힐 때 "화면의 높이 × 화면의 너비" 상자가 필요하다. 주소창이 접히고 펴져도 맞도록 직접 잰다.
+function syncViewportSize() {
+  const root = document.documentElement
+  root.style.setProperty('--fs-w', `${root.clientWidth}px`)
+  root.style.setProperty('--fs-h', `${root.clientHeight}px`)
+}
+
+// 전체화면 중에는 뒤쪽 페이지가 스크롤되지 않게 모든 터치 이동을 막는다.
+function blockTouchScroll(event: TouchEvent) {
+  event.preventDefault()
+}
+
+function onFullscreenKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeFullscreen()
+}
+
+// 뒤로가기: 우리가 쌓은 히스토리 칸이 사라졌으면 전체화면만 닫는다(목록으로는 안 나간다).
+function onFullscreenPopState() {
+  if (!history.state?.fullscreen) closeFullscreen(false)
+}
+
+// 시스템 동작(안드로이드 뒤로가기 제스처 등)으로 브라우저 전체화면이 풀리면 우리 전체화면도 닫는다.
+function onBrowserFullscreenChange() {
+  if (!document.fullscreenElement) closeFullscreen()
+}
+
+function listenWhileFullscreen(on: boolean) {
+  const toggle = on ? document.addEventListener.bind(document) : document.removeEventListener.bind(document)
+  toggle('keydown', onFullscreenKeydown as EventListener)
+  toggle('touchmove', blockTouchScroll as EventListener, on ? { passive: false } : undefined)
+  toggle('fullscreenchange', onBrowserFullscreenChange)
+  const toggleWindow = on ? window.addEventListener.bind(window) : window.removeEventListener.bind(window)
+  toggleWindow('popstate', onFullscreenPopState)
+  toggleWindow('resize', syncViewportSize)
+}
+
+function openFullscreen() {
   const el = video.value
-  if (!el) return
-  const media = el as HTMLVideoElement & {
-    webkitEnterFullscreen?: () => void
-    webkitRequestFullscreen?: () => void
-  }
+  if (!el || isFullscreen.value) return
+  const from = boxOfRect(el.getBoundingClientRect(), heroRadius(el))
+  fullscreenMode.value = 'portrait'
+  document.documentElement.classList.add('fake-fs-open')
+  syncViewportSize()
+  // 현재 스키장 정보(resortId)를 그대로 복사해 쌓는다: App의 뒤로가기 처리가 "같은 화면"으로 보고 가만히 둔다.
+  history.pushState({ ...history.state, fullscreen: true }, '')
+  listenWhileFullscreen(true)
+  // 주소창까지 숨기는 진짜 전체화면은 되는 곳(iPhone Safari는 안 됨)에서만 덤으로 켠다. 실패해도 위 화면 덮기가 그대로 쓰인다.
   try {
-    const request = el.requestFullscreen?.bind(el) ?? media.webkitRequestFullscreen?.bind(media)
-    if (request) {
-      const result = request() as Promise<void> | void
-      // 표준 API가 거절되면(iOS Safari 등) 네이티브 전체화면으로 넘어간다.
-      if (result && typeof (result as Promise<void>).catch === 'function') {
-        ;(result as Promise<void>).catch(() => media.webkitEnterFullscreen?.())
-      }
-      return
-    }
+    void document.documentElement.requestFullscreen?.()?.catch(() => {})
   } catch {
-    // 아래 webkitEnterFullscreen 경로로 넘어간다.
+    // 지원하지 않는 브라우저
   }
-  media.webkitEnterFullscreen?.()
+  void nextTick().then(() => {
+    animateBox(el, from, { ...boxOfFixed(el), borderRadius: '0px' })
+    fadeIn(controls.value)
+    fadeIn(backdrop.value)
+  })
+}
+
+// popHistory=false: 이미 뒤로가기로 히스토리 칸이 빠진 경우.
+function closeFullscreen(popHistory = true) {
+  const el = video.value
+  if (!isFullscreen.value || closing.value) return
+  listenWhileFullscreen(false)
+  if (document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => {})
+  if (popHistory && history.state?.fullscreen) history.back()
+  const finish = () => {
+    fullscreenMode.value = 'off'
+    closing.value = false
+    document.documentElement.classList.remove('fake-fs-open')
+    document.documentElement.style.removeProperty('--fs-w')
+    document.documentElement.style.removeProperty('--fs-h')
+  }
+  const slot = el ? slotOf(el) : null
+  if (!el || !slot) return finish()
+  // 영상이 돌아갈 일러스트 칸 자리로 줄어들고, 끝나면 칸 안으로 돌아온다.
+  closing.value = true
+  fadeOut(backdrop.value)
+  animateBox(el, boxOfFixed(el), boxOfRect(slot.getBoundingClientRect(), heroRadius(el)), finish)
+}
+
+// 컴포넌트가 사라질 때는 애니메이션 없이 바로 정리한다.
+function closeFullscreenNow() {
+  if (!isFullscreen.value) return
+  listenWhileFullscreen(false)
+  fullscreenMode.value = 'off'
+  closing.value = false
+  const root = document.documentElement
+  root.classList.remove('fake-fs-open')
+  root.style.removeProperty('--fs-w')
+  root.style.removeProperty('--fs-h')
+  if (document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => {})
+  if (history.state?.fullscreen) history.back()
+}
+
+function rotateFullscreen() {
+  const el = video.value
+  const bar = controls.value
+  if (!el || !bar || closing.value) return
+  const from = boxOfFixed(el)
+  const barFrom = boxOfFixed(bar)
+  fullscreenMode.value = fullscreenMode.value === 'portrait' ? 'landscape' : 'portrait'
+  void nextTick().then(() => {
+    animateBox(el, from, boxOfFixed(el))
+    animateBox(bar, barFrom, boxOfFixed(bar))
+  })
 }
 
 // 메타데이터가 오면 시청 제한 카운트다운을 시작한다.
@@ -124,6 +277,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', stopWhenHidden)
+  closeFullscreenNow()
   stopPlayback()
 })
 </script>
@@ -137,7 +291,7 @@ onBeforeUnmount(() => {
       autoplay
       muted
       playsinline
-      :class="{ 'is-ready': ready }"
+      :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
       @loadedmetadata="startLimit"
       @loadeddata="markReady"
       @playing="markReady"
@@ -154,7 +308,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <!-- 브라우저 기본 재생바가 없으니, 첫 프레임이 뜬 뒤 오른쪽 아래에 전체화면 버튼만 둔다. -->
-    <button v-if="ready" class="fullscreen" type="button" aria-label="전체화면" @click="enterFullscreen">
+    <button v-if="ready && !isFullscreen" class="fullscreen" type="button" aria-label="전체화면" @click="openFullscreen">
       <!-- 글자 ⛶는 폰트 베이스라인·좌우 여백 때문에 원 안에서 치우쳐 보여(2026-12-01 사용자 지적),
            좌우·상하 대칭인 도형을 직접 그려 어떤 기기·폰트에서도 정중앙에 오게 한다. -->
       <svg class="fullscreen-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -168,6 +322,24 @@ onBeforeUnmount(() => {
         />
       </svg>
     </button>
+    <div v-if="isFullscreen" ref="backdrop" class="fs-backdrop" aria-hidden="true" />
+    <!-- 전체화면 조작: 영상과 같은 상자·같은 회전을 받아, 가로로 눕혀도 버튼이 영상의 오른쪽 아래에 붙는다. -->
+    <div v-if="isFullscreen && !closing" ref="controls" class="fs-controls" :class="`fs-${fullscreenMode}`">
+      <!-- 일러스트 칸에서 보이던 것 그대로: 왼쪽 위 = 캠 이름, 오른쪽 위 = LIVE(또는 미리보기 남은 시간). -->
+      <span class="fs-name">{{ label }}</span>
+      <span v-if="started && continuous" class="fs-status live">● LIVE</span>
+      <span v-else-if="started" class="fs-status">미리보기 {{ remaining }}초</span>
+      <button class="fs-rotate" type="button" aria-label="화면 전환" @click="rotateFullscreen">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button class="fs-close" type="button" aria-label="전체화면 닫기" @click="closeFullscreen()">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
     <span v-if="started && continuous" class="countdown live" aria-hidden="true">● LIVE</span>
     <span v-else-if="started" class="countdown" aria-hidden="true">미리보기 {{ remaining }}초</span>
   </div>
@@ -194,4 +366,29 @@ onBeforeUnmount(() => {
 /* SVG는 인라인 기준선에 앉아 아래로 몇 px 밀리므로 block으로 바꿔 flex 중앙 정렬만 따르게 한다. */
 .fullscreen-icon { display: block; }
 .fullscreen:hover, .fullscreen:focus-visible { background: #000c; }
+/* 전체화면: 영상을 화면 전체에 fixed로 덮는다. 세로(portrait)는 그대로, 가로(landscape)는 세로로 든 기기에서 90° 눕힌다
+   (폭=화면 높이, 높이=화면 폭). 조작 버튼 상자(.fs-controls)도 영상과 똑같이 눕혀 같은 모서리에 붙인다.
+   shortcut: 조상에 transform/filter/view-transition-name이 있으면 fixed가 그 상자에 갇힌다 — 일러스트 칸은 style.css가 풀어 준다. */
+.player video.fs, .fs-controls { position: fixed; top: 0; left: 0; transform-origin: center; }
+.fs-backdrop { position: fixed; inset: 0; z-index: 999; background: #000; pointer-events: none; }
+.player video.fs { z-index: 1000; background: #000; object-fit: contain; touch-action: none; }
+.fs-controls { z-index: 1001; pointer-events: none; }
+.player video.fs-portrait, .fs-controls.fs-portrait { width: 100%; height: 100%; }
+@media (orientation: portrait) {
+  .player video.fs-landscape, .fs-controls.fs-landscape { top: calc((var(--fs-h, 100vh) - var(--fs-w, 100vw)) / 2); left: calc((var(--fs-w, 100vw) - var(--fs-h, 100vh)) / 2); width: var(--fs-h, 100vh); height: var(--fs-w, 100vw); transform: rotate(90deg); }
+}
+@media (orientation: landscape) {
+  .player video.fs-landscape, .fs-controls.fs-landscape { width: 100%; height: 100%; }
+}
+.fs-name, .fs-status { position: absolute; top: 16px; padding: 4px 12px; border-radius: 999px; background: #0009; color: #fff; font-size: 0.8rem; font-weight: 700; pointer-events: none; }
+.fs-name { left: 16px; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-status { right: 16px; }
+.fs-status.live { color: #ff8a8e; }
+.fs-controls.fs-portrait .fs-name, .fs-controls.fs-portrait .fs-status { top: calc(16px + env(safe-area-inset-top, 0px)); }
+.fs-controls button { position: absolute; bottom: 16px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: #000a; color: #fff; line-height: 0; cursor: pointer; pointer-events: auto; }
+.fs-controls.fs-portrait button { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.fs-controls button:hover, .fs-controls button:focus-visible { background: #000c; }
+.fs-controls svg { display: block; }
+.fs-close { right: 16px; }
+.fs-rotate { right: 72px; }
 </style>

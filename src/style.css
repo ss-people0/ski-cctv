@@ -299,6 +299,10 @@ main { box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 18px 1
 @keyframes glitch-skew { 0% { transform: skewX(-6deg); } 3% { transform: skewX(5deg); } 6% { transform: skewX(-2deg); } 9% { transform: skewX(-6deg); } 12% { transform: skewX(5deg); } 15% { transform: skewX(-2deg); } 18% { transform: skewX(-6deg); } 22%, 100% { transform: none; } }
 
 .detail-hero { view-transition-name: resort-art; }
+/* 가로 전체화면(HlsPlayer `fake-fs`) 중에는 영상이 화면 전체를 덮어야 한다. view-transition-name이 있는 요소는 안쪽 fixed를
+   자기 상자에 가두므로 끄고, sticky(z-index 25)가 만든 쌓임 층도 맨 위로 올린다. */
+html.fake-fs-open .detail-hero { view-transition-name: none; z-index: 2000; overflow: visible; }
+html.fake-fs-open, html.fake-fs-open body { overflow: hidden; overscroll-behavior: none; }
 .vt-plain .detail-hero { view-transition-name: none; } /* 스크롤로 가려진 채 뒤로가면 이동 효과 없이 겹침 전환 */
 ::view-transition-group(resort-art) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); overflow: clip; border-radius: 18px; }
 ::view-transition-old(resort-art), ::view-transition-new(resort-art) { height: 100%; object-fit: cover; }
