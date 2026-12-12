@@ -204,14 +204,16 @@ test('웰리힐리는 자동 수집을 기준으로 두고 손입력 개방 목�
 
 // 2026-12-04 당일 공식 슬로프 현황에서 챔피온이 주간·야간 모두 OPEN → 오픈 예정에서 빼고,
 // 12/3부터의 임시파크 중단 안내는 2026-12-05 공지 14516의 야간·챔피언 중단과 한 박스에 함께 남긴다.
-// 2026-12-11 저녁 공식 인스타 재개 공지(챔피언 12/12 11:00)로 '챔피언 재오픈 미정'은 재개 일시로 바꿨다.
+// 2026-12-11 저녁 공식 인스타 재개 공지(챔피언 12/12 11:00)로 '챔피언 재오픈 미정'은 재개 일시로 바꿨고,
+// 2026-12-12 오전 공식 현황에서 챔피온·도도·곤돌라·콘돌이 실제로 OPEN으로 올라와 예정 문구를 재개로 바꿨다.
 test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 익스트림파크 중단 안내는 남는다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   expect(phoenix.upcoming ?? []).not.toContainEqual({ name: '챔피온', date: '2026-12-04' })
   expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).not.toContain('챔피온 12월 4일 오픈 예정')
   const text = phoenix.promo?.text ?? ''
-  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 11일(금) 밤부터 야간 운영 재개', '챔피언 슬로프 12월 12일(토) 11:00 재개', '콘돌·곤돌라 재오픈 미정']) expect(text).toContain(part)
-  expect(text).not.toContain('챔피언·콘돌·곤돌라')
+  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 11일(금) 밤부터 야간 운영 재개', '챔피언 슬로프(주간 11:00~15:50 · 야간 18:00~21:50)와 곤돌라·콘돌 재개']) expect(text).toContain(part)
+  expect(text).not.toContain('재오픈 미정')
+  expect(text).not.toContain('11:00 재개 예정')
 })
 
 // 2026-12-11 사용자가 보낸 @misoffpiste 정리표(12/10 기준)는 공식 공지 14515(2026-11-26) 표와 날짜가 모두 같다(변경 없음).
@@ -422,8 +424,6 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
   }
   expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toEqual(['재즈'])
   expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual([
-    '챔피온',
-    '도도(강습전용)',
     '익스트림 파크(킥커 존)',
     '익스트림 파크(파크 존)',
   ])

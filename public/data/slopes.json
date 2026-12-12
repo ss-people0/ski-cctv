@@ -612,7 +612,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-11T15:31:51+09:00",
+   "fetchedAt": "2026-12-12T09:05:49+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -653,10 +653,10 @@
     },
     {
      "name": "도도(강습전용)",
-     "slot": null,
+     "slot": "주간",
      "level": "초급",
-     "state": "CLOSE",
-     "hours": null
+     "state": "OPEN",
+     "hours": "10:00-16:00"
     },
     {
      "name": "키위",
@@ -709,10 +709,17 @@
     },
     {
      "name": "챔피온",
-     "slot": null,
+     "slot": "주간",
      "level": "상급",
-     "state": "CLOSE",
-     "hours": null
+     "state": "OPEN",
+     "hours": "11:00-15:50"
+    },
+    {
+     "name": "챔피온",
+     "slot": "야간",
+     "level": "상급",
+     "state": "OPEN",
+     "hours": "18:00-21:50"
     },
     {
      "name": "환타지",
