@@ -109,6 +109,14 @@ class AlpensiaSourceDateTest(unittest.TestCase):
         self.assertIn("2026-11-27", out["note"])
         self.assertEqual(out["slopes"][0]["day"], "OPEN")
 
+    def test_official_hours_are_attached_so_the_navi_can_tell_day_from_night(self):
+        with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 1)):
+            out = self.collect("2026-11-28", "2026-12-07")
+        self.assertEqual([(h["label"], h["value"]) for h in out["hours"]],
+                         [("주간", "09:00~17:00"), ("정설", "17:00~18:30"), ("야간", "18:30~21:30")])
+        out["hours"][0]["value"] = "x"  # 호출마다 새 사본이라 상수가 바뀌지 않는다
+        self.assertEqual(collect_slopes.ALPENSIA_HOURS[0]["value"], "09:00~17:00")
+
     def test_last_season_values_stay_stale_with_their_own_date(self):
         with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 1)):
             out = self.collect("2026-02-24", "2026-03-02")

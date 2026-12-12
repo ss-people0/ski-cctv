@@ -569,6 +569,14 @@ def elysian() -> dict[str, Any]:
 # ------------------------------------------------------------------ 6. 알펜시아
 SLOT_KEY = {"주간": "day", "야간": "night"}  # 화면 공통 필드명
 ALPENSIA_DATE = re.compile(r"\d{4}-\d{2}-\d{2}$")  # 기간 종료일(YYYY-MM-DD)만 인정
+# 공식 시간표(cams.ts hours와 같은 값). 슬로프 네비가 '지금이 주간/야간인지'를 이 줄로 정한다.
+# 야간 시작일(12/19~2/13)은 슬로프별 야간 기간(`야간Range`)이 이미 반영하므로 여기엔 시각만 둔다.
+# shortcut: 시즌 중 시간표가 바뀌면 여기와 cams.ts를 같이 고친다.
+ALPENSIA_HOURS = [
+    {"label": "주간", "value": "09:00~17:00"},
+    {"label": "정설", "value": "17:00~18:30"},
+    {"label": "야간", "value": "18:30~21:30"},
+]
 
 
 def parse_alpensia_records(records: list[dict[str, Any]], today: str) -> list[dict[str, Any]]:
@@ -652,6 +660,7 @@ def alpensia() -> dict[str, Any]:
 
     today = today_kst().isoformat()
     out["slopes"] = parse_alpensia_records(records, today)
+    out["hours"] = [dict(row) for row in ALPENSIA_HOURS]
 
     if updated and updated < today:
         if alpensia_current_season(out["slopes"], today):
