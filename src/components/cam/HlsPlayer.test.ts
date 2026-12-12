@@ -239,10 +239,13 @@ test('dragging down in portrait fullscreen moves the screen with the finger, and
 
   document.dispatchEvent(touch('touchstart', 100))
   document.dispatchEvent(touch('touchmove', 160))
-  expect(video.style.transform).toBe('translateY(60px)')
+  const controls = player.get('.fs-controls').element as HTMLElement
+  expect(video.style.width).not.toBe('') // 끈 만큼 영상이 일러스트 칸 쪽으로 줄어든다
+  expect(controls.style.opacity).not.toBe('')
 
   document.dispatchEvent(touch('touchend', 160)) // 90px 미만이라 제자리로
-  expect(video.style.transform).toBe('')
+  expect(video.style.width).toBe('')
+  expect(controls.style.opacity).toBe('')
   expect(player.get('video').classes()).toContain('fs')
   player.unmount()
 })

@@ -138,41 +138,55 @@ function syncViewportSize() {
 // 세로 전체화면에서 화면을 아래로 끌면 손가락을 따라 내려오고, 충분히 끌고 놓으면 닫혀 일러스트(영상 재생 화면)로 돌아간다.
 // 덜 끌고 놓으면 제자리로 돌아간다.
 const SWIPE_CLOSE_PX = 90
-const DRAG_FADE_PX = 400
+const DRAG_RANGE_PX = 260 // 이만큼 끌면 영상이 일러스트 칸 크기까지 줄어든다
 let swipeStart: { x: number; y: number } | null = null
 let dragDy = 0
+let dragBoxes: { full: Box; slot: Box } | null = null
 
-function dragTargets(): HTMLElement[] {
-  return [video.value, controls.value, backdrop.value].filter((el): el is HTMLElement => !!el)
+function lerp(from: number, to: number, t: number): number {
+  return from + (to - from) * t
 }
 
-// 끈 만큼 영상·버튼을 내리고, 배경은 끌수록 옅어진다.
+function mixBox(full: Box, slot: Box, t: number): Box {
+  const n = (value: string) => parseFloat(value) || 0
+  const px = (key: 'top' | 'left' | 'width' | 'height' | 'borderRadius') => `${lerp(n(full[key]), n(slot[key]), t)}px`
+  return { top: px('top'), left: px('left'), width: px('width'), height: px('height'), transform: 'none', borderRadius: px('borderRadius') }
+}
+
+// 끈 만큼 영상이 일러스트 칸 크기·자리로 줄어들며 따라 내려오고, 버튼과 배경은 옅어진다.
+// 칸을 못 찾으면 줄어들지 않고 그냥 내려온다.
 function applyDrag(dy: number) {
+  const el = video.value
+  if (!el) return
+  const slot = slotOf(el)
+  if (!dragBoxes && slot) dragBoxes = { full: boxOfFixed(el), slot: boxOfRect(slot.getBoundingClientRect(), heroRadius(el)) }
   dragDy = dy
-  for (const el of [video.value, controls.value]) if (el) el.style.transform = dy ? `translateY(${dy}px)` : ''
-  if (backdrop.value) backdrop.value.style.opacity = dy ? String(Math.max(0.2, 1 - dy / DRAG_FADE_PX)) : ''
+  const t = Math.min(1, dy / DRAG_RANGE_PX)
+  if (dragBoxes) Object.assign(el.style, mixBox(dragBoxes.full, dragBoxes.slot, t))
+  else el.style.transform = `translateY(${dy}px)`
+  if (controls.value) controls.value.style.opacity = String(Math.max(0, 1 - t * 2))
+  if (backdrop.value) backdrop.value.style.opacity = String(1 - t)
 }
 
 function clearDrag() {
   dragDy = 0
-  for (const el of dragTargets()) {
-    el.style.transform = ''
-    el.style.opacity = ''
-  }
+  dragBoxes = null
+  const el = video.value
+  if (el) Object.assign(el.style, { top: '', left: '', width: '', height: '', transform: '', borderRadius: '' })
+  for (const other of [controls.value, backdrop.value]) if (other) other.style.opacity = ''
 }
 
-// 놓았는데 덜 내려왔으면 제자리로 부드럽게 올라간다.
-function snapBack(dy: number) {
-  const els = [video.value, controls.value]
-  const fadeFrom = backdrop.value ? getComputedStyle(backdrop.value).opacity : '1'
+// 놓았는데 덜 내려왔으면 지금 크기에서 전체화면으로 부드럽게 돌아온다.
+function snapBack() {
+  const el = video.value
+  const from = el ? boxOfFixed(el) : null
+  const fades = [controls.value, backdrop.value].map((other) => (other ? getComputedStyle(other).opacity : '1'))
   clearDrag()
   if (reducedMotion()) return
-  for (const el of els) {
-    if (el && typeof el.animate === 'function') el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: MOVE_MS, easing: MOVE_EASING })
-  }
-  if (backdrop.value && typeof backdrop.value.animate === 'function') {
-    backdrop.value.animate([{ opacity: fadeFrom }, { opacity: 1 }], { duration: MOVE_MS, easing: MOVE_EASING })
-  }
+  if (el && from) animateBox(el, from, boxOfFixed(el))
+  ;[controls.value, backdrop.value].forEach((other, i) => {
+    if (other && typeof other.animate === 'function') other.animate([{ opacity: fades[i] }, { opacity: 1 }], { duration: MOVE_MS, easing: MOVE_EASING })
+  })
 }
 
 // 전체화면 중에는 뒤쪽 페이지가 스크롤되지 않게 모든 터치 이동을 막는다. 세로 전체화면이면 끈 만큼 화면을 내린다.
@@ -196,7 +210,7 @@ function onSwipeEnd(event: TouchEvent) {
   if (!start || !touch || fullscreenMode.value !== 'portrait' || closing.value) return clearDrag()
   const dx = Math.abs(touch.clientX - start.x)
   if (dy > SWIPE_CLOSE_PX && dy > dx * 1.5) return closeFullscreen()
-  if (dy > 0) snapBack(dy)
+  if (dy > 0) snapBack()
 }
 
 function onFullscreenKeydown(event: KeyboardEvent) {
