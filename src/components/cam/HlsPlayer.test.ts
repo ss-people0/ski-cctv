@@ -226,6 +226,52 @@ test('touch scrolling is blocked while fullscreen so the page behind does not mo
   player.unmount()
 })
 
+function touch(type: string, y: number): Event {
+  const event = new Event(type, { cancelable: true })
+  const point = { clientX: 100, clientY: y }
+  Object.assign(event, { touches: type === 'touchend' ? [] : [point], changedTouches: [point] })
+  return event
+}
+
+test('dragging down in portrait fullscreen moves the screen with the finger, and letting go early snaps back', async () => {
+  const player = await openFullscreen()
+  const video = player.get('video').element as HTMLElement
+
+  document.dispatchEvent(touch('touchstart', 100))
+  document.dispatchEvent(touch('touchmove', 160))
+  expect(video.style.transform).toBe('translateY(60px)')
+
+  document.dispatchEvent(touch('touchend', 160)) // 90px 미만이라 제자리로
+  expect(video.style.transform).toBe('')
+  expect(player.get('video').classes()).toContain('fs')
+  player.unmount()
+})
+
+test('dragging down far enough in portrait fullscreen closes it', async () => {
+  const player = await openFullscreen()
+
+  document.dispatchEvent(touch('touchstart', 100))
+  document.dispatchEvent(touch('touchmove', 260))
+  document.dispatchEvent(touch('touchend', 260))
+  await player.vm.$nextTick()
+
+  expect(player.get('video').classes()).not.toContain('fs')
+  player.unmount()
+})
+
+test('dragging does nothing in landscape fullscreen', async () => {
+  const player = await openFullscreen()
+  await player.get('button.fs-rotate').trigger('click')
+
+  document.dispatchEvent(touch('touchstart', 100))
+  document.dispatchEvent(touch('touchmove', 300))
+  document.dispatchEvent(touch('touchend', 300))
+
+  expect((player.get('video').element as HTMLElement).style.transform).toBe('')
+  expect(player.get('video').classes()).toContain('fs-landscape')
+  player.unmount()
+})
+
 test('becoming visible again does not restart a stopped preview', async () => {
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: PROPS })

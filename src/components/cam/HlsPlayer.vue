@@ -125,7 +125,7 @@ function fadeIn(el: HTMLElement | undefined) {
 
 function fadeOut(el: HTMLElement | undefined) {
   if (!el || typeof el.animate !== 'function' || reducedMotion()) return
-  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MOVE_MS, easing: MOVE_EASING, fill: 'forwards' })
+  el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: MOVE_MS, easing: MOVE_EASING, fill: 'forwards' })
 }
 
 // 세로로 든 폰에서 영상을 눕힐 때 "화면의 높이 × 화면의 너비" 상자가 필요하다. 주소창이 접히고 펴져도 맞도록 직접 잰다.
@@ -135,14 +135,53 @@ function syncViewportSize() {
   root.style.setProperty('--fs-h', `${root.clientHeight}px`)
 }
 
-// 전체화면 중에는 뒤쪽 페이지가 스크롤되지 않게 모든 터치 이동을 막는다.
-function blockTouchScroll(event: TouchEvent) {
-  event.preventDefault()
+// 세로 전체화면에서 화면을 아래로 끌면 손가락을 따라 내려오고, 충분히 끌고 놓으면 닫혀 일러스트(영상 재생 화면)로 돌아간다.
+// 덜 끌고 놓으면 제자리로 돌아간다.
+const SWIPE_CLOSE_PX = 90
+const DRAG_FADE_PX = 400
+let swipeStart: { x: number; y: number } | null = null
+let dragDy = 0
+
+function dragTargets(): HTMLElement[] {
+  return [video.value, controls.value, backdrop.value].filter((el): el is HTMLElement => !!el)
 }
 
-// 세로 전체화면에서 화면을 아래로 쓸어내리면 닫고 일러스트(영상 재생 화면)로 돌아간다.
-const SWIPE_CLOSE_PX = 90
-let swipeStart: { x: number; y: number } | null = null
+// 끈 만큼 영상·버튼을 내리고, 배경은 끌수록 옅어진다.
+function applyDrag(dy: number) {
+  dragDy = dy
+  for (const el of [video.value, controls.value]) if (el) el.style.transform = dy ? `translateY(${dy}px)` : ''
+  if (backdrop.value) backdrop.value.style.opacity = dy ? String(Math.max(0.2, 1 - dy / DRAG_FADE_PX)) : ''
+}
+
+function clearDrag() {
+  dragDy = 0
+  for (const el of dragTargets()) {
+    el.style.transform = ''
+    el.style.opacity = ''
+  }
+}
+
+// 놓았는데 덜 내려왔으면 제자리로 부드럽게 올라간다.
+function snapBack(dy: number) {
+  const els = [video.value, controls.value]
+  const fadeFrom = backdrop.value ? getComputedStyle(backdrop.value).opacity : '1'
+  clearDrag()
+  if (reducedMotion()) return
+  for (const el of els) {
+    if (el && typeof el.animate === 'function') el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: MOVE_MS, easing: MOVE_EASING })
+  }
+  if (backdrop.value && typeof backdrop.value.animate === 'function') {
+    backdrop.value.animate([{ opacity: fadeFrom }, { opacity: 1 }], { duration: MOVE_MS, easing: MOVE_EASING })
+  }
+}
+
+// 전체화면 중에는 뒤쪽 페이지가 스크롤되지 않게 모든 터치 이동을 막는다. 세로 전체화면이면 끈 만큼 화면을 내린다.
+function onFullscreenTouchMove(event: TouchEvent) {
+  event.preventDefault()
+  const touch = event.touches[0]
+  if (!swipeStart || !touch || event.touches.length !== 1 || fullscreenMode.value !== 'portrait' || closing.value) return
+  applyDrag(Math.max(0, touch.clientY - swipeStart.y))
+}
 
 function onSwipeStart(event: TouchEvent) {
   const touch = event.touches[0]
@@ -153,10 +192,11 @@ function onSwipeEnd(event: TouchEvent) {
   const start = swipeStart
   const touch = event.changedTouches[0]
   swipeStart = null
-  if (!start || !touch || fullscreenMode.value !== 'portrait') return
-  const dy = touch.clientY - start.y
+  const dy = dragDy
+  if (!start || !touch || fullscreenMode.value !== 'portrait' || closing.value) return clearDrag()
   const dx = Math.abs(touch.clientX - start.x)
-  if (dy > SWIPE_CLOSE_PX && dy > dx * 1.5) closeFullscreen()
+  if (dy > SWIPE_CLOSE_PX && dy > dx * 1.5) return closeFullscreen()
+  if (dy > 0) snapBack(dy)
 }
 
 function onFullscreenKeydown(event: KeyboardEvent) {
@@ -176,7 +216,7 @@ function onBrowserFullscreenChange() {
 function listenWhileFullscreen(on: boolean) {
   const toggle = on ? document.addEventListener.bind(document) : document.removeEventListener.bind(document)
   toggle('keydown', onFullscreenKeydown as EventListener)
-  toggle('touchmove', blockTouchScroll as EventListener, on ? { passive: false } : undefined)
+  toggle('touchmove', onFullscreenTouchMove as EventListener, on ? { passive: false } : undefined)
   toggle('touchstart', onSwipeStart as EventListener, on ? { passive: true } : undefined)
   toggle('touchend', onSwipeEnd as EventListener)
   toggle('fullscreenchange', onBrowserFullscreenChange)
@@ -226,8 +266,11 @@ function closeFullscreen(popHistory = true) {
   if (!el || !slot) return finish()
   // 영상이 돌아갈 일러스트 칸 자리로 줄어들고, 끝나면 칸 안으로 돌아온다.
   closing.value = true
+  // 끌어내리다 놓은 위치(transform 포함)에서 출발해 칸으로 줄어든다.
+  const from = boxOfFixed(el)
   fadeOut(backdrop.value)
-  animateBox(el, boxOfFixed(el), boxOfRect(slot.getBoundingClientRect(), heroRadius(el)), finish)
+  clearDrag()
+  animateBox(el, from, boxOfRect(slot.getBoundingClientRect(), heroRadius(el)), finish)
 }
 
 // 컴포넌트가 사라질 때는 애니메이션 없이 바로 정리한다.
