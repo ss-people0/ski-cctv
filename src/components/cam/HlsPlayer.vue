@@ -140,6 +140,25 @@ function blockTouchScroll(event: TouchEvent) {
   event.preventDefault()
 }
 
+// 세로 전체화면에서 화면을 아래로 쓸어내리면 닫고 일러스트(영상 재생 화면)로 돌아간다.
+const SWIPE_CLOSE_PX = 90
+let swipeStart: { x: number; y: number } | null = null
+
+function onSwipeStart(event: TouchEvent) {
+  const touch = event.touches[0]
+  swipeStart = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null
+}
+
+function onSwipeEnd(event: TouchEvent) {
+  const start = swipeStart
+  const touch = event.changedTouches[0]
+  swipeStart = null
+  if (!start || !touch || fullscreenMode.value !== 'portrait') return
+  const dy = touch.clientY - start.y
+  const dx = Math.abs(touch.clientX - start.x)
+  if (dy > SWIPE_CLOSE_PX && dy > dx * 1.5) closeFullscreen()
+}
+
 function onFullscreenKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeFullscreen()
 }
@@ -158,6 +177,8 @@ function listenWhileFullscreen(on: boolean) {
   const toggle = on ? document.addEventListener.bind(document) : document.removeEventListener.bind(document)
   toggle('keydown', onFullscreenKeydown as EventListener)
   toggle('touchmove', blockTouchScroll as EventListener, on ? { passive: false } : undefined)
+  toggle('touchstart', onSwipeStart as EventListener, on ? { passive: true } : undefined)
+  toggle('touchend', onSwipeEnd as EventListener)
   toggle('fullscreenchange', onBrowserFullscreenChange)
   const toggleWindow = on ? window.addEventListener.bind(window) : window.removeEventListener.bind(window)
   toggleWindow('popstate', onFullscreenPopState)
