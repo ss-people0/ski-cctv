@@ -462,6 +462,7 @@ export const resorts: readonly Resort[] = [
     coord: { lat: 37.6563, lon: 128.6733 }, // 평창 대관령면 알펜시아 스키하우스 기준(2026-12-08 카카오 지도 '솔봉로 325')
     symbol: 'symbols/alpensia.png',
     emergency: [{ label: '패트롤 상황실', tels: ['033-339-0305'] }],
+    navi: 'https://ss-people0.github.io/ski-navi-preview/alpensia/',
     // 공식 공지 10734(2026-11-27) "26/27 동계시즌 스키장 운영 일정 안내": 스키장 2026.11.28(토)~2027.3.7(일).
     // 인스타그램(@alpensia_official)도 같은 날 "드디어 내일 개장" 공지. 시각은 어디에도 없음.
     // 개장일(11/28)이 지나 upcoming에서 뺐다(2026-11-30 사용자 요청: 지난 개장일 공지는 삭제).

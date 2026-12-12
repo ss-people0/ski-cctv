@@ -449,10 +449,10 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
   expect(resorts.find((r) => r.id === 'high1')!.suspendedSlopes).toBeUndefined()
 })
 
-// 슬로프 네비(beta) 버튼은 지금 만든 용평·지산·하이원·웰리힐리에만 붙는다(2026-12-02 사용자 요청, 12-03 하이원, 12-05 지산 추가). 다른 스키장은 아직 네비가 없다.
-test('슬로프 네비 주소는 용평·지산·하이원·웰리힐리에만 있고 우리 미리보기 사이트를 가리킨다', () => {
+// 슬로프 네비(beta) 버튼은 지금 만든 용평·지산·하이원·웰리힐리·알펜시아에만 붙는다(2026-12-02 사용자 요청, 12-03 하이원, 12-05 지산, 12-12 알펜시아 추가). 다른 스키장은 아직 네비가 없다.
+test('슬로프 네비 주소는 용평·지산·하이원·웰리힐리·알펜시아에만 있고 우리 미리보기 사이트를 가리킨다', () => {
   const withNavi = resorts.filter((r) => r.navi)
-  expect(withNavi.map((r) => r.id)).toEqual(['yongpyong', 'jisan', 'high1', 'wellihilli'])
+  expect(withNavi.map((r) => r.id)).toEqual(['yongpyong', 'jisan', 'high1', 'wellihilli', 'alpensia'])
   for (const r of withNavi) {
     expect(r.navi, r.id).toMatch(/^https:\/\/ss-people0\.github\.io\/ski-navi-preview\//)
     expect(r.emergency?.length, `${r.id}: 버튼은 사고 시 연락처 카드 안에 붙는다`).toBeGreaterThan(0)
