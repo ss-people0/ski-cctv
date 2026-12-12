@@ -178,7 +178,7 @@ function snapBack(dy: number) {
 // 전체화면 중에는 뒤쪽 페이지가 스크롤되지 않게 모든 터치 이동을 막는다. 세로 전체화면이면 끈 만큼 화면을 내린다.
 function onFullscreenTouchMove(event: TouchEvent) {
   event.preventDefault()
-  const touch = event.touches[0]
+  const touch = event.touches?.[0]
   if (!swipeStart || !touch || event.touches.length !== 1 || fullscreenMode.value !== 'portrait' || closing.value) return
   applyDrag(Math.max(0, touch.clientY - swipeStart.y))
 }
