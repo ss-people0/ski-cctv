@@ -1,6 +1,13 @@
 {
-  "updatedAt": "2026-12-13T21:00:13Z",
+  "updatedAt": "2026-12-13T21:06:28Z",
   "alerts": [
+    {
+      "resortId": "o2",
+      "kind": "snow",
+      "level": "watch",
+      "issuedAt": "2026-12-14T06:00",
+      "zone": "태백시"
+    },
     {
       "resortId": "yongpyong",
       "kind": "snow",
