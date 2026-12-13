@@ -83,12 +83,13 @@ test('하이원 3차 오픈 예정은 12월 3주차(12/14) 제우스Ⅲ·아테�
 
 // 2026-12-07 공지·공식 인스타: 이상기온으로 아폴로Ⅵ 12/8~12/18 일시중단, 12/19 재오픈 예정. 슬로프 2면 운영 동안 50% 할인.
 // 2026-12-10 저녁 공식 인스타(@high1_resort, 12/09 게시·12/10 수정): 아폴로6 재오픈 **목표**가 12월 15일(화)로 앞당겨졌다.
+// 2026-12-13 저녁 공식 인스타: 강우·영상권 기온으로 설면이 유실돼 재오픈이 12월 19일(토)로 다시 연기됐다.
 // → 안내는 12/18까지만 보이고, 아폴로Ⅵ이 3면으로 실제 개방되면(untilSlope) 그날 바로 빠진다.
 test('하이원 아폴로Ⅵ 일시중단 안내는 재오픈일 전날(12/18)까지만 보인다', () => {
   const high1 = resorts.find((r) => r.id === 'high1')!
   expect(high1.promo?.untilDate).toBe('2026-12-18')
   expect(high1.promo?.untilSlope).toBe('아폴로Ⅵ')
-  for (const part of ['12월 8일', '18일', '아폴로Ⅵ', '12월 15일', '50%']) expect(high1.promo?.text).toContain(part)
+  for (const part of ['12월 8일', '18일', '아폴로Ⅵ', '12월 19일', '50%']) expect(high1.promo?.text).toContain(part)
   expect(formatPromo(high1.promo, null, '2026-12-07')).toBe(high1.promo?.text)
   expect(formatPromo(high1.promo, null, '2026-12-18')).toBe(high1.promo?.text)
   expect(formatPromo(high1.promo, null, '2026-12-19')).toBeNull() // 공지 기간 끝(12/19 0시)부터 빠진다
