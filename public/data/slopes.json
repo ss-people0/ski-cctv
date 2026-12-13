@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-14T08:40:16+09:00",
+ "generatedAt": "2026-12-14T08:47:23+09:00",
  "timezone": "Asia/Seoul",
  "resorts": [
   {
    "id": "yongpyong",
    "name": "모나용평",
    "sourceUrl": "https://yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-   "fetchedAt": "2026-12-14T08:32:19+09:00",
+   "fetchedAt": "2026-12-14T08:47:23+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [
@@ -232,7 +232,7 @@
    "id": "high1",
    "name": "하이원리조트",
    "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-   "fetchedAt": "2026-12-14T08:32:21+09:00",
+   "fetchedAt": "2026-12-14T08:47:27+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -366,62 +366,7 @@
      "level": "초급"
     }
    ],
-   "lifts": [
-    {
-     "name": "주피터(JUPITER)",
-     "day": "OPEN",
-     "night": "OPEN",
-     "level": "초급"
-    },
-    {
-     "name": "제우스(ZEUS)",
-     "day": "CLOSE",
-     "night": "CLOSE",
-     "level": "초급"
-    },
-    {
-     "name": "빅토리아(VICTORIA)",
-     "day": "CLOSE",
-     "night": "CLOSE",
-     "level": "초급(제우스 1) 상급(빅토1,2,3)"
-    },
-    {
-     "name": "헤라(HERA)",
-     "day": "CLOSE",
-     "night": "CLOSE",
-     "level": "초급/중급/상급"
-    },
-    {
-     "name": "아폴로(APOLLO)",
-     "day": "CLOSE",
-     "night": "CLOSE",
-     "level": "상급"
-    },
-    {
-     "name": "아테나(ATHENA)",
-     "day": "CLOSE",
-     "night": "CLOSE",
-     "level": "초급/중급"
-    },
-    {
-     "name": "운탄고도케이블카(구.곤돌라)",
-     "day": "OPEN",
-     "night": "OPEN",
-     "level": "초급"
-    },
-    {
-     "name": "마운틴(MOUNTAIN)",
-     "day": "OPEN",
-     "night": "CLOSE",
-     "level": "마운틴허브 중간터미널 중/상급 하이원 탑 초/상급"
-    },
-    {
-     "name": "팰리스(PALACE)",
-     "day": "OPEN",
-     "night": "CLOSE",
-     "level": "초급/중급/상급"
-    }
-   ],
+   "lifts": [],
    "note": "운영시간은 공식 이용요금 안내 기준(고정). 슬로프·리프트 OPEN/CLOSE는 실시간.",
    "error": null,
    "httpStatus": [
@@ -434,7 +379,7 @@
    "id": "jisan",
    "name": "지산리조트",
    "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-   "fetchedAt": "2026-12-14T08:32:25+09:00",
+   "fetchedAt": "2026-12-14T08:47:33+09:00",
    "sourceDate": "2026-03-01",
    "status": "ok",
    "hours": [
@@ -780,7 +725,7 @@
    "id": "gangchon",
    "name": "엘리시안 강촌",
    "sourceUrl": "https://api.elysian.co.kr/api/v1/resort-Intro/slope-list",
-   "fetchedAt": "2026-12-14T08:32:27+09:00",
+   "fetchedAt": "2026-12-14T08:47:35+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [],
@@ -868,7 +813,7 @@
    "id": "alpensia",
    "name": "알펜시아",
    "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-   "fetchedAt": "2026-12-14T08:32:28+09:00",
+   "fetchedAt": "2026-12-14T08:47:36+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [
@@ -959,7 +904,7 @@
    "id": "wellihilli",
    "name": "웰리힐리파크",
    "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-   "fetchedAt": "2026-12-14T08:32:30+09:00",
+   "fetchedAt": "2026-12-14T08:47:37+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [
@@ -1115,17 +1060,17 @@
      "night": "CLOSE"
     }
    ],
-   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-14 07:40:11",
+   "note": "공홈 '슬로프 오픈현황' 실시간 수집 — 사이트 갱신 2026-12-14 08:44:33",
    "error": null,
    "httpStatus": 200,
-   "siteUpdatedAt": "2026-12-14 07:40:11",
+   "siteUpdatedAt": "2026-12-14 08:44:33",
    "nightOpen": false
   },
   {
    "id": "vivaldi",
    "name": "비발디파크",
    "sourceUrl": "https://www.sonohotelsresorts.com/skiboard",
-   "fetchedAt": "2026-12-14T08:32:34+09:00",
+   "fetchedAt": "2026-12-14T08:47:41+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [
@@ -1227,7 +1172,7 @@
    "id": "muju",
    "name": "무주 덕유산",
    "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp?g=S&n_date=2026-12-14",
-   "fetchedAt": "2026-12-14T08:32:35+09:00",
+   "fetchedAt": "2026-12-14T08:47:43+09:00",
    "sourceDate": "2026-12-14",
    "status": "ok",
    "hours": [],
@@ -1393,7 +1338,7 @@
    "id": "o2",
    "name": "오투",
    "sourceUrl": "https://o2resort.com/SKI/slopeOpen.jsp",
-   "fetchedAt": "2026-12-14T08:32:37+09:00",
+   "fetchedAt": "2026-12-14T08:47:44+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1481,7 +1426,7 @@
    "id": "konjiam",
    "name": "곤지암",
    "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-   "fetchedAt": "2026-12-14T08:32:38+09:00",
+   "fetchedAt": "2026-12-14T08:47:45+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [],
@@ -1551,7 +1496,7 @@
    "id": "oakvalley",
    "name": "오크밸리",
    "sourceUrl": "https://api.oakvalley.co.kr/api/v1/skis/slopes",
-   "fetchedAt": "2026-12-14T08:32:39+09:00",
+   "fetchedAt": "2026-12-14T08:47:47+09:00",
    "sourceDate": null,
    "status": "stale",
    "hours": [],
@@ -1581,7 +1526,7 @@
    "id": "edenvalley",
    "name": "에덴밸리",
    "sourceUrl": "https://www.edenvalley.co.kr/",
-   "fetchedAt": "2026-12-14T08:32:41+09:00",
+   "fetchedAt": "2026-12-14T08:47:48+09:00",
    "sourceDate": null,
    "status": "skipped",
    "hours": [],
