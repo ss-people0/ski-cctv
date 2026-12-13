@@ -148,18 +148,19 @@ test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문�
 })
 
 // 2026-12-12: 공지 227699(등록일 표기는 2026.12.01 그대로)의 본문 이미지가 12월 15일(화) 재개장 안내로 교체됐다.
-// 12/8(화)부터 휴장은 그대로이고, 12/15(화)부터 발라드(1면) 09:00~23:00 재개장 예정 · 스노위랜드 12/18(금) 예정.
+// 2026-12-13 15:07 같은 이미지가 다시 고쳐져 운영 시간이 09:00~17:30(야간 없음), 스노위랜드는 '추후 공지'가 됐다.
+// 12/8(화)부터 휴장은 그대로이고, 12/15(화)부터 발라드(1면) 09:00~17:30 재개장 예정.
 test('비발디 12/15 재개장 예정 안내는 재개일 전날까지 보이고 그날부터 빠진다', () => {
   const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
   expect(vivaldi.promo?.untilDate).toBe('2026-12-14') // 재개일 전날이 마지막
   expect(vivaldi.promo?.untilSlope).toBeUndefined()
-  for (const part of ['12월 8일', '임시 휴장', '12월 15일(화)', '발라드(1면)', '09:00~23:00', '스노위랜드 12월 18일(금)']) {
+  for (const part of ['12월 8일', '임시 휴장', '12월 15일(화)', '발라드(1면)', '09:00~17:30', '스노위랜드·스키학교 일정은 추후 공지']) {
     expect(vivaldi.promo?.text).toContain(part)
   }
   expect(formatPromo(vivaldi.promo, null, '2026-12-12')).toBe(vivaldi.promo?.text)
   expect(formatPromo(vivaldi.promo, null, '2026-12-14')).toBe(vivaldi.promo?.text) // 재개 전날까지
   expect(formatPromo(vivaldi.promo, null, '2026-12-15')).toBeNull() // 재개일 0시부터 빠진다
-  // 시간표는 재개장 공지와 같은 값(09:00~23:00 · 정설 17:30~19:00)이라 그대로 둔다.
+  // 시간표는 시즌 공식값(주간 09:00~17:30 · 정설 17:30~19:00 · 야간 19:00~23:00) 그대로 두고, 재개 첫날 야간은 현황이 '미운영'으로 보여 준다.
   expect(vivaldi.hours!.find((h) => h.label === '주간')!.value).toBe('09:00~17:30')
   expect(vivaldi.hours!.find((h) => h.label === '정설')!.value).toBe('17:30~19:00')
   expect(vivaldi.hours!.find((h) => h.label === '야간')!.value).toBe('19:00~23:00')
