@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 // @ts-expect-error 중계 코드는 Vercel용 순수 JS 모듈이다
-import { allowOrigin, rewritePlaylist, upstreamUrl } from './lib.js'
+import { allowOrigin, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
 
 test('only Hi1 cams 1-18 and their own file names are relayed (not an open proxy)', () => {
   expect(upstreamUrl('1', 'playlist.m3u8')).toBe('http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8')
@@ -25,4 +25,47 @@ test('only our site may read the relay from a browser', () => {
   expect(allowOrigin('https://ss-people0.github.io')).toBe('https://ss-people0.github.io')
   expect(allowOrigin('http://localhost:5199')).toBe('http://localhost:5199')
   expect(allowOrigin('https://evil.example')).toBeNull()
+})
+
+test('playlist cache: viewers within the TTL and simultaneous viewers cost one origin call; stale list covers an outage', async () => {
+  let clock = 0
+  let calls = 0
+  let fail = false
+  const get = createTextCache({ ttlMs: 3000, staleMs: 30000, now: () => clock })
+  const load = async () => {
+    calls++
+    if (fail) throw new Error('blocked')
+    return `list-${calls}`
+  }
+
+  const first = await Promise.all([get('cam', load), get('cam', load), get('cam', load)]) // 동시 3명
+  expect(first).toEqual(['list-1', 'list-1', 'list-1'])
+  clock = 2999
+  expect(await get('cam', load)).toBe('list-1') // TTL 안
+  expect(calls).toBe(1)
+
+  clock = 3001
+  fail = true
+  expect(await get('cam', load)).toBe('list-1') // 원본 실패 → 직전 목록으로 버팀
+  clock = 40000
+  await expect(get('cam', load)).rejects.toThrow('blocked') // 30초 넘으면 더는 안 속인다
+})
+
+test('origin guard: 3 blocked calls in a row stop calling the origin for the cooldown; 404 does not count; success resets', async () => {
+  let clock = 0
+  const run = createOriginGuard({ maxFails: 3, cooldownMs: 60000, now: () => clock })
+  const blocked = () => Promise.reject(Object.assign(new Error('403'), { status: 403 }))
+  const gone = () => Promise.reject(Object.assign(new Error('404'), { status: 404 }))
+
+  for (let i = 0; i < 5; i++) await expect(run('h', gone)).rejects.toThrow('404') // 404는 몇 번이든 차단 안 함
+  await expect(run('h', blocked)).rejects.toThrow('403')
+  await expect(run('h', blocked)).rejects.toThrow('403')
+  await expect(run('h', async () => 'ok')).resolves.toBe('ok') // 성공하면 처음으로
+  for (let i = 0; i < 3; i++) await expect(run('h', blocked)).rejects.toThrow('403')
+
+  let touched = false
+  await expect(run('h', async () => (touched = true))).rejects.toMatchObject({ status: 503 }) // 쉬는 중엔 원본을 안 부른다
+  expect(touched).toBe(false)
+  clock = 60001
+  await expect(run('h', async () => 'back')).resolves.toBe('back')
 })

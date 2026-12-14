@@ -53,6 +53,8 @@ function stop(outcome: keyof typeof NOTICES) {
         :play-limit-sec="cam.playLimitSec"
         :label="title"
         :continuous="!cam.previewOnly"
+        :max-total-sec="cam.liveMaxSec"
+        :load-timeout-sec="cam.loadTimeoutSec"
         @ready="markReady"
         @end="stop('ended')"
         @error="stop('error')"

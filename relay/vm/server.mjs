@@ -10,7 +10,7 @@
 // VM 메모리가 498MB뿐이라 .ts 세그먼트만 인메모리에 64MB까지(FIFO-LRU, TTL 45초) 담고,
 // 같은 세그먼트를 동시에 여러 명이 요청하면 원본에는 한 번만 가도록 in-flight Promise를 공유한다.
 import http from 'node:http'
-import { FETCH_OPTS, corsHeaders, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
+import { FETCH_OPTS, corsHeaders, createOriginGuard, createTextCache, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
 import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
 import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
@@ -19,7 +19,13 @@ const PORT = Number(process.env.PORT || 3000)
 const HOST = process.env.HOST || '127.0.0.1'
 
 const CACHE_MAX_BYTES = 32 * 1024 * 1024 // VM RAM이 작아 32MB까지만
-const CACHE_TTL_MS = 45 * 1000
+const CACHE_TTL_MS = 60 * 1000
+const PLAYLIST_TTL_MS = 3 * 1000 // 재생 목록은 3초 안이면 원본에 안 간다(시청자가 몇 명이든 캠당 3초에 최대 1번)
+const PLAYLIST_STALE_MS = 30 * 1000 // 원본이 막히면 30초까지는 직전 목록으로 버틴다
+const playlistCache = createTextCache({ ttlMs: PLAYLIST_TTL_MS, staleMs: PLAYLIST_STALE_MS })
+// 원본이 3번 연속 막히면(차단 신호) 60초 동안 원본을 부르지 않는다 — 막힌 채로 계속 두드려 차단이 길어지는 것을 막는다.
+const originGuard = createOriginGuard({ maxFails: 3, cooldownMs: 60_000 })
+const guarded = (src, fn) => originGuard(new URL(src).host, fn)
 const MAX_SEGMENT_BYTES = 8 * 1024 * 1024 // 이보다 큰 조각은 캐시하지 않고 그대로 흘려보낸다
 const HIGH1_SEGMENT_TIMEOUT_MS = 25_000 // 하이원 조각 대기 상한(기본 9초에서 늘림)
 // 하이원 조각을 동시에 몇 구간으로 받을지(1이면 나누지 않음). 2026-12-08 VM에서 실측한 조각(약 4.1MB) 수신 시간:
@@ -126,18 +132,20 @@ class UpstreamError extends Error {
 async function fetchText(src, { headers = {}, timeout = 10000 } = {}, { counted = true } = {}) {
   if (counted) await slot()
   try {
-    const res = await fetch(src, {
-      ...FETCH_OPTS,
-      headers: { ...FETCH_OPTS.headers, ...headers },
-      signal: AbortSignal.timeout(timeout),
+    return await guarded(src, async () => {
+      const res = await fetch(src, {
+        ...FETCH_OPTS,
+        headers: { ...FETCH_OPTS.headers, ...headers },
+        signal: AbortSignal.timeout(timeout),
+      })
+      if (!res.ok) {
+        try {
+          await res.body?.cancel()
+        } catch {}
+        throw new UpstreamError(`upstream ${res.status}`, res.status)
+      }
+      return await res.text()
     })
-    if (!res.ok) {
-      try {
-        await res.body?.cancel()
-      } catch {}
-      throw new UpstreamError(`upstream ${res.status}`, res.status)
-    }
-    return await res.text()
   } finally {
     if (counted) release()
   }
@@ -171,7 +179,7 @@ async function downloadWhole(src, headers, signal) {
 async function fetchBuffer(src, { headers = {}, timeout = 9000 } = {}) {
   await slot()
   try {
-    return await downloadWhole(src, headers, AbortSignal.timeout(timeout))
+    return await guarded(src, () => downloadWhole(src, headers, AbortSignal.timeout(timeout)))
   } finally {
     release()
   }
@@ -184,11 +192,13 @@ async function fetchBufferRanged(src, { headers = {}, timeout = 9000, parts = HI
   await slot()
   try {
     const signal = AbortSignal.timeout(timeout)
-    if (parts > 1) {
-      const ranged = await fetchRanged(src, { headers: { ...FETCH_OPTS.headers, ...headers }, parts, maxBytes: MAX_SEGMENT_BYTES, signal })
-      if (ranged) return ranged
-    }
-    return await downloadWhole(src, headers, signal)
+    return await guarded(src, async () => {
+      if (parts > 1) {
+        const ranged = await fetchRanged(src, { headers: { ...FETCH_OPTS.headers, ...headers }, parts, maxBytes: MAX_SEGMENT_BYTES, signal })
+        if (ranged) return ranged
+      }
+      return await downloadWhole(src, headers, signal)
+    })
   } finally {
     release()
   }
@@ -263,8 +273,7 @@ async function handleHigh1(url) {
   const headers = { Referer: 'http://www.high1.com/' }
 
   if (f.endsWith('.m3u8')) {
-    const { value } = await share(`high1-m3u8|${ch}|${f}`, () => fetchText(src, { headers }))
-    return m3u8(high1Playlist(value, ch))
+    return m3u8(high1Playlist(await playlistCache(`high1|${ch}|${f}`, () => fetchText(src, { headers })), ch))
   }
   // 하이원 원본이 느려 조각(≈3.7MB)이 10초를 넘기는 날이 있다(2026-12-08 실측 3~13초) → 조각만 25초까지 기다린다.
   return segmentResponse(await segment(`high1|${ch}|${f}`, () => fetchBufferRanged(src, { headers, timeout: HIGH1_SEGMENT_TIMEOUT_MS })))
@@ -277,8 +286,7 @@ async function handleKonjiam(url) {
   if (!src) return badRequest()
 
   if (f.endsWith('.m3u8')) {
-    const { value } = await share(`konjiam-m3u8|${cam}|${f}`, () => fetchText(src))
-    return m3u8(konjiamPlaylist(value, cam))
+    return m3u8(konjiamPlaylist(await playlistCache(`konjiam|${cam}|${f}`, () => fetchText(src)), cam))
   }
   return segmentResponse(await segment(`konjiam|${cam}|${f}`, () => fetchBuffer(src)))
 }
@@ -313,8 +321,7 @@ async function handleMuju(url) {
   }
 
   if (f.endsWith('.m3u8')) {
-    const { value } = await share(`muju-m3u8|${cam}|${f}`, () => load())
-    return m3u8(mujuPlaylist(value, cam))
+    return m3u8(mujuPlaylist(await playlistCache(`muju|${cam}|${f}`, load), cam))
   }
   return segmentResponse(await segment(`muju|${cam}|${f}`, () => load()))
 }
@@ -336,8 +343,7 @@ async function handleO2(url) {
   }
 
   if (f.endsWith('.m3u8')) {
-    const { value } = await share(`o2-m3u8|${ch}|${f}`, async () => fetchText(await resolve()))
-    return m3u8(o2Playlist(value, ch))
+    return m3u8(o2Playlist(await playlistCache(`o2|${ch}|${f}`, async () => fetchText(await resolve())), ch))
   }
   const { value } = await share(`o2|${ch}|${f}`, resolve) // 파일 이름 확인은 요청마다 다시 하지 않는다
   return segmentResponse(await segment(`o2|${ch}|${f}`, () => fetchBuffer(value)))

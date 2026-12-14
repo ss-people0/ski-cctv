@@ -111,6 +111,54 @@ export async function fetchRanged(src, { headers = {}, parts = 4, minBytes = 512
   }
 }
 
+/**
+ * 재생 목록(.m3u8) 캐시: ttlMs 안이면 원본에 안 가고, 원본이 실패하면 staleMs 안의 옛 목록을 대신 돌려준다.
+ * 같은 key의 동시 요청은 load 하나를 공유한다(원본에는 key당 ttlMs마다 최대 1번).
+ */
+export function createTextCache({ ttlMs, staleMs, now = Date.now }) {
+  const entries = new Map() // key -> { text, at }
+  const pending = new Map() // key -> Promise
+  return async function get(key, load) {
+    const hit = entries.get(key)
+    if (hit && now() - hit.at < ttlMs) return hit.text
+    let promise = pending.get(key)
+    if (!promise) {
+      promise = load().finally(() => pending.delete(key))
+      pending.set(key, promise)
+    }
+    try {
+      const text = await promise
+      entries.set(key, { text, at: now() })
+      return text
+    } catch (error) {
+      if (hit && now() - hit.at < staleMs) return hit.text
+      throw error
+    }
+  }
+}
+
+/**
+ * 원본 보호 차단기: 같은 원본(host)이 maxFails번 연속 막히면(403·429·5xx·시간 초과) cooldownMs 동안 아예 부르지 않는다.
+ * 404·400은 정상 흐름(지나간 조각·만료 토큰)이라 세지 않는다. 한 번 성공하면 처음으로 돌아간다.
+ */
+export function createOriginGuard({ maxFails = 3, cooldownMs = 60_000, now = Date.now } = {}) {
+  const state = new Map() // host -> { fails, until }
+  return async function run(host, fn) {
+    const s = state.get(host)
+    if (s && now() < s.until) throw Object.assign(new Error('origin cooling down'), { status: 503 })
+    try {
+      const value = await fn()
+      state.delete(host)
+      return value
+    } catch (error) {
+      if (error?.status === 404 || error?.status === 400) throw error
+      const fails = (s?.fails ?? 0) + 1
+      state.set(host, { fails, until: fails >= maxFails ? now() + cooldownMs : 0 })
+      throw error
+    }
+  }
+}
+
 /** 중계가 원본을 받아올 때 쓰는 공통 설정(원본이 브라우저 User-Agent를 요구하는 곳이 있다). */
 export const FETCH_OPTS = {
   headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' },

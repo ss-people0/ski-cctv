@@ -324,7 +324,7 @@ test('하이원 채널 1~18은 id·원본 주소·팝업 번호가 서로 맞는
     const ch = cam.id.replace('high1-ch', '')
     expect(cam.type).toBe('hls')
     if (cam.type !== 'hls') continue
-    expect(cam.url).toBe(`http://59.30.12.195:1935/live/ch${ch}.stream/playlist.m3u8`)
+    expect(cam.url).toBe(`https://ski-cctv-relay.tjdals3126.workers.dev/api/high1?ch=${ch}&f=playlist.m3u8`)
     expect(cam.popupUrl).toBe(`http://www.high1.com/webcam/pop_webcam.do?ch=${ch}`)
   }
 })
@@ -473,4 +473,14 @@ test('헬멧 착용 기준은 13곳 모두 있고, 필수 6곳·모나용평만 
   expect(optional).toEqual(['yongpyong', 'jisan', 'phoenix', 'wellihilli', 'alpensia', 'oakvalley', 'edenvalley'])
   const rainbow = resorts.filter((r) => r.helmetPolicy!.rainbowRequired).map((r) => r.id)
   expect(rainbow).toEqual(['yongpyong'])
+})
+
+test('하이원 캠은 서울 Worker 중계로 15초 미리보기를 하되 첫 화면은 25초까지 기다린다', () => {
+  const high1 = resorts.find((r) => r.id === 'high1')!
+  for (const cam of high1.cams) {
+    if (cam.type !== 'hls') throw new Error('hls expected')
+    expect(cam.previewOnly).toBe(true)
+    expect(cam.playLimitSec).toBe(15)
+    expect(cam.loadTimeoutSec).toBe(25)
+  }
 })

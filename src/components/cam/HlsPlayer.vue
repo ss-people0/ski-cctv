@@ -4,7 +4,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { previewHlsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
-const props = defineProps<{ url: string; playLimitSec: number; label: string; continuous?: boolean }>()
+// loadTimeoutSec: 첫 화면을 기다리는 시간(없으면 playLimitSec). 원본이 느린 하이원만 길게 준다.
+// maxTotalSec: continuous여도 이만큼 보면 끊는다(켜 둔 채 잊은 화면이 중계 트래픽을 계속 먹지 않게). 없으면 안 끊는다.
+const props = defineProps<{ url: string; playLimitSec: number; label: string; continuous?: boolean; maxTotalSec?: number; loadTimeoutSec?: number }>()
 const emit = defineEmits<{ end: []; error: []; ready: [] }>()
 
 const video = shallowRef<HTMLVideoElement>()
@@ -328,8 +330,15 @@ function startLimit() {
   clearTimer()
   started.value = true
   remaining.value = props.playLimitSec
+  let watchedSec = 0
   timer = setInterval(() => {
     remaining.value -= 1
+    watchedSec += 1
+    if (props.continuous && props.maxTotalSec && watchedSec >= props.maxTotalSec) {
+      clearTimer()
+      emit('end')
+      return
+    }
     if (remaining.value <= 0) {
       if (props.continuous) {
         remaining.value = props.playLimitSec
@@ -344,7 +353,7 @@ function startLimit() {
 onMounted(() => {
   const el = video.value!
   // 로딩이 멈춰도 요청이 계속되지 않게 같은 시간 안에 끊는다.
-  timer = setTimeout(() => emit('error'), props.playLimitSec * 1000)
+  timer = setTimeout(() => emit('error'), (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   document.addEventListener('visibilitychange', stopWhenHidden)
   if (Hls.isSupported()) {
     // 미리보기는 볼 시간만큼만 미리 받는다(continuous 라이브는 hls.js 기본 버퍼 정책).

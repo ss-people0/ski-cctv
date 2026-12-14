@@ -497,6 +497,14 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **주의**: 휘팍은 응답에 기준일이 없어 `sourceDate`가 null → 수집이 멈춰도 화면에 "어제 기준" 경고가 안 뜬다. 손입력이 하루라도 밀리면 어제 값이 그대로 보이므로 `fetchedAt`을 꼭 갱신한다.
 - **오라클 VM**: `-phoenix.timer`는 이제 할 일이 없다. 맥에서 `sudo systemctl disable --now ski-slopes-dispatch-phoenix.timer`로 끄면 Actions 실행 수도 줄어든다(안 꺼도 초록으로 끝나 메일은 없다).
 
+## 2026-12-14 정리: 하이원 서울 Worker 연결 · 곤지암/무주/오투 15초 제한 해제
+
+자세한 내용·측정표·집에서 할 일은 `docs/relay-2026-12-14-high1-seoul-worker.md`.
+- **하이원 = 서울에서 실행되는 Cloudflare Worker**(`relay/worker/wrangler.jsonc` `placement.region aws:ap-northeast-2`, 확인법: 응답 헤더 `cf-placement: remote-ICN`). 15초 미리보기·첫 화면 대기 `loadTimeoutSec 25`. 해외(LA·도쿄)에서는 조각 하나가 25~48초라 못 쓴다. Vercel 중계는 무료 한도 초과로 402라 쓸 수 없다. **이 섹션이 위의 "하이원 새 창 링크" 설명보다 최신이다.**
+- **곤지암·무주·오투 = 오라클 VM**, 15초 제한 해제(continuous) + `liveMaxSec 600`(10분에서 끊김). `HlsPlayer`에 `maxTotalSec`·`loadTimeoutSec` prop.
+- VM 서버(`relay/lib.js`·`relay/vm/server.mjs`)에 목록 3초 캐시·원본 차단기·조각 TTL 60초를 넣었지만 **VM에는 아직 안 올렸다**(SSH가 집 IP에서만 열림) — 올리는 명령은 위 문서에.
+- 차단 원인은 미확정. 하이원 Worker는 캐시·합치기가 없어 원본에 시청자 수만큼 요청이 가므로, 막히면 하이원 `url`을 원본 http로 되돌린다.
+
 ## 2026-12-12 정리: 전체화면(세로↔가로 전환·이동 애니메이션)
 
 사용자 요청: 유튜브처럼 기기 자동회전 설정과 상관없이 가로로 보기 + **세로 일러스트 → 세로 전체화면 → [화면 전환] 가로 전체화면 → [화면 전환] 세로 전체화면 → 뒤로가기 → 세로 일러스트**, 칸↔화면·세로↔가로 이동은 부드럽게, 화면 위에 슬로프 이름·LIVE 표시. 코드는 전부 `src/components/cam/HlsPlayer.vue`(+ `style.css` 맨 아래 규칙 2줄 + 테스트).

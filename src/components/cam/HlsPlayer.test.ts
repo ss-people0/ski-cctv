@@ -288,3 +288,34 @@ test('becoming visible again does not restart a stopped preview', async () => {
 
   expect(player.emitted('end')).toHaveLength(1)
 })
+
+test('continuous live with maxTotalSec still ends once the total watch time is reached', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: { ...PROPS, continuous: true, maxTotalSec: 600 } })
+  await player.get('video').trigger('loadedmetadata')
+
+  vi.advanceTimersByTime(599 * 1000)
+  expect(player.emitted('end')).toBeUndefined() // 15초 구간이 수십 번 이어져도 10분 전까지는 계속 LIVE
+
+  vi.advanceTimersByTime(1000)
+  expect(player.emitted('end')).toHaveLength(1)
+})
+
+test('loadTimeoutSec gives the first frame longer than the preview length before failing', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: { ...PROPS, loadTimeoutSec: 25 } })
+
+  vi.advanceTimersByTime(24_000) // 미리보기는 15초지만 첫 화면은 25초까지 기다린다
+  expect(player.emitted('error')).toBeUndefined()
+
+  vi.advanceTimersByTime(1_000)
+  expect(player.emitted('error')).toHaveLength(1)
+})
+
+test('without loadTimeoutSec the first frame wait stays as long as playLimitSec', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+
+  vi.advanceTimersByTime(15_000)
+  expect(player.emitted('error')).toHaveLength(1)
+})

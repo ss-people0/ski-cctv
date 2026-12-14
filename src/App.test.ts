@@ -208,7 +208,7 @@ test('high1: the hero stops after the 15s preview instead of looping (relay traf
   expect(player.props('continuous')).toBe(false)
   expect(player.props('playLimitSec')).toBe(15)
   // 2026-12-09 원본이 VM을 막아 중계를 빼고 원본 주소를 쓴다(https 페이지에선 새 창으로 열림).
-  expect(player.props('url')).toBe('http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8')
+  expect(player.props('url')).toBe('https://ski-cctv-relay.tjdals3126.workers.dev/api/high1?ch=1&f=playlist.m3u8')
 
   player.vm.$emit('end')
   await app.vm.$nextTick()
