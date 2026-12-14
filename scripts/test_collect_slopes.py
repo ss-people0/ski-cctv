@@ -663,7 +663,7 @@ class ParseOakvalleyTest(unittest.TestCase):
 
 
 class OakvalleyCollectTest(unittest.TestCase):
-    """2026-12-11 정정: 오크밸리 개장 예정일은 12/17(목)(제설 상황 따라 연기 검토). 그전까지 API는 지난 시즌 기본값(전 코스 open)을 준다."""
+    """2026-12-14 정정: 오크밸리 개장 목표일은 12/24(목)(공식 공지 id 3511327). 그전까지 API는 지난 시즌 기본값(전 코스 open)을 준다."""
 
     RESPONSE = {"data": {"groups": [{"levelCategoryValue": "초급", "items": [{"name": "I", "open": True}]}]}}
 
@@ -673,14 +673,14 @@ class OakvalleyCollectTest(unittest.TestCase):
             return oakvalley()
 
     def test_last_season_values_stay_stale_through_the_opening_day(self):
-        before = self.collect(dt.date(2026, 12, 16))
+        before = self.collect(dt.date(2026, 12, 23))
         self.assertEqual(before["status"], "stale")
-        self.assertIn("2026-12-17", before["note"])
-        # 개장 예정일 주간에도 잔여값(전 코스 open)을 '운영 중'으로 올리지 않는다.
-        self.assertEqual(self.collect(dt.date(2026, 12, 17))["status"], "stale")
+        self.assertIn("2026-12-24", before["note"])
+        # 개장 목표일 주간에도 잔여값(전 코스 open)을 '운영 중'으로 올리지 않는다.
+        self.assertEqual(self.collect(dt.date(2026, 12, 24))["status"], "stale")
 
     def test_next_day_uses_the_live_values(self):
-        out = self.collect(dt.date(2026, 12, 18))
+        out = self.collect(dt.date(2026, 12, 25))
         self.assertEqual(out["status"], "ok")
         self.assertEqual(out["slopes"], [{"name": "I", "level": "초급", "day": "OPEN"}])
 

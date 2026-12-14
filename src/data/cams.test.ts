@@ -189,22 +189,23 @@ test('에덴밸리는 12월 1일 공지의 변경된 운영시간(10:00~22:00)�
 })
 
 // 공지 14515(2026-11-26)의 12/11 챔피언. 공식 슬로프 현황 표의 칩 이름('챔피온')에 '개방 예정'이 붙도록 이름을 맞춰 둔다.
-// 2026-12-11 정정: 개장일은 12월 17일(목) 예정(이데일리 12/11 — 제설 상황 따라 연기 검토). 확정 전이라 주간·정설·야간 시작일을 모두 12/17로 맞춘다.
-test('오크밸리는 12월 17일(목) 개장 예정으로 안내하고 주간·정설·야간을 모두 그날부터 켠다', () => {
+// 2026-12-14 정정: 공식 공지(id 3511327)가 개장 목표를 12월 24일(목)로 밝혔다(12/11 이데일리의 12/17 예정·연기 검토를 대체).
+// 확정 전이라 주간·정설·야간 시작일을 모두 12/24로 맞춘다.
+test('오크밸리는 12월 24일(목) 개장 목표로 안내하고 주간·정설·야간을 모두 그날부터 켠다', () => {
   const oakvalley = resorts.find((r) => r.id === 'oakvalley')!
   for (const label of ['주간', '정설', '야간']) {
     const hour = oakvalley.hours!.find((h) => h.label === label)!
-    expect(hour.from).toBe('2026-12-17')
+    expect(hour.from).toBe('2026-12-24')
     expect(hour.off).toBeUndefined()
-    expect(hour.offNote).toBe('12/17부터')
+    expect(hour.offNote).toBe('12/24부터')
   }
   expect(oakvalley.hoursNote).toBeUndefined() // 26/27 시간표가 공지로 확정돼 '지난 시즌 기준' 안내를 뺐다
-  expect(oakvalley.upcoming).toEqual([{ name: '스키장', date: '2026-12-17' }]) // 개장 전 판정·'오픈 예정' 줄이 이 날짜를 쓴다
-  expect(oakvalley.season).toContain('12월 17일(목) 개장 예정')
-  expect(oakvalley.season).toContain('연기 검토')
-  expect(formatUpcoming(oakvalley.upcoming, '2026-12-16')).toEqual(['스키장 12월 17일 오픈 예정'])
+  expect(oakvalley.upcoming).toEqual([{ name: '스키장', date: '2026-12-24' }]) // 개장 전 판정·'오픈 예정' 줄이 이 날짜를 쓴다
+  expect(oakvalley.season).toContain('12월 24일(목) 개장 목표')
+  expect(oakvalley.season).toContain('변경될 수 있음')
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-23')).toEqual(['스키장 12월 24일 오픈 예정'])
   // 개장일이 되면 '오픈 예정' 줄은 저절로 빠진다.
-  expect(formatUpcoming(oakvalley.upcoming, '2026-12-17')).toEqual([])
+  expect(formatUpcoming(oakvalley.upcoming, '2026-12-24')).toEqual([])
 })
 
 // 2026-12-05: 공홈 '슬로프 오픈현황'을 collect_slopes.py가 자동 수집하게 되면서 손입력 noticeOpen을 지웠다.
