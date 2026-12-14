@@ -265,6 +265,9 @@ export interface UpcomingOpening {
   name: string // 슬로프 이름
   date: string // 오픈일 YYYY-MM-DD (KST)
   time?: string // 오픈 시각 HH:MM(공지에 없으면 생략)
+  // 화면에 쓸 때 날짜 대신 보여 줄 문구(예: '12월 3주차'). 공지가 주차까지만 알려 줄 때 쓴다(하이원 3차, 2026-12-15).
+  // date는 그대로 둔다 — '◷ 개방 예정' 칩과 만료 기준(date <= today)·개방 감지가 이 값을 본다.
+  label?: string
 }
 
 // 이 이름이면 슬로프 하나가 아니라 스키장 전체 개장 안내다.
@@ -279,6 +282,7 @@ export interface NightStart {
 // - 오픈 당일부터(date <= today)
 // - 그 전이라도 공식 현황(board)에서 그 슬로프가 개방으로 잡히면 / '스키장'은 개방 슬로프가 하나라도 잡히면
 // '내일/오늘/D-n'은 자정을 넘기면 헷갈리므로 날짜만 쓴다. YYYY-MM-DD 문자열 비교로 충분하다.
+// label이 적힌 항목은 날짜 대신 그 문구를 쓴다(공지가 '12월 3주차'처럼 주차까지만 알려 준 경우).
 export function formatUpcoming(
   items: readonly UpcomingOpening[] | undefined,
   today: string,
@@ -289,8 +293,11 @@ export function formatUpcoming(
   const isOpenNow = (name: string) => (name === RESORT_OPENING ? (live?.openCount ?? 0) > 0 : openNames.has(name))
   return (items ?? [])
     .filter(({ name, date }) => date > today && !isOpenNow(name))
-    .map(({ name, date, time }) => {
-      const when = `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일${time ? ` ${time}` : ''}`
+    .map(({ name, date, time, label }) => {
+      // label이 있으면 날짜 대신 그 문구를 쓴다('제우스Ⅲ 12월 3주차 오픈 예정'). 시각이 있으면 뒤에 붙인다.
+      const when = label
+        ? `${label}${time ? ` ${time}` : ''}`
+        : `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일${time ? ` ${time}` : ''}`
       return `${name} ${when} 오픈 예정`
     })
 }

@@ -122,6 +122,19 @@ test('upcoming opening shows the absolute date (no D-day) and is removed from th
   expect(formatUpcoming([{ name: '스키장', date: '2026-11-28' }], '2026-11-26')).toEqual(['스키장 11월 28일 오픈 예정'])
 })
 
+test('upcoming line uses the label word instead of the date when given (high1 3주차)', () => {
+  const week = [{ name: '제우스Ⅲ', date: '2026-12-20', label: '12월 3주차' }]
+  expect(formatUpcoming(week, '2026-12-15')).toEqual(['제우스Ⅲ 12월 3주차 오픈 예정'])
+  expect(formatUpcoming(week, '2026-12-19')).toEqual(['제우스Ⅲ 12월 3주차 오픈 예정'])
+  expect(formatUpcoming(week, '2026-12-20')).toEqual([]) // 표시가 빠지는 기준(날짜)은 그대로
+  // label이 없는 항목은 기존처럼 날짜로 보여 준다(다른 리조트).
+  expect(formatUpcoming([{ name: '펭귄', date: '2026-12-18' }], '2026-12-15')).toEqual(['펭귄 12월 18일 오픈 예정'])
+  // label + time이면 label 뒤에 시각이 붙는다.
+  expect(formatUpcoming([{ name: '옐로우', date: '2026-12-20', time: '08:30', label: '12월 3주차' }], '2026-12-15')).toEqual([
+    '옐로우 12월 3주차 08:30 오픈 예정',
+  ])
+})
+
 test('upcoming line is removed early once the official feed shows it open', () => {
   const today = '2026-11-26'
   const yellow = [{ name: '옐로우', date: '2026-11-27', time: '08:30' }]
