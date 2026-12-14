@@ -1,13 +1,6 @@
 {
-  "updatedAt": "2026-12-14T20:25:16Z",
+  "updatedAt": "2026-12-14T21:01:04Z",
   "alerts": [
-    {
-      "resortId": "o2",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-14T06:00",
-      "zone": "태백시"
-    },
     {
       "resortId": "yongpyong",
       "kind": "snow",
@@ -21,13 +14,6 @@
       "level": "watch",
       "issuedAt": "2026-12-13T19:30",
       "zone": "평창군산지"
-    },
-    {
-      "resortId": "high1",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-13T19:30",
-      "zone": "정선군산지"
     }
   ]
 }
