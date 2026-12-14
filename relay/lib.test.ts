@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 // @ts-expect-error 중계 코드는 Vercel용 순수 JS 모듈이다
-import { allowOrigin, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
+import { allowOrigin, createByteCache, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
 
 test('only Hi1 cams 1-18 and their own file names are relayed (not an open proxy)', () => {
   expect(upstreamUrl('1', 'playlist.m3u8')).toBe('http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8')
@@ -68,4 +68,24 @@ test('origin guard: 3 blocked calls in a row stop calling the origin for the coo
   expect(touched).toBe(false)
   clock = 60001
   await expect(run('h', async () => 'back')).resolves.toBe('back')
+})
+
+test('byte cache: expires after the TTL, evicts the least recently used when over the byte limit, ignores oversize entries', () => {
+  let clock = 0
+  const cache = createByteCache({ ttlMs: 1000, maxBytes: 10, now: () => clock })
+  const bytes = (n: number) => new Uint8Array(n)
+
+  cache.put('a', bytes(4))
+  cache.put('b', bytes(4))
+  expect(cache.get('a')).not.toBeNull() // a를 써서 b가 가장 오래 안 쓴 것이 된다
+  cache.put('c', bytes(4)) // 합계 12 > 10 → b가 밀려난다
+  expect(cache.get('b')).toBeNull()
+  expect(cache.get('a')).not.toBeNull()
+  expect(cache.get('c')).not.toBeNull()
+
+  cache.put('big', bytes(11)) // 한도보다 큰 것은 아예 안 담는다
+  expect(cache.get('big')).toBeNull()
+
+  clock = 1001
+  expect(cache.get('a')).toBeNull() // TTL 지남
 })

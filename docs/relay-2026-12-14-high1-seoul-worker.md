@@ -46,6 +46,13 @@ ssh -i ~/.ssh/ski-relay-ed25519 opc@168.110.4.96 'sudo install -m 644 /tmp/lib.j
 - **집에서 같이 할 것**: 한국 네트워크에서 하이원 조각 받는 시간 재기:
   `curl -s -H "Origin: https://ss-people0.github.io" -o /dev/null -w "%{time_total}\n" "https://ski-cctv-relay.tjdals3126.workers.dev/api/high1?ch=7&f=<media_...ts>"` (조각 이름은 playlist → chunklist에서 얻는다).
 
+## 2026-12-14 밤 추가: Worker 캐시·합치기 (운영 적용)
+- `relay/worker/index.js`의 하이원: 재생 목록 3초·조각 60초(24MB) 메모리 캐시 + 같은 조각 동시 요청은 원본에 한 번만(`X-Relay-Cache: hit|miss|shared`). 첫 시청자는 받는 대로 흘려보내고(tee) 완성본만 뒤에서 복사한다.
+- 시험(시험용 Worker): 같은 조각 재요청 1.8초(hit), 동시 요청 1건은 `shared`, 처음 받는 시간은 캐시 유무와 차이 없음(캐시 6.2~9.9초 vs 없음 8.4~11.8초).
+- **한계**: 캐시는 Worker 인스턴스별이라 연달아 요청해도 `miss`가 나올 수 있다(인스턴스가 여러 개일 때). 확실히 하려면 Durable Objects.
+- **원본 속도는 시간대별로 편차가 크다**: 같은 서울 배치에서 조각 하나가 2.3~5.7초였다가 6~12초(한 번 17초)까지 나왔다. 첫 화면 대기 25초는 이 편차 때문.
+- 이 변경은 VM 서버와 무관하게 Worker 배포(`cd relay/worker && npx wrangler deploy`)만으로 적용된다(wrangler 로그인 필요: `npx wrangler login`).
+
 ## 위험 · 모르는 것
 - Worker는 캐시·합치기가 없어 **시청자 수만큼 하이원 원본에 요청이 간다**(snowpan과 같은 구조). 15초 미리보기라 지금은 부담이 작지만, 도쿄 VM이 막혔던 이유가 확정이 아니라 **Cloudflare 서울 IP도 막힐 수 있다.** 막히면 하이원 캠 url을 원본 http로 되돌려 새 창 링크로.
 - 서울 배치여도 조각이 7~9초 걸린 때가 있다(원본이 느린 날 최대 13초) → 15초 미리보기 도중 끊김 가능, 첫 화면 대기는 25초로 늘렸다.

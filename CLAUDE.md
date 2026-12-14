@@ -503,7 +503,8 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **하이원 = 서울에서 실행되는 Cloudflare Worker**(`relay/worker/wrangler.jsonc` `placement.region aws:ap-northeast-2`, 확인법: 응답 헤더 `cf-placement: remote-ICN`). 15초 미리보기·첫 화면 대기 `loadTimeoutSec 25`. 해외(LA·도쿄)에서는 조각 하나가 25~48초라 못 쓴다. Vercel 중계는 무료 한도 초과로 402라 쓸 수 없다. **이 섹션이 위의 "하이원 새 창 링크" 설명보다 최신이다.**
 - **곤지암·무주·오투 = 오라클 VM**, 15초 제한 해제(continuous) + `liveMaxSec 600`(10분에서 끊김). `HlsPlayer`에 `maxTotalSec`·`loadTimeoutSec` prop.
 - VM 서버(`relay/lib.js`·`relay/vm/server.mjs`)에 목록 3초 캐시·원본 차단기·조각 TTL 60초를 넣었지만 **VM에는 아직 안 올렸다**(SSH가 집 IP에서만 열림) — 올리는 명령은 위 문서에.
-- 차단 원인은 미확정. 하이원 Worker는 캐시·합치기가 없어 원본에 시청자 수만큼 요청이 가므로, 막히면 하이원 `url`을 원본 http로 되돌린다.
+- 하이원 Worker는 재생 목록 3초·조각 60초 **인스턴스 메모리 캐시 + 동시 요청 합치기**를 한다(`X-Relay-Cache` 헤더, 인스턴스가 여럿이면 일부는 `miss`).
+- 차단 원인은 미확정. 하이원 Worker는 캐시가 인스턴스별이라 완전한 합치기는 아니어서 원본에 시청자 수만큼 요청이 가므로, 막히면 하이원 `url`을 원본 http로 되돌린다.
 
 ## 2026-12-12 정리: 전체화면(세로↔가로 전환·이동 애니메이션)
 

@@ -9,7 +9,7 @@
 // 실패할 수 있다. 그래서 fetch()를 먼저 시도하고, 실패하면 cloudflare:sockets로 직접
 // HTTP/1.1 요청을 보내 응답을 흘려보낸다. (테스트용으로 &via=socket|fetch를 붙여 한쪽만 쓸 수 있다.)
 import { connect } from 'cloudflare:sockets'
-import { FETCH_OPTS, corsHeaders, rewritePlaylist as high1Playlist, upstreamUrl as high1Url } from '../lib.js'
+import { FETCH_OPTS, corsHeaders, createByteCache, createTextCache, rewritePlaylist as high1Playlist, upstreamUrl as high1Url } from '../lib.js'
 import { rewritePlaylist as konjiamPlaylist, upstreamUrl as konjiamUrl } from '../konjiam.js'
 import { MUJU_PAGE, extractStream, rewritePlaylist as mujuPlaylist, upstreamUrl as mujuUrl } from '../muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, rewritePlaylist as o2Playlist, upstreamUrl as o2Url } from '../o2.js'
@@ -49,8 +49,9 @@ function m3u8(body, cors) {
   return new Response(body, { headers: { ...cors, ...M3U8_HEADERS } })
 }
 
-function segment(stream, cors, maxAge = 60) {
-  return new Response(stream, { headers: { ...cors, ...SEGMENT_HEADERS, 'Cache-Control': `public, s-maxage=${maxAge}, max-age=${maxAge}` } })
+function segment(stream, cors, maxAge = 60, how) {
+  const tag = how ? { 'X-Relay-Cache': how, 'Access-Control-Expose-Headers': 'X-Relay-Cache' } : {}
+  return new Response(stream, { headers: { ...cors, ...SEGMENT_HEADERS, ...tag, 'Cache-Control': `public, s-maxage=${maxAge}, max-age=${maxAge}` } })
 }
 
 /** &via=fetch|socket 이면 그 방법만 쓴다(배포 후 두 방식을 각각 확인할 때만 씀). */
@@ -291,22 +292,84 @@ async function handleDiag(url, request, cors) {
 
 // ───────────────────────── 경로별 처리 ─────────────────────────
 
-async function handleHigh1(url, cors) {
+// 하이원 캐시(같은 Worker 인스턴스 안에서만 공유된다 — shortcut: 인스턴스가 여러 개면 일부 요청은 못 맞춘다, 시청자가 몰리면 Durable Objects로).
+// 목록은 3초, 조각은 60초 기억하고 같은 요청이 동시에 오면 원본에는 한 번만 간다. 첫 시청자는 받는 대로 흘려보낸다(첫 화면이 늦어지지 않게).
+const high1Playlists = createTextCache({ ttlMs: 3000, staleMs: 30000 })
+const high1Segments = createByteCache({ ttlMs: 60_000, maxBytes: 24 * 1024 * 1024 }) // 인스턴스 메모리 128MB 안에서
+const high1Inflight = new Map() // 조각 key -> Promise<Uint8Array>(받는 중)
+
+async function readAll(stream) {
+  const chunks = []
+  let size = 0
+  const reader = stream.getReader()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    size += value.length
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const chunk of chunks) {
+    out.set(chunk, at)
+    at += chunk.length
+  }
+  return out
+}
+
+function high1Fetch(url, src) {
+  return upstreamFetch(src, { headers: { Referer: 'http://www.high1.com/' }, signal: AbortSignal.timeout(8000), via: viaMode(url) })
+}
+
+async function handleHigh1(url, cors, ctx) {
   const ch = url.searchParams.get('ch')
   const f = url.searchParams.get('f')
   const src = high1Url(ch, f)
   if (!src) return new Response('not allowed', { status: 400, headers: cors })
 
+  if (f.endsWith('.m3u8')) {
+    try {
+      const text = await high1Playlists(`${ch}|${f}`, async () => {
+        const upstream = await high1Fetch(url, src)
+        if (!upstream.ok) throw Object.assign(new Error('upstream error'), { status: upstream.status })
+        return upstream.text()
+      })
+      return m3u8(high1Playlist(text, ch), cors)
+    } catch (error) {
+      return error?.status ? new Response('upstream error', { status: error.status, headers: cors }) : upstreamFail(cors, url, error)
+    }
+  }
+
+  const key = `${ch}|${f}`
+  const cached = high1Segments.get(key)
+  if (cached) return segment(cached, cors, 60, 'hit')
+  const pending = high1Inflight.get(key)
+  if (pending) {
+    try {
+      return segment(await pending, cors, 60, 'shared')
+    } catch {
+      // 받던 쪽이 실패했으면 아래에서 직접 받는다
+    }
+  }
+
   let upstream
   try {
-    upstream = await upstreamFetch(src, { headers: { Referer: 'http://www.high1.com/' }, signal: AbortSignal.timeout(8000), via: viaMode(url) })
+    upstream = await high1Fetch(url, src)
   } catch (error) {
     return upstreamFail(cors, url, error)
   }
   if (!upstream.ok) return new Response('upstream error', { status: upstream.status, headers: cors })
 
-  if (f.endsWith('.m3u8')) return m3u8(high1Playlist(await upstream.text(), ch), cors)
-  return segment(upstream.body, cors, 60)
+  const [toViewer, toCache] = upstream.body.tee()
+  const filled = readAll(toCache).then((buf) => {
+    high1Segments.put(key, buf)
+    return buf
+  })
+  high1Inflight.set(key, filled)
+  const done = filled.finally(() => high1Inflight.delete(key))
+  done.catch(() => {}) // 실패는 위 'shared' 쪽에서 처리한다
+  ctx?.waitUntil(done)
+  return segment(toViewer, cors, 60, 'miss')
 }
 
 async function handleKonjiam(url, cors) {
@@ -409,14 +472,14 @@ async function handleO2(url, cors) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, _env, ctx) {
     const url = new URL(request.url)
     const cors = corsHeaders(request.headers.get('origin'))
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: cors })
 
     switch (url.pathname.replace(/\/+$/, '')) {
       case '/api/high1':
-        return handleHigh1(url, cors)
+        return handleHigh1(url, cors, ctx)
       case '/api/konjiam':
         return handleKonjiam(url, cors)
       case '/api/muju':

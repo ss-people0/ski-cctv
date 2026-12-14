@@ -137,6 +137,38 @@ export function createTextCache({ ttlMs, staleMs, now = Date.now }) {
   }
 }
 
+/** 바이트 캐시(조각용): ttlMs가 지나면 버리고, 합계가 maxBytes를 넘으면 오래 안 쓴 것부터 버린다. */
+export function createByteCache({ ttlMs, maxBytes, now = Date.now }) {
+  const entries = new Map() // key -> { buf, at }
+  let bytes = 0
+  const drop = (key) => {
+    const entry = entries.get(key)
+    if (!entry) return
+    entries.delete(key)
+    bytes -= entry.buf.length
+  }
+  return {
+    get(key) {
+      const entry = entries.get(key)
+      if (!entry) return null
+      if (now() - entry.at > ttlMs) {
+        drop(key)
+        return null
+      }
+      entries.delete(key) // 최근에 쓴 것을 맨 뒤로(LRU)
+      entries.set(key, entry)
+      return entry.buf
+    },
+    put(key, buf) {
+      if (buf.length > maxBytes) return
+      drop(key)
+      entries.set(key, { buf, at: now() })
+      bytes += buf.length
+      while (bytes > maxBytes && entries.size > 0) drop(entries.keys().next().value)
+    },
+  }
+}
+
 /**
  * 원본 보호 차단기: 같은 원본(host)이 maxFails번 연속 막히면(403·429·5xx·시간 초과) cooldownMs 동안 아예 부르지 않는다.
  * 404·400은 정상 흐름(지나간 조각·만료 토큰)이라 세지 않는다. 한 번 성공하면 처음으로 돌아간다.
