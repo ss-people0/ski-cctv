@@ -502,9 +502,9 @@ export const resorts: readonly Resort[] = [
     upcoming: [{ name: '스키장', date: '2026-12-12' }], // 공지 10772(2026-12-10) 재개장
     note: '방송이 새로 시작되면 videoId가 바뀔 수 있다. 채널: UCrmFQpznvkrLQSjJG1wGdGg',
     cams: [
-      // 2026-12-03 교체: hU6FtSnVEyw 방송이 종료되어(재생 오류) 알펜시아리조트 공식 채널의 새 라이브 kE62d_yM-t8로 바꿨다.
-      // 이전 이력: IBGo-_Y3-g4 종료 → 2026-11-24 11:11 UTC 시작한 hU6FtSnVEyw → 2026-12-03 종료.
-      { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'kE62d_yM-t8' },
+      // 2026-12-14 교체: kE62d_yM-t8 방송 종료되어 새 라이브 mNElgJ0XYTU로 교체.
+      // 이전 이력: IBGo-_Y3-g4 종료 → 2026-11-24 11:11 UTC 시작한 hU6FtSnVEyw → 2026-12-03 kE62d_yM-t8 → 2026-12-14 종료·mNElgJ0XYTU.
+      { id: 'alpensia-live', name: '알펜시아 실시간', type: 'youtube', status: 'active', videoId: 'mNElgJ0XYTU' },
     ],
   },
 
