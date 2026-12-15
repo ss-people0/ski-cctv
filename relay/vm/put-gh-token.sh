@@ -13,7 +13,7 @@ case "$token" in
     ;;
 esac
 
-printf 'Authorization: Bearer %s\n' "$token" | ssh -i "$HOME/.ssh/ski-relay-ed25519" -o IdentitiesOnly=yes opc@168.110.4.96 \
+printf 'Authorization: Bearer %s\n' "$token" | ssh -i "$HOME/.ssh/ski-relay-ed25519" -o IdentitiesOnly=yes opc@168.110.45.62 \
   'sudo install -d -m 700 /etc/ski-relay && sudo tee /etc/ski-relay/gh-header >/dev/null && sudo chmod 600 /etc/ski-relay/gh-header && echo 서버에 저장됨'
 
 printf '' | pbcopy

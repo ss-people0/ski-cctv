@@ -62,7 +62,7 @@ const HIGH1_PLAY_LIMIT_SEC = 15;
 // (relay/worker/wrangler.jsonc의 placement region — 해외에서는 조각 하나가 25~48초라 10초 안에 못 받고, 서울 배치는 2~6초). 15초 미리보기(previewOnly)는 그대로.
 const HIGH1_RELAY = 'https://ski-cctv-relay.tjdals3126.workers.dev/api/high1';
 // (옛 방식) VM 중계로 되돌리려면 url을 `${RELAY}/high1?ch=N&f=playlist.m3u8`로.
-const RELAY = 'https://168-110-4-96.sslip.io/api';
+const RELAY = 'https://168-110-45-62.sslip.io/api';
 // 곤지암·무주·오투도 같은 중계(relay/api/konjiam·muju·o2.js)로 http 원본을 https로 받는다.
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;

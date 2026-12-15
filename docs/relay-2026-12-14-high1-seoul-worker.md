@@ -36,9 +36,9 @@
 VM의 22번 포트가 집 IP에서만 열려 있다. 집 와이파이에서:
 ```
 cd ~/Desktop/playground/ski-cctv/relay
-ssh -i ~/.ssh/ski-relay-ed25519 opc@168.110.4.96 'sudo cp -a /opt/ski-relay /home/opc/ski-relay-backup'
-scp -i ~/.ssh/ski-relay-ed25519 lib.js vm/server.mjs opc@168.110.4.96:/tmp/
-ssh -i ~/.ssh/ski-relay-ed25519 opc@168.110.4.96 'sudo install -m 644 /tmp/lib.js /tmp/server.mjs /opt/ski-relay/ && sudo systemctl restart ski-relay && curl -s 127.0.0.1:3000/health'
+ssh -i ~/.ssh/ski-relay-ed25519 opc@168.110.45.62 'sudo cp -a /opt/ski-relay /home/opc/ski-relay-backup'
+scp -i ~/.ssh/ski-relay-ed25519 lib.js vm/server.mjs opc@168.110.45.62:/tmp/
+ssh -i ~/.ssh/ski-relay-ed25519 opc@168.110.45.62 'sudo install -m 644 /tmp/lib.js /tmp/server.mjs /opt/ski-relay/ && sudo systemctl restart ski-relay && curl -s 127.0.0.1:3000/health'
 ```
 - 되돌리기: `/home/opc/ski-relay-backup`의 파일을 `/opt/ski-relay/`에 다시 복사 → `sudo systemctl restart ski-relay`.
 - **올리기 전까지**: 곤지암·무주·오투는 목록 캐시·차단기 없이 10분 라이브가 돈다(기존 서버도 조각 캐시·동시요청 합치기는 있다).

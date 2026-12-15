@@ -10,7 +10,7 @@ import sys, os
 import paramiko
 
 KEY = os.path.expanduser("~/.ssh/ski-relay-ed25519")  # 저장소 밖(2026-12-01 열쇠 교체, 옛 RSA 열쇠는 폐기)
-HOST = "168.110.4.96"
+HOST = "168.110.45.62"
 USER = "opc"
 
 

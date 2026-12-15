@@ -1,6 +1,6 @@
 #!/bin/bash
 # 공인 HTTPS 경로에서 4개 리조트 실측 (외부 클라이언트 관점)
-B=https://168-110-4-96.sslip.io/api
+B=https://168-110-45-62.sslip.io/api
 TSBYTE() { od -An -tx1 -N1 "$1" | tr -d ' \n'; }
 
 # $1 label, $2 첫 playlist 경로, $3 두 번째 단계가 필요한지(master|media)

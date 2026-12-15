@@ -4,7 +4,7 @@
 같은 경로·허용 목록(`relay/lib.js`·`konjiam.js`·`muju.js`·`o2.js`)을 그대로 쓴다.
 
 - 서버: Oracle Cloud `VM.Standard.E2.1.Micro` (ap-tokyo-1, CPU 1/8코어), Oracle Linux 9.8, RAM 498MB + 스왑 1.5GB
-- 공인 IP: `168.110.4.96` · 주소: `https://168-110-4-96.sslip.io` (Caddy가 Let's Encrypt 인증서 자동 발급·갱신)
+- 공인 IP: `168.110.45.62` · 주소: `https://168-110-45-62.sslip.io` (Caddy가 Let's Encrypt 인증서 자동 발급·갱신)
 - Node 22.23.5 `/usr/local/bin/node`, Caddy 2.11.9 `/usr/local/bin/caddy` (둘 다 수동 설치 — 패키지 자동 업데이트 없음, 2026-12-01 갱신. 백업: `node.bak-22.14.0`·`caddy.bak-2.9.1`)
 
 ## 경로
@@ -79,8 +79,8 @@ sudo systemctl status ski-relay
 journalctl -u ski-relay -n 50 --no-pager
 
 # 중계 확인
-curl -s https://168-110-4-96.sslip.io/health
-curl -s "https://168-110-4-96.sslip.io/api/high1?ch=1&f=playlist.m3u8"
+curl -s https://168-110-45-62.sslip.io/health
+curl -s "https://168-110-45-62.sslip.io/api/high1?ch=1&f=playlist.m3u8"
 curl -s "http://127.0.0.1:3000/api/_diag?r=konjiam&cam=cam01&f=playlist.m3u8"  # VM 안에서만(밖에서는 404)
 
 # Caddy (인증서는 자동 발급·갱신)
@@ -97,7 +97,7 @@ sudo setsebool -P httpd_can_network_connect 1
 
 - `server.mjs` — 중계 서버 본체(위 경로 전부)
 - `ski-relay.service`, `caddy.service` — systemd 유닛
-- `Caddyfile` — `168-110-4-96.sslip.io` → `127.0.0.1:3000` (flush_interval -1로 HLS 지연 없이 흘려보냄)
+- `Caddyfile` — `168-110-45-62.sslip.io` → `127.0.0.1:3000` (flush_interval -1로 HLS 지연 없이 흘려보냄)
 - `setup-services.sh` — 유닛 설치·시작(1회용)
 - `ssh.py` — SSH/SFTP 도우미(열쇠는 저장소 밖 `~/.ssh/ski-relay-ed25519`)
 - `ski-alerts-dispatch.service`·`ski-alerts-dispatch.timer` — 5분 수집 신호(위 섹션), `put-gh-token.sh` — 그 토큰을 서버로 옮기는 스크립트
