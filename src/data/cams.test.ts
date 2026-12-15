@@ -329,7 +329,7 @@ test('하이원 채널 1~18은 id·원본 주소·팝업 번호가 서로 맞는
     const ch = cam.id.replace('high1-ch', '')
     expect(cam.type).toBe('hls')
     if (cam.type !== 'hls') continue
-    expect(cam.url).toBe(`https://ski-cctv-relay.tjdals3126.workers.dev/api/high1?ch=${ch}&f=playlist.m3u8`)
+    expect(cam.url).toBe(`https://168-110-45-62.sslip.io/api/high1?ch=${ch}&f=playlist.m3u8`)
     expect(cam.popupUrl).toBe(`http://www.high1.com/webcam/pop_webcam.do?ch=${ch}`)
   }
 })

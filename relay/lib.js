@@ -170,6 +170,51 @@ export function createByteCache({ ttlMs, maxBytes, now = Date.now }) {
 }
 
 /**
+ * 캠 수문장(하이원용): 원본에는 "동시에 켜진 서로 다른 캠 수"만큼의 요청이 가므로 그 수를 막는다.
+ * - 이미 켜진 캠(activeMs 안에 요청이 있었던 캠)은 시청자가 늘어도 요청이 늘지 않으니 항상 통과.
+ * - 새 캠은 maxCams를 넘으면 거절(full), 원본이 느려졌다는 신호(차단 전조)가 있으면 pauseMs 동안 거절(paused).
+ * - noteDownload: 원본에서 조각을 받은 속도가 slowBytesPerSec 미만인 일이 slowStreak번 이어지면 쉰다.
+ */
+export function createCamGovernor({ maxCams = 5, activeMs = 60_000, slowBytesPerSec = 300_000, slowStreak = 2, pauseMs = 5 * 60_000, now = Date.now } = {}) {
+  const seen = new Map() // cam -> 마지막 요청 시각
+  let slow = 0
+  let pausedUntil = 0
+  const prune = () => {
+    const t = now()
+    for (const [cam, at] of seen) if (t - at > activeMs) seen.delete(cam)
+  }
+  return {
+    admit(cam) {
+      prune()
+      if (seen.has(cam)) {
+        seen.set(cam, now())
+        return { ok: true }
+      }
+      if (now() < pausedUntil) return { ok: false, reason: 'paused' }
+      if (seen.size >= maxCams) return { ok: false, reason: 'full' }
+      seen.set(cam, now())
+      return { ok: true }
+    },
+    noteDownload(bytes, ms) {
+      const bytesPerSec = bytes / Math.max(ms / 1000, 0.001)
+      if (bytesPerSec >= slowBytesPerSec) {
+        slow = 0
+        return
+      }
+      slow += 1
+      if (slow >= slowStreak) {
+        pausedUntil = now() + pauseMs
+        slow = 0
+      }
+    },
+    get active() {
+      prune()
+      return seen.size
+    },
+  }
+}
+
+/**
  * 원본 보호 차단기: 같은 원본(host)이 maxFails번 연속 막히면(403·429·5xx·시간 초과) cooldownMs 동안 아예 부르지 않는다.
  * 404·400은 정상 흐름(지나간 조각·만료 토큰)이라 세지 않는다. 한 번 성공하면 처음으로 돌아간다.
  */

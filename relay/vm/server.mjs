@@ -10,7 +10,7 @@
 // VM 메모리가 498MB뿐이라 .ts 세그먼트만 인메모리에 64MB까지(FIFO-LRU, TTL 45초) 담고,
 // 같은 세그먼트를 동시에 여러 명이 요청하면 원본에는 한 번만 가도록 in-flight Promise를 공유한다.
 import http from 'node:http'
-import { FETCH_OPTS, corsHeaders, createOriginGuard, createTextCache, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
+import { FETCH_OPTS, corsHeaders, createCamGovernor, createOriginGuard, createTextCache, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
 import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
 import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
@@ -30,7 +30,13 @@ const MAX_SEGMENT_BYTES = 8 * 1024 * 1024 // 이보다 큰 조각은 캐시하�
 const HIGH1_SEGMENT_TIMEOUT_MS = 25_000 // 하이원 조각 대기 상한(기본 9초에서 늘림)
 // 하이원 조각을 동시에 몇 구간으로 받을지(1이면 나누지 않음). 2026-12-08 VM에서 실측한 조각(약 4.1MB) 수신 시간:
 // 1구간 29.5초 · 4구간 8.8초 · 6구간 6.1초 · 8구간 4.2초 — 조각이 10초 분량이라 4는 여유가 없고 8은 원본에 연결을 너무 많이 연다.
-const HIGH1_PARTS = Math.max(1, Math.min(8, Number(process.env.HIGH1_PARTS) || 6))
+// 2026-12-15 새 IP에서는 연결 1개로도 조각이 2.9~8.7초에 온다(옛 IP는 연결당 140~220KB/s로 쓰로틀됐다) → 기본 1(시청자 1명과 같은 방식, HEAD도 안 보낸다).
+// 느려지면 서버 코드를 고치지 않고 환경변수 HIGH1_PARTS=4~6으로 올린다.
+const HIGH1_PARTS = Math.max(1, Math.min(8, Number(process.env.HIGH1_PARTS) || 1))
+const HIGH1_PLAYLIST_TTL_MS = 8 * 1000 // 하이원 재생 목록은 시청자 1명이 받는 주기(약 10초)에 맞춘다
+const HIGH1_MAX_CAMS = Math.max(1, Number(process.env.HIGH1_MAX_CAMS) || 5) // 동시에 켜지는 서로 다른 하이원 캠 상한
+const high1Playlists = createTextCache({ ttlMs: HIGH1_PLAYLIST_TTL_MS, staleMs: PLAYLIST_STALE_MS })
+const high1Cams = createCamGovernor({ maxCams: HIGH1_MAX_CAMS })
 const MAX_UPSTREAM = 6 // 원본에 동시에 열어 두는 요청 수(메모리 상한)
 const MUJU_TOKEN_TTL_MS = 5 * 60 * 1000
 const O2_FILE_TTL_MS = 10 * 60 * 1000
@@ -272,11 +278,22 @@ async function handleHigh1(url) {
   if (!src) return badRequest()
   const headers = { Referer: 'http://www.high1.com/' }
 
+  // 새 캠이 동시 상한을 넘거나 원본이 느려진 직후(차단 전조)면 원본에 가기 전에 돌려보낸다. 이미 켜진 캠은 항상 통과.
+  const gate = high1Cams.admit(ch)
+  if (!gate.ok) return { status: 503, headers: { ...TEXT_HEADERS, 'Retry-After': '30' }, body: `busy (${gate.reason})` }
+
   if (f.endsWith('.m3u8')) {
-    return m3u8(high1Playlist(await playlistCache(`high1|${ch}|${f}`, () => fetchText(src, { headers })), ch))
+    return m3u8(high1Playlist(await high1Playlists(`high1|${ch}|${f}`, () => fetchText(src, { headers })), ch))
   }
   // 하이원 원본이 느려 조각(≈3.7MB)이 10초를 넘기는 날이 있다(2026-12-08 실측 3~13초) → 조각만 25초까지 기다린다.
-  return segmentResponse(await segment(`high1|${ch}|${f}`, () => fetchBufferRanged(src, { headers, timeout: HIGH1_SEGMENT_TIMEOUT_MS })))
+  return segmentResponse(
+    await segment(`high1|${ch}|${f}`, async () => {
+      const started = Date.now()
+      const buf = await fetchBufferRanged(src, { headers, timeout: HIGH1_SEGMENT_TIMEOUT_MS })
+      high1Cams.noteDownload(buf.length, Date.now() - started) // 느린 응답이 이어지면 새 캠을 잠시 쉰다
+      return buf
+    }),
+  )
 }
 
 async function handleKonjiam(url) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 // @ts-expect-error 중계 코드는 Vercel용 순수 JS 모듈이다
-import { allowOrigin, createByteCache, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
+import { allowOrigin, createByteCache, createCamGovernor, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
 
 test('only Hi1 cams 1-18 and their own file names are relayed (not an open proxy)', () => {
   expect(upstreamUrl('1', 'playlist.m3u8')).toBe('http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8')
@@ -88,4 +88,32 @@ test('byte cache: expires after the TTL, evicts the least recently used when ove
 
   clock = 1001
   expect(cache.get('a')).toBeNull() // TTL 지남
+})
+
+test('cam governor: caps distinct cams, always lets running cams through, frees idle cams, and pauses new cams after repeated slow downloads', () => {
+  let clock = 0
+  const gov = createCamGovernor({ maxCams: 2, activeMs: 60_000, slowBytesPerSec: 300_000, slowStreak: 2, pauseMs: 300_000, now: () => clock })
+
+  expect(gov.admit('1').ok).toBe(true)
+  expect(gov.admit('2').ok).toBe(true)
+  expect(gov.admit('3')).toEqual({ ok: false, reason: 'full' }) // 세 번째 새 캠은 거절
+  expect(gov.admit('1').ok).toBe(true) // 켜진 캠은 시청자가 늘어도 통과
+  expect(gov.active).toBe(2)
+
+  clock = 61_000 // 1분 넘게 아무도 안 본 캠은 자리를 비운다
+  expect(gov.active).toBe(0)
+  expect(gov.admit('3').ok).toBe(true)
+
+  gov.noteDownload(3_800_000, 2_000) // 빠름: 연속 느림이 끊긴다
+  gov.noteDownload(3_800_000, 30_000) // 느림 1번(127KB/s)
+  gov.noteDownload(3_800_000, 2_000) // 빠름 → 처음부터
+  gov.noteDownload(3_800_000, 30_000)
+  expect(gov.admit('4').ok).toBe(true) // 느림이 이어지지 않아 아직 안 쉰다
+  gov.noteDownload(3_800_000, 30_000) // 느림이 2번 연속
+  clock += 1000
+  expect(gov.admit('5')).toEqual({ ok: false, reason: 'paused' }) // 새 캠은 쉼
+  expect(gov.admit('3').ok).toBe(true) // 켜진 캠은 계속
+
+  clock += 300_001
+  expect(gov.admit('5').ok).toBe(true) // 쉬는 시간이 끝나면 다시 받는다
 })
