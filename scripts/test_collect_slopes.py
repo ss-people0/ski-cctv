@@ -784,6 +784,17 @@ class StickOpenTest(unittest.TestCase):
         new = self.high1([{"name": "아폴로Ⅵ", "day": "OPEN", "night": "CLOSE"}])
         self.assertEqual(stick_open(new, prev, dt.date(2026, 12, 19), "high1")["slopes"][0], {"name": "아폴로Ⅵ", "day": "OPEN", "night": "CLOSE"})
 
+    # 2026-12-15: 강촌 팬더 — 12/14 공지로 래빗만 운영, 공식 API는 팬더 CLOSE. stick_open이 12/13의 OPEN을 붙잡지 않게 한다.
+    def gangchon(self, slopes):
+        return {"id": "gangchon", "status": "ok", "sourceDate": "2026-12-15", "slopes": slopes}
+
+    def test_gangchon_panda_takes_official_close_while_rabbit_stays_open(self):
+        prev = self.gangchon([{"name": "팬더", "day": "OPEN", "night": "CLOSE"}, {"name": "래빗", "day": "OPEN", "night": "CLOSE"}])
+        new = self.gangchon([{"name": "팬더", "day": "CLOSE", "night": "CLOSE"}, {"name": "래빗", "day": "OPEN", "night": "CLOSE"}])
+        out = stick_open(new, prev, dt.date(2026, 12, 15), "gangchon")["slopes"]
+        self.assertEqual(out[0], {"name": "팬더", "day": "CLOSE", "night": "CLOSE", "suspended": True})
+        self.assertEqual(out[1], {"name": "래빗", "day": "OPEN", "night": "CLOSE"})
+
     def test_suspended_list_is_per_resort(self):
         prev = {"id": "yongpyong", "status": "ok", "slopes": [{"name": "아폴로Ⅵ", "day": "OPEN"}]}
         new = {"id": "yongpyong", "status": "ok", "slopes": [{"name": "아폴로Ⅵ", "day": "CLOSE"}]}

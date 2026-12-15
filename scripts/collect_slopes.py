@@ -1518,7 +1518,9 @@ LIVE_STATUS_RESORTS = {"vivaldi", "wellihilli"}
 # 전부 CLOSE로 돌아가도 그날 현황은 열린 채 남는다. 목록에 있는 슬로프만 유지하지 않고 공식 값을 그대로 쓰며, 닫혀 있으면 행에 `suspended: true`를 붙인다.
 # → slopes.json을 읽는 현황 카드(빨간 임시중단)와 슬로프 네비(닫힘) 둘 다 같은 값을 본다. 공식 표가 OPEN으로 바뀌면 이 목록을 안 고쳐도 그날 저절로 열린다.
 # 재개된 뒤 시간이 지나면 이름만 지운다. (하이원 아폴로Ⅵ: 이상기온으로 12/8~, 공식 표는 CLOSE인데 stick_open이 어제의 OPEN을 붙잡아 '운영중'으로 떴다.)
-SUSPENDED_SLOPES: dict[str, tuple[str, ...]] = {"high1": ("아폴로Ⅵ",)}
+SUSPENDED_SLOPES: dict[str, tuple[str, ...]] = {"high1": ("아폴로Ⅵ",), "gangchon": ("팬더",)}
+# 2026-12-15: 강촌 팬더 — 12/14 공식 공지(「26/27 동계시즌 슬로프 운영 변경 안내」)로 '래빗(A리프트)만 운영'으로 바뀌었고
+# 공식 API도 팬더 CLOSE를 준다. stick_open이 12/13의 OPEN을 붙잡아 '운영 중'으로 뜨던 것을 이 목록으로 바로잡는다.
 
 
 def _is_this_season(entry: dict[str, Any], today: dt.date) -> bool:
