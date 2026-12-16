@@ -885,13 +885,15 @@ export const resorts: readonly Resort[] = [
     ],
     emergency: [{ label: '리조트 대표', tels: ['033-730-3500'] }],
     // 2026-12-16 추가: KT CDN 공식 HTTPS HLS 5개. 원본이 CORS `*`라 중계 서버 없이 브라우저에서 바로 받는다(용평과 같은 라이브 형식).
+    // 채널 이름은 오크밸리 공식 「실시간 웹캠/날씨」 페이지(oakvalley.co.kr/ski/introduction/realtime)가 영상에 붙인 이름 그대로다
+    // (ch1 스노우파크 옥탑 · ch2 플라워 정상 · ch3 I · ch4 F · ch5 G).
     note: 'KT CDN 직접 HLS 5개(중계 불필요, CORS `*`). 2026-12-16 확인.',
     cams: [
       { id: 'oakvalley-ch1', name: '스노우파크 옥탑', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
-      { id: 'oakvalley-ch5', name: 'I 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
-      { id: 'oakvalley-ch4', name: 'G 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
-      { id: 'oakvalley-ch3', name: 'F 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch3.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'oakvalley-ch2', name: '플라워 정상', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch2.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
+      { id: 'oakvalley-ch3', name: 'I 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch3.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
+      { id: 'oakvalley-ch4', name: 'F 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
+      { id: 'oakvalley-ch5', name: 'G 슬로프 전경', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
     ],
   },
 
