@@ -500,19 +500,23 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="player">
-    <video
-      ref="video"
-      tabindex="0"
-      :aria-label="label"
-      autoplay
-      muted
-      playsinline
-      crossorigin="anonymous"
-      :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
-      @loadedmetadata="startLimit"
-      @loadeddata="markReady"
-      @playing="onPlaying"
-    />
+    <!-- data-vjs-player: video.js가 <video>를 복제·교체하지 않고 그대로 쓰게 한다. 없으면 iPhone Safari는 태그를 옮길 수 없어
+         복제본으로 갈아 끼우는데, 그러면 우리가 듣던 원본 태그는 버려져 이벤트가 하나도 안 와 로딩에서 멈춘다(2026-12-16 오크밸리 아이폰). -->
+    <div data-vjs-player class="vjs-box">
+      <video
+        ref="video"
+        tabindex="0"
+        :aria-label="label"
+        autoplay
+        muted
+        playsinline
+        crossorigin="anonymous"
+        :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
+        @loadedmetadata="startLimit"
+        @loadeddata="markReady"
+        @playing="onPlaying"
+      />
+    </div>
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
     <pre v-if="debugOn" class="cam-debug">{{ debugLog.join('\n') }}</pre>
     <div v-if="!ready" class="loading" role="status">
