@@ -440,6 +440,10 @@ onMounted(() => {
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   try {
     el.muted = true // 소리 없이 자동 재생(iOS·Chrome 정책)
+    // iPhone Safari는 MSE 대신 ManagedMediaSource를 쓰는데, 영상 태그에 원격 재생(AirPlay) 끔 표시나 대체 <source>가 없으면
+    // 열기를 포기해 로딩에서 멈춘다(2026-12-16 오크밸리 아이폰). 끔 표시로 열게 한다.
+    el.disableRemotePlayback = true
+    el.setAttribute('disableremoteplayback', '')
     player = videojs(el, {
       autoplay: true,
       muted: true,
