@@ -11,6 +11,7 @@
 // 같은 세그먼트를 동시에 여러 명이 요청하면 원본에는 한 번만 가도록 in-flight Promise를 공유한다.
 import http from 'node:http'
 import { FETCH_OPTS, corsHeaders, createCamGovernor, createOriginGuard, createTextCache, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
+import { neutralizeSei } from './tsfix.js'
 import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
 import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
@@ -291,7 +292,8 @@ async function handleHigh1(url) {
       const started = Date.now()
       const buf = await fetchBufferRanged(src, { headers, timeout: HIGH1_SEGMENT_TIMEOUT_MS })
       high1Cams.noteDownload(buf.length, Date.now() - started) // 느린 응답이 이어지면 새 캠을 잠시 쉰다
-      return buf
+      // 원본 H.264의 깨진 SEI를 사파리·아이폰이 무시하게 바꾼다(없으면 'Media failed to decode'). 캐시에는 고친 조각이 들어간다.
+      return neutralizeSei(buf)
     }),
   )
 }
