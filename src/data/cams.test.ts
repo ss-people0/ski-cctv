@@ -230,14 +230,15 @@ test('웰리힐리는 자동 수집을 기준으로 두고 손입력 개방 목�
 // 2026-12-11 저녁 공식 인스타 재개 공지(챔피언 12/12 11:00)로 '챔피언 재오픈 미정'은 재개 일시로 바꿨고,
 // 2026-12-12 오전 공식 현황에서 챔피온·도도·곤돌라·콘돌이 실제로 OPEN으로 올라와 예정 문구를 재개로 바꿨다.
 // 2026-12-13 낮 공식 현황에서 챔피온 주간이 11:00→09:00, 도도가 10:00→09:00으로 앞당겨져 박스 시간을 고쳤다.
-test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 익스트림파크 중단 안내는 남는다', () => {
+// 2026-12-16 사용자 요청("휘팍 날짜지난거 정리하고"): 이미 지난 12/11 야간·12/12 챔피언·곤돌라·콘돌 재개 안내는 뺐고,
+// 지금도 유효한 익스트림파크(임시파크) 중단만 남긴다.
+test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 지난 재개 안내 없이 익스트림파크 중단만 남는다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
   expect(phoenix.upcoming ?? []).not.toContainEqual({ name: '챔피온', date: '2026-12-04' })
   expect(formatUpcoming(phoenix.upcoming, '2026-12-01')).not.toContain('챔피온 12월 4일 오픈 예정')
   const text = phoenix.promo?.text ?? ''
-  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 11일(금) 밤부터 야간 운영 재개', '챔피언 슬로프(주간 09:00~15:50 · 야간 18:00~21:50)와 곤돌라·콘돌 재개']) expect(text).toContain(part)
-  expect(text).not.toContain('재오픈 미정')
-  expect(text).not.toContain('11:00 재개 예정')
+  for (const part of ['임시파크', '익스트림파크', '운영 중단', '12월 3일']) expect(text).toContain(part)
+  for (const gone of ['12월 11일', '12월 12일', '재개', '챔피언', '곤돌라', '콘돌']) expect(text).not.toContain(gone)
 })
 
 // 2026-12-11 사용자가 보낸 @misoffpiste 정리표(12/10 기준)는 공식 공지 14515(2026-11-26) 표와 날짜가 모두 같다(변경 없음).
@@ -261,40 +262,18 @@ test('휘닉스는 12/3부터 임시파크 운영 중단을 안내한다', () =>
   expect(formatPromo(phoenix.promo, null, '2026-12-20')).toBe(text) // 재개 공지 전까지 유지
 })
 
-// 2026-12-05 공홈 14516 "휘닉스 스노우파크 슬로프/리프트 운영 변경 안내(12/5~12/10)":
-// 12/5는 야간까지 정상 운영, 12/6~10은 주간 영업만, 12/7부터 챔피언·콘돌·곤돌라 중단, 12/10 야간부터 보강 제설.
-// 2026-12-10 같은 공지가 12/11(금)부터 야간 운영 재개(호크1·스패로우)를 밝혀 12/11은 주·야간으로 달력에 넣는다.
-test('휘닉스 12월 일정: 12/6~10은 야간만 꺼지고 12/11은 야간 재개, 12/12부터는 달력이 정하지 않는다', () => {
-  const phoenix = resorts.find((r) => r.id === 'phoenix')!
-  const schedule = phoenix.monthSchedule!
-  expect(schedule.month).toBe('2026-12')
-  expect(schedule.summary).toContain('12월 6~10일')
-  expect(schedule.summary).toContain('12월 11일(금)부터 야간 운영 재개')
-  expect(dayPlan(schedule, '2026-12-04')).toBeNull()
-  expect(dayPlan(schedule, '2026-12-05')).toEqual({ day: true, night: true, dawn: false })
-  expect(dayPlan(schedule, '2026-12-06')).toEqual({ day: true, night: false, dawn: false })
-  expect(dayPlan(schedule, '2026-12-10')).toEqual({ day: true, night: false, dawn: false })
-  expect(dayPlan(schedule, '2026-12-11')).toEqual({ day: true, night: true, dawn: false })
-  expect(dayPlan(schedule, '2026-12-12')).toBeNull()
-  // 야간 줄은 12/6~10에 '미운영'만 보이고 '12월 4일부터' 같은 시작일 안내를 붙이지 않는다.
-  const nightOf = (today: string) =>
-    withOffLines(phoenix.hours, today, { closed: false, nightOpen: true }, dayPlan(schedule, today)).find((h) => h.label === '야간')!
-  expect(nightOf('2026-12-06')).toMatchObject({ off: true })
-  expect(nightOf('2026-12-06').offNote).toBeUndefined()
-  expect(nightOf('2026-12-05')).toMatchObject({ off: false })
-})
-
+// 2026-12-05 공홈 14516 "휘닉스 스노우파크 슬로프/리프트 운영 변경 안내(12/5~12/10)"로 넣었던 12/5~11 달력(monthSchedule)은
+// 그 날짜가 모두 지나 화면에 쓰이지 않게 돼 2026-12-16에 뺐다(사용자 요청: 지난 날짜 정리).
 // 2026-12-11: 휘닉스를 자동 수집에서 빼고 손입력으로 옮겼다(공식 API가 해외·데이터센터 IP를 막아 타임아웃).
-// 달력이 끝나는 12/12부터는 공지 달력 대신 slopes.json의 nightOpen이 야간 줄을 정한다 —
-// 손입력 값이 nightOpen true면 야간 운영으로 보여야 한다(12/11부터 야간 재개).
-test('휘닉스 달력이 끝나는 12/12부터는 수집값 nightOpen이 야간을 켠다', () => {
+// 이제 달력 없이 slopes.json의 nightOpen이 야간 줄을 정한다 — nightOpen true면 야간 운영으로 보여야 한다.
+test('휘닉스는 지난 달력이 빠지고 수집값 nightOpen이 야간을 켠다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
-  expect(dayPlan(phoenix.monthSchedule, '2026-12-12')).toBeNull()
+  expect(phoenix.monthSchedule).toBeUndefined() // 12/5~11 달력은 날짜가 모두 지나 2026-12-16에 뺐다
   const nightOf = (nightOpen: boolean) =>
-    withOffLines(phoenix.hours, '2026-12-12', { closed: false, nightOpen }, null).find((h) => h.label === '야간')!
+    withOffLines(phoenix.hours, '2026-12-16', { closed: false, nightOpen }, dayPlan(phoenix.monthSchedule, '2026-12-16')).find((h) => h.label === '야간')!
   expect(nightOf(true)).toMatchObject({ off: false })
   expect(nightOf(false)).toMatchObject({ off: true })
-  expect(dayPlanLine(phoenix.monthSchedule, '2026-12-12')).toBeNull() // 달력에 없는 날은 지어내지 않는다
+  expect(dayPlanLine(phoenix.monthSchedule, '2026-12-16')).toBeNull() // 달력에 없는 날은 지어내지 않는다
 })
 
 // 상세 CCTV 목록은 cam.group이 처음 나온 순서대로 소제목을 만든다(CamPickList).
