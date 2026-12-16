@@ -20,6 +20,13 @@ const RETRY_DELAY_MS = 800
 const MAX_RETRIES = 5
 
 const video = shallowRef<HTMLVideoElement>()
+// 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 상태 기록을 띄운다(아이폰처럼 이 개발 환경에서 못 보는 기기 진단용).
+const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
+const debugLog = shallowRef<string[]>([])
+function logDebug(name: string, el: HTMLVideoElement) {
+  const line = `${name} rs=${el.readyState} ns=${el.networkState} err=${el.error?.code ?? '-'} t=${el.currentTime.toFixed(1)}`
+  debugLog.value = [...debugLog.value.slice(-11), line]
+}
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
 // 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
@@ -436,6 +443,13 @@ function startLimit() {
 onMounted(() => {
   const el = video.value!
   document.addEventListener('visibilitychange', stopWhenHidden)
+  if (debugOn) {
+    const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
+    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} ${navigator.userAgent.slice(-40)}`]
+    for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort', 'error']) {
+      el.addEventListener(name, () => logDebug(name, el))
+    }
+  }
   // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   try {
@@ -493,12 +507,14 @@ onBeforeUnmount(() => {
       autoplay
       muted
       playsinline
+      crossorigin="anonymous"
       :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
       @loadedmetadata="startLimit"
       @loadeddata="markReady"
       @playing="onPlaying"
     />
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
+    <pre v-if="debugOn" class="cam-debug">{{ debugLog.join('\n') }}</pre>
     <div v-if="!ready" class="loading" role="status">
       <div class="loading-card">
         <span class="spinner" aria-hidden="true" />
@@ -552,7 +568,8 @@ onBeforeUnmount(() => {
    .player가 display: contents라 가장 가까운 위치 기준 조상(둘 다 position이 있다)을 따라간다. */
 .player :deep(.video-js) { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
 /* 첫 프레임 전에는 영상을 투명하게: 검은 판 대신 뒤 스키장 일러스트가 그대로 보인다. */
-.player video { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+/* 완전 투명(0)이면 iPhone Safari가 '안 보이는 영상'으로 보고 자동재생을 막아 로딩에서 멈출 수 있어 0.01로 둔다(2026-12-16). */
+.player video { opacity: 0.01; pointer-events: none; transition: opacity 0.25s ease; }
 .player video.is-ready { opacity: 1; pointer-events: auto; }
 .loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 12px; pointer-events: none; }
 .loading-card { display: flex; box-sizing: border-box; max-width: 100%; align-items: center; gap: 11px; padding: 12px 16px 13px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; background: rgba(24, 26, 51, 0.88); box-shadow: 0 12px 30px rgba(10, 12, 30, 0.35); color: #fff; }
@@ -560,6 +577,7 @@ onBeforeUnmount(() => {
 .loading-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .loading-text strong { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; }
 .loading-text span { color: rgba(255, 255, 255, 0.72); font-size: 0.76rem; font-weight: 600; }
+.cam-debug { position: absolute; left: 0; right: 0; top: 0; z-index: 9; margin: 0; padding: 4px 6px; overflow: hidden; background: #000c; color: #7f7; font: 10px/1.3 monospace; white-space: pre-wrap; pointer-events: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .player video { transition: none; } .spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.55); } }
 .countdown.live { color: #ff8a8e; }
