@@ -45,7 +45,14 @@ function clearTimer() {
   retryTimer = undefined
 }
 
-// 영상이 실제로 그려질 수 있는 순간(첫 프레임)에 로딩 화면을 걷는다. 상위(상단 플레이어)에도 알린다.
+// loadeddata: 첫 프레임이 왔다. 사파리·아이폰의 자체 재생기는 이때 readyState가 2(첫 프레임뿐)이고 실제 재생은 몇 초 뒤에야 시작한다(하이원 5~8초).
+// 그동안 로딩 카드를 걷으면 멈춘 화면처럼 보이므로, 아직 재생할 수 없으면(readyState 2) canplay·playing이 올 때까지 카드를 둔다.
+function onLoadedData(event: Event) {
+  if ((event.target as HTMLVideoElement).readyState === 2) return
+  markReady()
+}
+
+// 영상이 실제로 그려질 수 있는 순간에 로딩 화면을 걷는다. 상위(상단 플레이어)에도 알린다.
 function markReady() {
   if (ready.value || stopped) return
   ready.value = true
@@ -506,7 +513,8 @@ onBeforeUnmount(() => {
         crossorigin="anonymous"
         :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
         @loadedmetadata="startLimit"
-        @loadeddata="markReady"
+        @loadeddata="onLoadedData"
+        @canplay="markReady"
         @playing="onPlaying"
       />
     </div>

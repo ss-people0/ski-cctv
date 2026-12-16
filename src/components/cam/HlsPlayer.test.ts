@@ -107,6 +107,21 @@ test('continuous keeps chaining 15-second segments and shows LIVE instead of a c
   expect(player.get('.countdown').text()).toContain('LIVE')
 })
 
+test('on Safari the loading card stays until playback is really possible, not just until the first frame (readyState 2)', async () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+  const video = player.get('video').element as HTMLVideoElement
+  Object.defineProperty(video, 'readyState', { configurable: true, get: () => 2 }) // HAVE_CURRENT_DATA: 첫 프레임뿐
+
+  await player.get('video').trigger('loadeddata')
+  expect(player.find('.loading').exists()).toBe(true) // 아직 재생할 수 없다 → 로딩 카드 유지
+  expect(player.emitted('ready')).toBeUndefined()
+
+  Object.defineProperty(video, 'readyState', { configurable: true, get: () => 4 })
+  await player.get('video').trigger('canplay')
+  expect(player.find('.loading').exists()).toBe(false)
+  expect(player.emitted('ready')).toHaveLength(1)
+})
+
 test('the loading card stays until the first frame arrives and then disappears', async () => {
   const player = mount(HlsPlayer, { props: PROPS })
 
