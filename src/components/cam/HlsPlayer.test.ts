@@ -1,18 +1,55 @@
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+// video.js는 jsdom에 MSE·디코더가 없어 실제로 재생할 수 없다. 여기서는 HlsPlayer가 만드는
+// player 옵션·source·error 처리·정리만 확인하므로 video.js를 가짜 플레이어로 바꿔 끼운다.
+const { videojsMock, playerMock } = vi.hoisted(() => {
+  const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
+  const playerMock = {
+    listeners,
+    on: vi.fn((event: string, listener: (...args: unknown[]) => void) => {
+      listeners.set(event, [...(listeners.get(event) ?? []), listener])
+    }),
+    off: vi.fn(),
+    src: vi.fn(),
+    play: vi.fn(() => Promise.resolve()),
+    error: vi.fn(),
+    dispose: vi.fn(),
+    reset: vi.fn(),
+    el: vi.fn(() => document.createElement('div')),
+    // 테스트에서 video.js의 error 이벤트를 일으킨다.
+    emitError() {
+      for (const listener of [...(listeners.get('error') ?? [])]) listener()
+    },
+  }
+  const videojsMock = vi.fn((_el: HTMLVideoElement, _options?: Record<string, unknown>) => playerMock)
+  return { videojsMock, playerMock }
+})
+vi.mock('video.js', () => ({ default: videojsMock }))
+
 import HlsPlayer from './HlsPlayer.vue'
 
 const PROPS = { url: 'https://example.test/live.m3u8', playLimitSec: 15, label: '테스트 캠' }
+const HLS_SOURCE = { src: PROPS.url, type: 'application/x-mpegURL' }
 
 // jsdom의 document.hidden은 읽기 전용이라 테스트에서 갈아 끼운다.
 function setHidden(hidden: boolean) {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
 }
 
-// jsdom에는 HLS(MSE)가 없어 늘 '지원 안 함' 경로로 간다. 여기서는 네이티브 재생 경로로 고정해
-// src를 비우는 정리 동작까지 확인한다(load()는 jsdom에 구현이 없어 막아 둔다).
 beforeEach(() => {
-  vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe')
+  videojsMock.mockClear()
+  playerMock.on.mockClear()
+  playerMock.off.mockClear()
+  playerMock.src.mockClear()
+  playerMock.play.mockClear()
+  playerMock.play.mockImplementation(() => Promise.resolve())
+  playerMock.error.mockClear()
+  playerMock.dispose.mockClear()
+  playerMock.reset.mockClear()
+  playerMock.el.mockClear()
+  playerMock.listeners.clear()
+  // jsdom에는 load()·pause() 구현이 없어 막아 둔다(정리 동작은 그대로 확인한다).
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
@@ -22,11 +59,14 @@ afterEach(() => {
   vi.restoreAllMocks()
   setHidden(false)
 })
+// 앞 테스트가 남긴 플레이어가 visibilitychange 등에 함께 반응하지 않게 매 테스트 뒤 자동 언마운트한다.
+enableAutoUnmount(afterEach)
 
 async function playFor(continuous: boolean, seconds: number) {
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: { ...PROPS, continuous } })
   await player.get('video').trigger('loadedmetadata') // 영상이 들어온 순간부터 시간을 잰다
+  await player.get('video').trigger('loadeddata') // 첫 화면이 떠서 첫 화면 한도가 풀린 상태
   vi.advanceTimersByTime(seconds * 1000)
   await player.vm.$nextTick()
   return player
@@ -76,7 +116,7 @@ test('playing also clears the loading card, and ready is reported only once', as
 test('hiding the screen stops the preview at once and the countdown does not keep running', async () => {
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: PROPS })
-  expect(player.get('video').attributes('src')).toBe(PROPS.url)
+  expect(playerMock.src).toHaveBeenLastCalledWith(HLS_SOURCE)
   await player.get('video').trigger('loadedmetadata')
   vi.advanceTimersByTime(3_000) // 3초쯤 보고 있다가
 
@@ -85,7 +125,8 @@ test('hiding the screen stops the preview at once and the countdown does not kee
   await player.vm.$nextTick()
 
   expect(player.emitted('end')).toHaveLength(1) // 바로 끝난다(부모가 플레이어를 걷어 낸다)
-  expect(player.get('video').attributes('src')).toBeUndefined() // 남은 요청도 끊는다
+  expect(playerMock.dispose).toHaveBeenCalledTimes(1) // 남은 요청도 끊는다
+  expect(player.get('video').attributes('src')).toBeUndefined()
 
   vi.advanceTimersByTime(30_000)
   expect(player.emitted('end')).toHaveLength(1) // 멈춘 뒤에는 카운트다운이 더 돌지 않는다
@@ -100,12 +141,119 @@ test('a late frame after the screen was hidden reports neither ready nor error',
   const ends = player.emitted('end')?.length ?? 0
 
   await player.get('video').trigger('playing')
-  await player.get('video').trigger('error')
+  playerMock.emitError() // 정리 뒤 늦게 도착한 video.js 오류
   vi.advanceTimersByTime(20_000)
 
   expect(player.emitted('ready')).toBeUndefined()
   expect(player.emitted('end')).toHaveLength(ends)
   expect(player.emitted('error')).toBeUndefined()
+})
+
+test('mounts video.js with muted inline autoplay, no built-in controls and the VHS options for HLS', () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+
+  expect(videojsMock).toHaveBeenCalledTimes(1)
+  const [el, options] = videojsMock.mock.calls[0]
+  expect(options).toBeDefined()
+  expect(el).toBe(player.get('video').element)
+  expect(options).toMatchObject({
+    autoplay: true,
+    muted: true,
+    controls: false, // 브라우저 기본 재생바 없이 커스텀 전체화면 버튼만
+    playsinline: true,
+    html5: {
+      vhs: {
+        enableLowInitialPlaylist: true,
+        smoothQualityChange: true,
+        overrideNative: true,
+        maxPlaylistRetries: 1,
+      },
+      nativeVideoTracks: false,
+      nativeAudioTracks: false,
+    },
+  })
+  // 우리 UX만 보이게 video.js 기본 UI 컴포넌트는 만들지 않는다.
+  expect(options).toMatchObject({ controlBar: false, bigPlayButton: false, loadingSpinner: false, errorDisplay: false })
+  expect(playerMock.on).toHaveBeenCalledWith('error', expect.any(Function))
+  // 우리 CSS가 video.js 래퍼 상자를 꽉 채우게 하려고 .video-js 클래스를 붙인다.
+  expect(playerMock.el.mock.results[0]?.value).toBeInstanceOf(HTMLElement)
+  expect((playerMock.el.mock.results[0]?.value as HTMLElement).classList.contains('video-js')).toBe(true)
+  expect(playerMock.src).toHaveBeenCalledWith(HLS_SOURCE)
+  expect(playerMock.play).toHaveBeenCalled()
+})
+
+test('a player error before the first frame reconnects the same source shortly after instead of failing at once', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+
+  playerMock.emitError()
+  expect(player.emitted('error')).toBeUndefined() // 바로 죽지 않는다
+
+  vi.advanceTimersByTime(799)
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+
+  vi.advanceTimersByTime(1)
+  expect(playerMock.src).toHaveBeenCalledTimes(2)
+  expect(playerMock.src).toHaveBeenLastCalledWith(HLS_SOURCE)
+  expect(playerMock.error).toHaveBeenCalledWith(null) // 이전 오류 상태를 지운다
+  expect(playerMock.play).toHaveBeenCalledTimes(2)
+  expect(playerMock.reset).not.toHaveBeenCalled() // reset은 <video>를 새로 만들어 Vue 참조를 끊는다
+  expect(player.emitted('error')).toBeUndefined()
+  player.unmount()
+})
+
+test('keeps reconnecting across repeated errors and gives up with one final error after the retry limit', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+
+  let guard = 0
+  while (player.emitted('error') === undefined && guard < 20) {
+    playerMock.emitError()
+    vi.advanceTimersByTime(800)
+    await player.vm.$nextTick()
+    guard += 1
+  }
+
+  expect(player.emitted('error')).toHaveLength(1)
+  expect(playerMock.src).toHaveBeenCalledTimes(6) // 처음 1번 + 재시도 5번
+  expect(playerMock.dispose).toHaveBeenCalledTimes(1)
+
+  vi.advanceTimersByTime(30_000) // 한도(15초)나 늦은 오류로 또 알리지 않는다
+  expect(player.emitted('error')).toHaveLength(1)
+})
+
+test('gives up at the load timeout when the first frame never arrives even without an error event', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+
+  vi.advanceTimersByTime(14_999)
+  expect(player.emitted('error')).toBeUndefined()
+
+  vi.advanceTimersByTime(1)
+  expect(player.emitted('error')).toHaveLength(1)
+  expect(playerMock.dispose).toHaveBeenCalledTimes(1)
+})
+
+test('a brief error after the first frame has shown reconnects without the loading card coming back or the load deadline firing', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: PROPS })
+  await player.get('video').trigger('loadedmetadata')
+  await player.get('video').trigger('loadeddata')
+  vi.advanceTimersByTime(5_000) // 미리보기 중
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+
+  playerMock.emitError()
+  expect(player.find('.loading').exists()).toBe(false) // 화면은 그대로 둔다
+  vi.advanceTimersByTime(800)
+  expect(playerMock.src).toHaveBeenCalledTimes(2) // 소스를 다시 붙여 살려 본다
+  await player.get('video').trigger('playing') // 다시 재생이 흐르면 재시도 예산도 회복
+  await player.vm.$nextTick()
+
+  vi.advanceTimersByTime(9_200) // 시작에서 15초(loadTimeoutSec 기본값과 같은 시점)
+  expect(player.emitted('error')).toBeUndefined() // 이미 첫 화면이 떴으니 첫 화면 한도로 실패하지 않는다
+  expect(player.emitted('end')).toHaveLength(1) // 미리보기는 제시간에 끝난다
 })
 
 test('the browser default playback bar is gone, and a fullscreen button appears only after the first frame', async () => {
@@ -293,6 +441,7 @@ test('continuous live with maxTotalSec still ends once the total watch time is r
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: { ...PROPS, continuous: true, maxTotalSec: 600 } })
   await player.get('video').trigger('loadedmetadata')
+  await player.get('video').trigger('loadeddata')
 
   vi.advanceTimersByTime(599 * 1000)
   expect(player.emitted('end')).toBeUndefined() // 15초 구간이 수십 번 이어져도 10분 전까지는 계속 LIVE
@@ -318,4 +467,12 @@ test('without loadTimeoutSec the first frame wait stays as long as playLimitSec'
 
   vi.advanceTimersByTime(15_000)
   expect(player.emitted('error')).toHaveLength(1)
+})
+
+test('unmounting disposes the video.js player', () => {
+  const player = mount(HlsPlayer, { props: PROPS })
+
+  player.unmount()
+
+  expect(playerMock.dispose).toHaveBeenCalledTimes(1)
 })

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import Hls from 'hls.js'
+import videojs from 'video.js'
+import type Player from 'video.js/dist/types/player'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { previewHlsConfig } from './hlsConfig'
+import { previewVhsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
 // loadTimeoutSec: 첫 화면을 기다리는 시간(없으면 playLimitSec). 원본이 느린 하이원만 길게 준다.
@@ -9,27 +10,104 @@ import { previewHlsConfig } from './hlsConfig'
 const props = defineProps<{ url: string; playLimitSec: number; label: string; continuous?: boolean; maxTotalSec?: number; loadTimeoutSec?: number }>()
 const emit = defineEmits<{ end: []; error: []; ready: [] }>()
 
+// HLS(.m3u8)는 video.js(VHS)로 재생한다(2026-12-16 hls.js에서 전환 — 오크밸리 5캠 디코드 오류 해결).
+// VHS는 mux.js로 세그먼트를 다시 포장해 Chrome의 MSE에 넣는다. iPhone Safari처럼 MSE가 없는 곳은
+// video.js가 알아서 네이티브 HLS 재생으로 물러난다.
+const HLS_TYPE = 'application/x-mpegURL'
+// error가 나면 바로 죽지 않고 잠시 뒤 소스를 다시 붙여 본다. 횟수(MAX_RETRIES)나 첫 화면 한도
+// (loadTimeoutSec ?? playLimitSec)를 넘겨도 첫 화면이 안 뜨면 그때 최종 error를 알린다.
+const RETRY_DELAY_MS = 800
+const MAX_RETRIES = 5
+
 const video = shallowRef<HTMLVideoElement>()
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
 // 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
 const ready = shallowRef(false)
-let hls: Hls | undefined
-let timer: ReturnType<typeof setInterval> | undefined
+let player: Player | undefined
+let timer: ReturnType<typeof setInterval> | undefined // 시청 제한 카운트다운
+let loadTimer: ReturnType<typeof setTimeout> | undefined // 첫 화면(ready)까지 기다리는 한도
+let retryTimer: ReturnType<typeof setTimeout> | undefined // error 뒤 소스를 다시 붙이기 전 기다림
+let retries = 0
 // 정리(화면 꺼짐·언마운트) 뒤에 늦게 도착하는 이벤트는 무시한다.
 let stopped = false
+// 최종 실패를 한 번만 알리기 위한 깃발.
+let failed = false
 
 // clearTimeout과 clearInterval은 같은 id 목록을 공유하므로 둘 다 호출해도 안전하다.
 function clearTimer() {
   clearTimeout(timer)
   clearInterval(timer)
+  clearTimeout(loadTimer)
+  clearTimeout(retryTimer)
+  timer = undefined
+  loadTimer = undefined
+  retryTimer = undefined
 }
 
 // 영상이 실제로 그려질 수 있는 순간(첫 프레임)에 로딩 화면을 걷는다. 상위(상단 플레이어)에도 알린다.
 function markReady() {
   if (ready.value || stopped) return
   ready.value = true
+  // 첫 화면이 왔으니 더 이상 첫 화면 한도(error)로 보지 않는다.
+  clearTimeout(loadTimer)
+  clearTimeout(retryTimer)
+  loadTimer = undefined
+  retryTimer = undefined
+  retries = 0
   emit('ready')
+}
+
+// 재연결에 성공해 다시 재생이 흐르면(playing) 재시도 예산을 채워 둔다.
+function onPlaying() {
+  if (stopped) return
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  retries = 0
+  markReady()
+}
+
+// 같은 스트림을 다시 붙인다. player.reset()은 <video>를 새로 만들어 Vue가 쥔 요소가 DOM에서 떨어지므로
+// 쓰지 않고, video.js 오류 상태를 지운 뒤 src만 다시 걸어 VHS가 같은 요소에 새로 붙게 한다.
+function attachSource() {
+  if (!player || stopped) return
+  try {
+    player.error(null)
+    player.src({ src: props.url, type: HLS_TYPE })
+    const playback = player.play()
+    // 자동재생이 막혀도(error와 별개) 오류로 보지 않는다.
+    void playback?.catch?.(() => {})
+  } catch {
+    fail()
+  }
+}
+
+// 최종 실패: 더 기다리지 않고 정리한 뒤 한 번만 알린다.
+function fail() {
+  if (stopped || failed) return
+  failed = true
+  stopPlayback()
+  emit('error')
+}
+
+// video.js(VHS) error가 나면 잠시 뒤 소스를 다시 붙여 본다. 횟수를 넘기면 최종 실패한다.
+// 첫 화면 전이든, 이미 재생 중이던 화면의 순간 오류든 바로 죽이지 않는다.
+function scheduleRetry() {
+  if (stopped || failed || retryTimer) return
+  if (retries >= MAX_RETRIES) {
+    fail()
+    return
+  }
+  retries += 1
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined
+    attachSource()
+  }, RETRY_DELAY_MS)
+}
+
+function onPlayerError() {
+  if (stopped || failed) return
+  scheduleRetry()
 }
 
 // 타이머와 다운로드를 멈추고 플레이어를 정리한다. 두 번 불러도 한 번만 정리한다.
@@ -37,14 +115,23 @@ function stopPlayback() {
   if (stopped) return
   stopped = true
   clearTimer()
-  hls?.destroy()
-  hls = undefined
+  const current = player
+  player = undefined
+  try {
+    current?.dispose()
+  } catch {
+    // 이미 정리된 플레이어
+  }
   const el = video.value
   if (!el) return
-  el.pause()
-  // 네이티브 재생은 src를 비워야 남은 요청이 멈춘다.
-  el.removeAttribute('src')
-  el.load()
+  try {
+    el.pause()
+    // 네이티브 재생은 src를 비워야 남은 요청이 멈춘다.
+    el.removeAttribute('src')
+    el.load()
+  } catch {
+    // video.js가 이미 요소를 걷어 냈으면 할 일이 없다.
+  }
 }
 
 // 화면을 끄거나 다른 앱·탭으로 가면(visibilitychange) 즉시 멈춘다: 안 보이는 채로 계속 받아오지 않게.
@@ -53,11 +140,6 @@ function stopWhenHidden() {
   if (!document.hidden || stopped) return
   stopPlayback()
   emit('end')
-}
-
-// 정리 중 src를 비우며 나는 error는 알리지 않는다.
-function onError() {
-  if (!stopped) emit('error')
 }
 
 // 전체화면(2026-12-12 사용자 요청): 일러스트 → [전체화면] 세로 전체화면 → [화면 전환] 가로 전체화면 → [화면 전환] 세로 전체화면
@@ -325,9 +407,10 @@ function rotateFullscreen() {
 }
 
 // 메타데이터가 오면 시청 제한 카운트다운을 시작한다.
+// (첫 화면 한도 loadTimer와 재시도 예약 retryTimer는 건드리지 않는다 — 화면(ready)이 뜨기 전까지 계속 지켜본다.)
 function startLimit() {
   if (stopped) return
-  clearTimer()
+  clearInterval(timer)
   started.value = true
   remaining.value = props.playLimitSec
   let watchedSec = 0
@@ -335,7 +418,7 @@ function startLimit() {
     remaining.value -= 1
     watchedSec += 1
     if (props.continuous && props.maxTotalSec && watchedSec >= props.maxTotalSec) {
-      clearTimer()
+      clearInterval(timer)
       emit('end')
       return
     }
@@ -344,7 +427,7 @@ function startLimit() {
         remaining.value = props.playLimitSec
         return
       }
-      clearTimer()
+      clearInterval(timer)
       emit('end')
     }
   }, 1000)
@@ -352,21 +435,41 @@ function startLimit() {
 
 onMounted(() => {
   const el = video.value!
-  // 로딩이 멈춰도 요청이 계속되지 않게 같은 시간 안에 끊는다.
-  timer = setTimeout(() => emit('error'), (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   document.addEventListener('visibilitychange', stopWhenHidden)
-  if (Hls.isSupported()) {
-    // 미리보기는 볼 시간만큼만 미리 받는다(continuous 라이브는 hls.js 기본 버퍼 정책).
-    hls = new Hls(previewHlsConfig(props.playLimitSec, props.continuous))
-    hls.on(Hls.Events.ERROR, (_event, data) => {
-      if (data.fatal && !stopped) emit('error')
+  // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
+  loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
+  try {
+    el.muted = true // 소리 없이 자동 재생(iOS·Chrome 정책)
+    player = videojs(el, {
+      autoplay: true,
+      muted: true,
+      controls: false, // 브라우저 기본 재생바 없이(우리 전체화면 버튼만)
+      playsinline: true,
+      preload: 'auto',
+      // 우리 UX(로딩 카드·전체화면 버튼·카운트다운)만 보이게 video.js 기본 UI는 만들지 않는다.
+      posterImage: false,
+      titleBar: false,
+      textTrackDisplay: false,
+      loadingSpinner: false,
+      bigPlayButton: false,
+      liveTracker: false,
+      controlBar: false,
+      errorDisplay: false,
+      textTrackSettings: false,
+      resizeManager: false,
+      html5: {
+        vhs: previewVhsConfig(props.continuous),
+        nativeVideoTracks: false,
+        nativeAudioTracks: false,
+      },
     })
-    hls.loadSource(props.url)
-    hls.attachMedia(el)
-  } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
-    el.src = props.url
-  } else {
-    emit('error')
+    player.on('error', onPlayerError)
+    // video.js 8은 <video> 태그로 만들 때 감싸는 상자에 .video-js 클래스를 자동으로 붙이지 않아 직접 붙인다
+    // (우리 CSS가 이 상자를 부모 영상 판에 꽉 차게 만든다).
+    player.el?.()?.classList.add('video-js')
+    attachSource()
+  } catch {
+    fail()
   }
 })
 
@@ -389,8 +492,7 @@ onBeforeUnmount(() => {
       :class="{ 'is-ready': ready, fs: isFullscreen, [`fs-${fullscreenMode}`]: isFullscreen }"
       @loadedmetadata="startLimit"
       @loadeddata="markReady"
-      @playing="markReady"
-      @error="onError"
+      @playing="onPlaying"
     />
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
     <div v-if="!ready" class="loading" role="status">
@@ -442,6 +544,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .player { display: contents; }
+/* video.js가 <video>를 감싸는 상자(.video-js)를 만들어 넣으므로, 부모(상단 영상 판·카드 .screen)를 꽉 채우게 한다.
+   .player가 display: contents라 가장 가까운 위치 기준 조상(둘 다 position이 있다)을 따라간다. */
+.player :deep(.video-js) { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
 /* 첫 프레임 전에는 영상을 투명하게: 검은 판 대신 뒤 스키장 일러스트가 그대로 보인다. */
 .player video { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
 .player video.is-ready { opacity: 1; pointer-events: auto; }

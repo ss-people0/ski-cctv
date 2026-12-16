@@ -14,7 +14,7 @@ export interface HelmetPolicy {
 }
 
 export type Cam = { id: string; name: string; status: CamStatus; group?: string } & ( // group: 상세 CCTV 목록 묶음 이름
-  | { type: 'hls'; url: string; playLimitSec: number; popupUrl?: string; previewOnly?: true; liveMaxSec?: number; loadTimeoutSec?: number } // previewOnly: 상단 플레이어에서도 playLimitSec 뒤 멈춘다(중계 캠, 트래픽 절감). .m3u8 스트림 → hls.js (Safari는 네이티브 재생)
+  | { type: 'hls'; url: string; playLimitSec: number; popupUrl?: string; previewOnly?: true; liveMaxSec?: number; loadTimeoutSec?: number } // previewOnly: 상단 플레이어에서도 playLimitSec 뒤 멈춘다(중계 캠, 트래픽 절감). .m3u8 스트림 → video.js(VHS), iPhone Safari처럼 MSE가 없는 곳은 네이티브 HLS 재생
   | { type: 'vivaldi'; channel: number; serial: string; playLimitSec: number } // 비발디파크: hls가 아니라 소노 WESP SDK(WebSocket)로 재생한다
   | { type: 'youtube'; videoId: string }
   | { type: 'link'; url: string | null }               // 직접 재생 불가 → 새 창 링크 (null이면 officialPage)
@@ -887,11 +887,10 @@ export const resorts: readonly Resort[] = [
     // 2026-12-16 추가: KT CDN 공식 HTTPS HLS 5개. 원본이 CORS `*`라 중계 서버 없이 브라우저에서 바로 받는다(용평과 같은 라이브 형식).
     // 채널 이름은 오크밸리 공식 「실시간 웹캠/날씨」 페이지(oakvalley.co.kr/ski/introduction/realtime)가 영상에 붙인 이름 그대로다
     // (ch1 스노우파크 옥탑 · ch2 플라워 정상 · ch3 I · ch4 F · ch5 G).
-    // ⚠️ 2026-12-16 확인: 5개 모두 Chrome(hls.js)에서 PIPELINE_ERROR_DECODE(디코드 실패)로 재생이 끊긴다.
-    //    오크밸리 공식 페이지도 같은 Chrome에서 같은 오류(MEDIA_ERR_DECODE, hls.js 1.4.14)라 원본 송출 쪽 문제다.
-    //    ffmpeg로는 각 구간이 정상 디코드되지만 PTS가 1ms 간격으로 겹치는 등 타임스탬프가 불규칙하다.
-    //    원본이 고쳐지면 이 설정 그대로 재생되고, 아니면 중계 서버에서 ffmpeg로 다시 포장해야 한다.
-    note: 'KT CDN 직접 HLS 5개(중계 불필요, CORS `*`). 2026-12-16 확인.',
+    // 2026-12-16 확인: 5개 모두 타임스탬프가 불규칙해(PTS가 1ms 간격으로 겹침) hls.js는 Chrome에서 PIPELINE_ERROR_DECODE로
+    //    첫 프레임부터 실패했다. 플레이어를 video.js(VHS)로 바꾼 뒤 Chrome에서도 5개 모두 정상 재생된다.
+    //    iPhone Safari처럼 MSE(MediaSource)가 없는 곳은 video.js가 네이티브 HLS로 재생한다.
+    note: 'KT CDN 직접 HLS 5개(중계 불필요, CORS `*`). video.js(VHS)로 재생. 2026-12-16.',
     cams: [
       { id: 'oakvalley-ch1', name: '스노우파크 옥탑', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
       { id: 'oakvalley-ch2', name: '플라워 정상', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch2.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
