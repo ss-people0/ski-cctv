@@ -78,6 +78,24 @@ test('without continuous the preview ends after playLimitSec', async () => {
   expect(player.emitted('end')).toHaveLength(1)
 })
 
+test('the preview countdown restarts at the first frame so slow loading does not eat the preview (Safari gives metadata early)', async () => {
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: { ...PROPS, continuous: false } })
+  await player.get('video').trigger('loadedmetadata') // 사파리: 정보는 일찍 온다
+  vi.advanceTimersByTime(6000) // 첫 화면까지 6초 걸림
+  await player.vm.$nextTick()
+  expect(player.get('.countdown').text()).toContain('미리보기 9초')
+
+  await player.get('video').trigger('loadeddata') // 첫 화면
+  expect(player.get('.countdown').text()).toContain('미리보기 15초') // 처음부터 다시
+
+  vi.advanceTimersByTime(14000)
+  await player.vm.$nextTick()
+  expect(player.emitted('end')).toBeUndefined() // 첫 화면부터 15초를 다 보여 준다
+  vi.advanceTimersByTime(1000)
+  expect(player.emitted('end')).toHaveLength(1)
+})
+
 test('continuous keeps chaining 15-second segments and shows LIVE instead of a countdown', async () => {
   const player = await playFor(true, 60)
 

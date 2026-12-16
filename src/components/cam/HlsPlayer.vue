@@ -55,6 +55,9 @@ function markReady() {
   loadTimer = undefined
   retryTimer = undefined
   retries = 0
+  // 사파리·아이폰의 자체 HLS 재생기는 영상 정보(loadedmetadata)를 첫 화면보다 몇 초 일찍 준다 → 정보 시점부터 세면 로딩 시간만큼
+  // 미리보기가 깎인다. 이미 세고 있었다면 첫 화면이 뜬 이 순간부터 처음부터 다시 센다.
+  if (started.value) startLimit()
   emit('ready')
 }
 
