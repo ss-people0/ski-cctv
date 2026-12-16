@@ -6,8 +6,9 @@
 //
 // - enableLowInitialPlaylist: 첫 재생 목록을 낮은 화질에서 시작해 첫 화면이 빨리 뜬다.
 // - smoothQualityChange: 화질을 바꿀 때 현재 버퍼를 유지한 채 이어 붙인다.
-// - overrideNative: Safari에서도 VHS(MSE)를 쓴다. 다만 iPhone Safari처럼 MSE(MediaSource)가 없는
-//   곳에서는 VHS가 스스로 물러나 네이티브 HLS로 재생한다.
+// - overrideNative: Chrome 등은 VHS(MSE)로 재생한다. **Safari(맥·아이폰)는 false** — 사파리 자체 HLS 재생기를 쓴다.
+//   하이원 영상을 맥 사파리에서 VHS(mux.js→MSE)로 돌리면 버퍼가 비며 계속 끊기는데(2026-12-16 실측: 8초 정지·buf=0 반복),
+//   같은 영상을 자체 재생기로 돌리면 끊김 없이 이어졌다. 아이폰은 MediaSource가 없어 원래부터 자체 재생기다.
 // - 미리보기 모드(continuous 아님)는 VHS의 재생 목록 재시도를 1로 묶어 오류를 빨리 드러내고,
 //   컴포넌트(HlsPlayer)가 소스를 다시 붙이는 재시도를 한다. 상단 라이브(continuous)는 끊김이
 //   없어야 해서 VHS 기본 재시도 정책(제한 없음)을 그대로 쓴다.
@@ -22,11 +23,16 @@ export interface PreviewVhsConfig {
   maxPlaylistRetries?: number
 }
 
-export function previewVhsConfig(continuous = false): PreviewVhsConfig {
+// Chrome·Edge·Firefox·안드로이드 UA에도 'Safari'가 들어 있어 그것들을 뺀다. (iOS의 Chrome·Firefox는 CriOS·FxiOS)
+export function isSafariUa(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua)
+}
+
+export function previewVhsConfig(continuous = false, safari = isSafariUa()): PreviewVhsConfig {
   const base = {
     enableLowInitialPlaylist: true,
     smoothQualityChange: true,
-    overrideNative: true,
+    overrideNative: !safari,
   }
   return continuous ? base : { ...base, maxPlaylistRetries: 1 }
 }

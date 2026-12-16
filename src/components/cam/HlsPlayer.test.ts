@@ -78,7 +78,7 @@ test('without continuous the preview ends after playLimitSec', async () => {
   expect(player.emitted('end')).toHaveLength(1)
 })
 
-test('the preview countdown restarts at the first frame so slow loading does not eat the preview (Safari gives metadata early)', async () => {
+test('the preview countdown restarts when playback really starts so slow loading does not eat the preview (Safari gives metadata early)', async () => {
   vi.useFakeTimers()
   const player = mount(HlsPlayer, { props: { ...PROPS, continuous: false } })
   await player.get('video').trigger('loadedmetadata') // 사파리: 정보는 일찍 온다
@@ -86,7 +86,11 @@ test('the preview countdown restarts at the first frame so slow loading does not
   await player.vm.$nextTick()
   expect(player.get('.countdown').text()).toContain('미리보기 9초')
 
-  await player.get('video').trigger('loadeddata') // 첫 화면
+  await player.get('video').trigger('loadeddata') // 첫 화면(아직 재생은 아님)
+  vi.advanceTimersByTime(2000)
+  await player.vm.$nextTick()
+  expect(player.get('.countdown').text()).toContain('미리보기 7초') // 계속 세는 중
+  await player.get('video').trigger('playing') // 실제 재생 시작
   expect(player.get('.countdown').text()).toContain('미리보기 15초') // 처음부터 다시
 
   vi.advanceTimersByTime(14000)
@@ -259,6 +263,7 @@ test('a brief error after the first frame has shown reconnects without the loadi
   const player = mount(HlsPlayer, { props: PROPS })
   await player.get('video').trigger('loadedmetadata')
   await player.get('video').trigger('loadeddata')
+  await player.get('video').trigger('playing') // 실제로는 첫 화면과 함께 재생이 시작된다(이때 미리보기 시간을 다시 센다)
   vi.advanceTimersByTime(5_000) // 미리보기 중
   expect(playerMock.src).toHaveBeenCalledTimes(1)
 
@@ -269,7 +274,7 @@ test('a brief error after the first frame has shown reconnects without the loadi
   await player.get('video').trigger('playing') // 다시 재생이 흐르면 재시도 예산도 회복
   await player.vm.$nextTick()
 
-  vi.advanceTimersByTime(9_200) // 시작에서 15초(loadTimeoutSec 기본값과 같은 시점)
+  vi.advanceTimersByTime(9_200) // 재생 시작에서 15초(loadTimeoutSec 기본값과 같은 시점)
   expect(player.emitted('error')).toBeUndefined() // 이미 첫 화면이 떴으니 첫 화면 한도로 실패하지 않는다
   expect(player.emitted('end')).toHaveLength(1) // 미리보기는 제시간에 끝난다
 })

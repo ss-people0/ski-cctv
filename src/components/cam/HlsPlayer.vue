@@ -55,19 +55,23 @@ function markReady() {
   loadTimer = undefined
   retryTimer = undefined
   retries = 0
-  // 사파리·아이폰의 자체 HLS 재생기는 영상 정보(loadedmetadata)를 첫 화면보다 몇 초 일찍 준다 → 정보 시점부터 세면 로딩 시간만큼
-  // 미리보기가 깎인다. 이미 세고 있었다면 첫 화면이 뜬 이 순간부터 처음부터 다시 센다.
-  if (started.value) startLimit()
   emit('ready')
 }
 
 // 재연결에 성공해 다시 재생이 흐르면(playing) 재시도 예산을 채워 둔다.
+let countedFromPlaying = false
 function onPlaying() {
   if (stopped) return
   clearTimeout(retryTimer)
   retryTimer = undefined
   retries = 0
   markReady()
+  // 사파리·아이폰의 자체 HLS 재생기는 영상 정보(loadedmetadata)를 몇 초 일찍 주고, 실제 재생(playing)은 첫 조각을 다 받은 뒤에야 시작한다
+  // → 정보 시점부터 세면 로딩 시간만큼 미리보기가 깎인다(실측: 15초 중 8초). 이미 세고 있었다면 재생이 시작된 순간부터 처음부터 다시 센다.
+  if (!countedFromPlaying && started.value) {
+    countedFromPlaying = true
+    startLimit()
+  }
 }
 
 // 같은 스트림을 다시 붙인다. player.reset()은 <video>를 새로 만들어 Vue가 쥔 요소가 DOM에서 떨어지므로
