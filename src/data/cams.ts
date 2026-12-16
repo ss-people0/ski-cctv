@@ -887,6 +887,10 @@ export const resorts: readonly Resort[] = [
     // 2026-12-16 추가: KT CDN 공식 HTTPS HLS 5개. 원본이 CORS `*`라 중계 서버 없이 브라우저에서 바로 받는다(용평과 같은 라이브 형식).
     // 채널 이름은 오크밸리 공식 「실시간 웹캠/날씨」 페이지(oakvalley.co.kr/ski/introduction/realtime)가 영상에 붙인 이름 그대로다
     // (ch1 스노우파크 옥탑 · ch2 플라워 정상 · ch3 I · ch4 F · ch5 G).
+    // ⚠️ 2026-12-16 확인: 5개 모두 Chrome(hls.js)에서 PIPELINE_ERROR_DECODE(디코드 실패)로 재생이 끊긴다.
+    //    오크밸리 공식 페이지도 같은 Chrome에서 같은 오류(MEDIA_ERR_DECODE, hls.js 1.4.14)라 원본 송출 쪽 문제다.
+    //    ffmpeg로는 각 구간이 정상 디코드되지만 PTS가 1ms 간격으로 겹치는 등 타임스탬프가 불규칙하다.
+    //    원본이 고쳐지면 이 설정 그대로 재생되고, 아니면 중계 서버에서 ffmpeg로 다시 포장해야 한다.
     note: 'KT CDN 직접 HLS 5개(중계 불필요, CORS `*`). 2026-12-16 확인.',
     cams: [
       { id: 'oakvalley-ch1', name: '스노우파크 옥탑', type: 'hls', status: 'active', url: 'https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8', playLimitSec: PLAY_LIMIT_SEC },
