@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T21:00:20Z",
+  "updatedAt": "2026-12-16T22:25:23Z",
   "alerts": [
     {
       "resortId": "vivaldi",
@@ -28,14 +28,6 @@
       "level": "watch",
       "issuedAt": "2026-12-16T18:30",
       "zone": "정선군산지"
-    },
-    {
-      "resortId": "o2",
-      "kind": "snow",
-      "level": "preliminary",
-      "issuedAt": "2026-12-17T00:00",
-      "zone": "태백시",
-      "startsAt": "12월 17일 아침(6~9시)"
     },
     {
       "resortId": "yongpyong",
