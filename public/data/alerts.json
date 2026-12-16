@@ -1,6 +1,13 @@
 {
-  "updatedAt": "2026-12-16T19:35:19Z",
+  "updatedAt": "2026-12-16T21:00:20Z",
   "alerts": [
+    {
+      "resortId": "vivaldi",
+      "kind": "snow",
+      "level": "watch",
+      "issuedAt": "2026-12-17T06:00",
+      "zone": "홍천군평지"
+    },
     {
       "resortId": "yongpyong",
       "kind": "snow",
