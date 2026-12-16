@@ -949,6 +949,18 @@ class WellihilliCollectTest(unittest.TestCase):
             ("2026-12-11", "12/9 공지(델타1 주간 운영)"),
         )
 
+    def test_carries_1215_stamp_to_1216_only_and_not_after(self):
+        # 12/16 하루만 — 공홈이 12/15 07:45에서 멈춰 있었고 12/12 공지대로 오늘도 D1 주간 운영이 같다.
+        self.assertEqual(
+            welli_source_date("2026-12-15 07:45:34", dt.date(2026, 12, 16)),
+            ("2026-12-16", "12/12 공지(오픈슬로프 D1·주간 09:00~16:30)"),
+        )
+        self.assertEqual(welli_source_date("2026-12-15 07:45:34", dt.date(2026, 12, 15)), ("2026-12-15", None))
+        # 내일(12/17)부터는 보정하지 않는다 — 어제 값을 오늘로 속이지 않는다.
+        self.assertEqual(welli_source_date("2026-12-15 07:45:34", dt.date(2026, 12, 17)), ("2026-12-15", None))
+        # 공홈이 12/16 값으로 갱신되면 표가 걸리지 않는다.
+        self.assertEqual(welli_source_date("2026-12-16 07:44:02", dt.date(2026, 12, 16)), ("2026-12-16", None))
+
     def test_yesterday_stamp_is_carried_to_today_with_the_raw_time_kept_in_note(self):
         body = self.HTML.replace('"20261205"', '"20261210"').replace('"075141"', '"000441"')
         with mock.patch.object(collect_slopes, "today_kst", return_value=dt.date(2026, 12, 11)):
