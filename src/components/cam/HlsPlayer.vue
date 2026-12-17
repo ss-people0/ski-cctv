@@ -41,6 +41,8 @@ async function debugFetchTest() {
 }
 // 임시 진단: 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 이벤트와 마운트 후 경과 시간(ms)을 띄운다. 확인이 끝나면 지울 것.
 const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
+// 임시 시험: 주소에 ?mms가 있으면 사파리도 자체 재생기 대신 video.js(VHS)가 ManagedMediaSource로 직접 재생한다(아이폰 시작 지연 비교용).
+const mmsOn = typeof location !== 'undefined' && /[?&]mms/.test(location.search)
 const debugLog = shallowRef<string[]>([])
 const debugStart = performance.now()
 function logDebug(name: string, el: HTMLVideoElement) {
@@ -480,7 +482,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', stopWhenHidden)
   if (debugOn) {
     const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
-    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} ${props.label}`]
+    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsOn} ${props.label}`]
     for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort', 'error']) {
       el.addEventListener(name, () => logDebug(name, el))
     }
@@ -512,7 +514,7 @@ onMounted(() => {
       textTrackSettings: false,
       resizeManager: false,
       html5: {
-        vhs: previewVhsConfig(props.continuous),
+        vhs: mmsOn ? { ...previewVhsConfig(props.continuous), overrideNative: true, experimentalUseMMS: true } : previewVhsConfig(props.continuous),
         nativeVideoTracks: false,
         nativeAudioTracks: false,
       },
