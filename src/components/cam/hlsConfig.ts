@@ -1,3 +1,5 @@
+import type { HlsConfig } from 'hls.js'
+
 // Video.js의 HLS 엔진(VHS = http-streaming) 설정.
 //
 // 2026-12-16: hls.js → video.js(VHS)로 전환했다. 오크밸리 KT CDN 5캠(cctv-oak9.ktcdn.co.kr)은
@@ -50,4 +52,33 @@ export function previewVhsConfig(continuous = false, safari = isSafariUa(), mms 
     ...(mms ? { experimentalUseMMS: true } : {}),
   }
   return continuous ? base : { ...base, maxPlaylistRetries: 1 }
+}
+
+// 웰리힐리는 사파리(맥·아이폰)에서 hls.js로 재생한다(2026-12-17). 웰리힐리 재생 목록은 조각이 10초인데 TARGETDURATION을 15~20으로 적고
+// 목록엔 조각이 3개(30초)뿐이라, 사파리 자체 재생기는 "라이브 끝에서 3×TARGETDURATION 앞"에서 시작할 자리를 못 찾아 약 10초를 기다린다
+// (맥 사파리 25회 중 15회가 10초 이상). 12-16 전에 쓰던 hls.js(MSE)는 이 규칙을 안 타서 18회 모두 0.4초 안에 시작했다.
+// 다른 스키장은 TARGETDURATION이 작거나 목록이 길어 이 문제가 없어 지금 방식을 그대로 쓴다. 크롬은 video.js 그대로.
+// MediaSource(맥)·ManagedMediaSource(아이폰 iOS 17.1+)가 없는 옛 기기는 hls.js도 못 쓰니 video.js 경로로 물러난다.
+const HLS_JS_HOSTS = ['live.wellihillipark.com']
+
+export function hlsJsMode(
+  url: string,
+  ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  hasMediaSource: boolean = typeof window !== 'undefined' && ('MediaSource' in window || 'ManagedMediaSource' in window),
+): boolean {
+  return isSafariUa(ua) && hasMediaSource && HLS_JS_HOSTS.some((host) => url.includes(`//${host}/`))
+}
+
+// 미리보기는 화면에 보이는 시간(보통 15초)만 재생하고 끈다. hls.js 기본값은 30초 넘게 미리 받아 두므로
+// 미리보기 모드에서는 실제로 볼 구간만 받도록 버퍼 상한을 줄인다(2026-12-01, 데이터 소모 절감).
+// 상단 라이브(continuous)는 끊김 없이 이어 붙이는 것이 우선이라 hls.js 기본 버퍼 정책을 그대로 쓴다.
+export function previewHlsConfig(playLimitSec: number, continuous = false): Partial<HlsConfig> {
+  if (continuous) return {}
+  const limit = Math.max(1, Math.floor(playLimitSec))
+  return {
+    maxBufferLength: Math.min(limit, 15),
+    maxMaxBufferLength: Math.min(limit + 5, 20),
+    liveSyncDurationCount: 2,
+    backBufferLength: 0,
+  }
 }

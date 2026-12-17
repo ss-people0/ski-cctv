@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import videojs from 'video.js'
+import type Hls from 'hls.js'
 import type Player from 'video.js/dist/types/player'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { isSafariUa, managedMediaSourceMode, previewVhsConfig } from './hlsConfig'
+import { hlsJsMode, isSafariUa, managedMediaSourceMode, previewHlsConfig, previewVhsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
 // loadTimeoutSec: 첫 화면을 기다리는 시간(없으면 playLimitSec). 원본이 느린 하이원만 길게 준다.
@@ -77,6 +78,8 @@ async function debugFetchTest() {
 const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
 // 아이폰(ManagedMediaSource만 있는 기기)은 사파리 자체 재생기 대신 video.js(VHS)로 재생한다. 자세한 건 hlsConfig.ts.
 const mmsMode = managedMediaSourceMode()
+// 웰리힐리는 사파리에서 hls.js로 재생한다. 이유는 hlsConfig.ts `hlsJsMode`.
+const useHlsJs = hlsJsMode(props.url)
 // 사파리(맥·아이폰)는 가끔 첫 조각이 버퍼에 제대로 남지 않아 재생이 약 10초 멈췄다 시작한다(2026-12-17 웰리힐리 실측, 원인 미확정).
 // 소스를 다시 붙이면 대개 1~2초에 시작하므로, 3초 안에 재생이 안 시작되면 최대 2번 다시 붙인다.
 const startWatchOn = mmsMode || isSafariUa()
@@ -95,6 +98,7 @@ const started = shallowRef(false)
 // 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
 const ready = shallowRef(false)
 let player: Player | undefined
+let hls: Hls | undefined // 웰리힐리(사파리)용 hls.js 재생기. 그 밖에는 video.js `player`.
 let timer: ReturnType<typeof setInterval> | undefined // 시청 제한 카운트다운
 let loadTimer: ReturnType<typeof setTimeout> | undefined // 첫 화면(ready)까지 기다리는 한도
 let retryTimer: ReturnType<typeof setTimeout> | undefined // error 뒤 소스를 다시 붙이기 전 기다림
@@ -160,7 +164,21 @@ function onPlaying() {
 // 같은 스트림을 다시 붙인다. player.reset()은 <video>를 새로 만들어 Vue가 쥔 요소가 DOM에서 떨어지므로
 // 쓰지 않고, video.js 오류 상태를 지운 뒤 src만 다시 걸어 VHS가 같은 요소에 새로 붙게 한다.
 function attachSource() {
-  if (!player || stopped) return
+  if (stopped) return
+  if (hls) {
+    try {
+      // 치명 오류 뒤에는 같은 재생기에 소스를 다시 걸어 처음부터 받는다.
+      hls.stopLoad()
+      hls.loadSource(props.url)
+      hls.startLoad()
+      // 자동재생이 막혀도 오류로 보지 않는다(play()가 약속을 안 돌려주는 환경도 있다).
+      void video.value?.play?.()?.catch?.(() => {})
+    } catch {
+      fail()
+    }
+    return
+  }
+  if (!player) return
   try {
     player.error(null)
     player.src({ src: props.url, type: HLS_TYPE })
@@ -222,6 +240,8 @@ function stopPlayback() {
   const current = player
   player = undefined
   try {
+    hls?.destroy()
+    hls = undefined
     current?.dispose()
   } catch {
     // 이미 정리된 플레이어
@@ -537,26 +557,9 @@ function startLimit() {
   }, 1000)
 }
 
-onMounted(() => {
-  const el = video.value!
-  document.addEventListener('visibilitychange', stopWhenHidden)
-  if (debugOn) {
-    const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
-    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsMode} watch=${startWatchOn} ${props.label}`]
-    for (const name of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'stalled', 'emptied', 'abort', 'error']) {
-      el.addEventListener(name, () => logDebug(name, el))
-    }
-    el.addEventListener('playing', () => void debugFetchTest(), { once: true })
-    el.addEventListener('playing', () => setTimeout(debugResourceTimes, 500), { once: true })
-  }
-  // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
-  loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
+// video.js(VHS)로 재생한다: 크롬·엣지·안드로이드·아이폰의 웰리힐리 밖 스키장, 그리고 hls.js를 못 쓰는 기기.
+function startVideoJs(el: HTMLVideoElement) {
   try {
-    el.muted = true // 소리 없이 자동 재생(iOS·Chrome 정책)
-    // iPhone Safari는 MSE 대신 ManagedMediaSource를 쓰는데, 영상 태그에 원격 재생(AirPlay) 끔 표시나 대체 <source>가 없으면
-    // 열기를 포기해 로딩에서 멈춘다(2026-12-16 오크밸리 아이폰). 끔 표시로 열게 한다.
-    el.disableRemotePlayback = true
-    el.setAttribute('disableremoteplayback', '')
     player = videojs(el, {
       autoplay: true,
       muted: true,
@@ -590,6 +593,58 @@ onMounted(() => {
   } catch {
     fail()
   }
+}
+
+// 웰리힐리(사파리)는 hls.js로 재생한다. hls.js 코드는 이때만 내려받는다. 불러오지 못하거나 이 기기에서 못 쓰면 video.js로 물러난다.
+async function startHlsJs(el: HTMLVideoElement) {
+  let Lib: typeof Hls
+  try {
+    Lib = (await import('hls.js')).default
+  } catch {
+    if (!stopped) startVideoJs(el)
+    return
+  }
+  if (stopped) return
+  if (!Lib.isSupported()) {
+    startVideoJs(el)
+    return
+  }
+  try {
+    hls = new Lib(previewHlsConfig(props.playLimitSec, props.continuous))
+    hls.on(Lib.Events.ERROR, (_event, data) => {
+      if (data.fatal) onPlayerError()
+    })
+    // 감싸는 상자에 .video-js를 붙여 video.js 경로와 같은 크기·위치를 쓴다.
+    el.parentElement?.classList.add('video-js')
+    hls.loadSource(props.url)
+    hls.attachMedia(el)
+    void el.play?.()?.catch?.(() => {})
+  } catch {
+    fail()
+  }
+}
+
+onMounted(() => {
+  const el = video.value!
+  document.addEventListener('visibilitychange', stopWhenHidden)
+  if (debugOn) {
+    const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
+    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsMode} watch=${startWatchOn} hls.js=${useHlsJs} ${props.label}`]
+    for (const name of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'stalled', 'emptied', 'abort', 'error']) {
+      el.addEventListener(name, () => logDebug(name, el))
+    }
+    el.addEventListener('playing', () => void debugFetchTest(), { once: true })
+    el.addEventListener('playing', () => setTimeout(debugResourceTimes, 500), { once: true })
+  }
+  // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
+  loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
+  el.muted = true // 소리 없이 자동 재생(iOS·Chrome 정책)
+  // iPhone Safari는 MSE 대신 ManagedMediaSource를 쓰는데, 영상 태그에 원격 재생(AirPlay) 끔 표시나 대체 <source>가 없으면
+  // 열기를 포기해 로딩에서 멈춘다(2026-12-16 오크밸리 아이폰). 끔 표시로 열게 한다.
+  el.disableRemotePlayback = true
+  el.setAttribute('disableremoteplayback', '')
+  if (useHlsJs) void startHlsJs(el)
+  else startVideoJs(el)
 })
 
 onBeforeUnmount(() => {

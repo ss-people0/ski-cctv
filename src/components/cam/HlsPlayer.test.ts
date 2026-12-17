@@ -1,4 +1,4 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 // video.js는 jsdom에 MSE·디코더가 없어 실제로 재생할 수 없다. 여기서는 HlsPlayer가 만드는
@@ -27,6 +27,33 @@ const { videojsMock, playerMock } = vi.hoisted(() => {
 })
 vi.mock('video.js', () => ({ default: videojsMock }))
 
+// hls.js도 jsdom에선 재생할 수 없어 가짜로 바꿔 끼운다: 만든 옵션·소스·오류 처리·정리만 확인한다.
+const { HlsMock, hlsInstance } = vi.hoisted(() => {
+  const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+  const hlsInstance = {
+    handlers,
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      handlers.set(event, [...(handlers.get(event) ?? []), handler])
+    }),
+    loadSource: vi.fn(),
+    attachMedia: vi.fn(),
+    startLoad: vi.fn(),
+    stopLoad: vi.fn(),
+    destroy: vi.fn(),
+    emitError(fatal: boolean) {
+      for (const handler of [...(handlers.get('hlsError') ?? [])]) handler('hlsError', { fatal })
+    },
+  }
+  const HlsMock = Object.assign(
+    vi.fn(function () {
+      return hlsInstance
+    }),
+    { isSupported: vi.fn(() => true), Events: { ERROR: 'hlsError' } },
+  )
+  return { HlsMock, hlsInstance }
+})
+vi.mock('hls.js', () => ({ default: HlsMock }))
+
 import HlsPlayer from './HlsPlayer.vue'
 
 const PROPS = { url: 'https://example.test/live.m3u8', playLimitSec: 15, label: '테스트 캠' }
@@ -49,6 +76,15 @@ beforeEach(() => {
   playerMock.reset.mockClear()
   playerMock.el.mockClear()
   playerMock.listeners.clear()
+  HlsMock.mockClear()
+  HlsMock.isSupported.mockReturnValue(true)
+  hlsInstance.on.mockClear()
+  hlsInstance.loadSource.mockClear()
+  hlsInstance.attachMedia.mockClear()
+  hlsInstance.startLoad.mockClear()
+  hlsInstance.stopLoad.mockClear()
+  hlsInstance.destroy.mockClear()
+  hlsInstance.handlers.clear()
   // jsdom에는 load()·pause() 구현이 없어 막아 둔다(정리 동작은 그대로 확인한다).
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
@@ -58,6 +94,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   setHidden(false)
+  Reflect.deleteProperty(window, 'MediaSource')
 })
 // 앞 테스트가 남긴 플레이어가 visibilitychange 등에 함께 반응하지 않게 매 테스트 뒤 자동 언마운트한다.
 enableAutoUnmount(afterEach)
@@ -546,4 +583,81 @@ test('outside Safari the start is never reattached', () => {
   mount(HlsPlayer, { props: { ...PROPS, loadTimeoutSec: 60 } })
   vi.advanceTimersByTime(20000)
   expect(playerMock.src).toHaveBeenCalledTimes(1)
+})
+
+const WELLI_URL = 'https://live.wellihillipark.com/wellihillipark/_definst_/cam03.stream/playlist.m3u8'
+
+// 사파리 + MediaSource가 있는 기기를 흉내 낸다(jsdom에는 둘 다 없다).
+function pretendSafariWithMse() {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_UA)
+  Object.defineProperty(window, 'MediaSource', { configurable: true, value: class {} })
+}
+
+async function mountWelliOnSafari(props: Record<string, unknown> = {}) {
+  pretendSafariWithMse()
+  const player = mount(HlsPlayer, { props: { ...PROPS, url: WELLI_URL, ...props } })
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  return player
+}
+
+test('Wellihilli on Safari plays through hls.js with the preview buffer limits, not video.js', async () => {
+  const player = await mountWelliOnSafari()
+  expect(videojsMock).not.toHaveBeenCalled()
+  expect(HlsMock).toHaveBeenCalledWith({ maxBufferLength: 15, maxMaxBufferLength: 20, liveSyncDurationCount: 2, backBufferLength: 0 })
+  expect(hlsInstance.loadSource).toHaveBeenCalledWith(WELLI_URL)
+  expect(hlsInstance.attachMedia).toHaveBeenCalledWith(player.get('video').element)
+  expect(player.get('.vjs-box').classes()).toContain('video-js') // video.js 경로와 같은 크기·위치
+})
+
+test('Wellihilli continuous live on Safari keeps the hls.js default buffer policy', async () => {
+  await mountWelliOnSafari({ continuous: true })
+  expect(HlsMock).toHaveBeenCalledWith({})
+})
+
+test('other resorts on Safari and Wellihilli outside Safari stay on video.js, hls.js is never created', async () => {
+  pretendSafariWithMse()
+  mount(HlsPlayer, { props: PROPS }) // 사파리지만 웰리힐리가 아님
+  vi.restoreAllMocks()
+  mount(HlsPlayer, { props: { ...PROPS, url: WELLI_URL } }) // 웰리힐리지만 사파리가 아님(jsdom)
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  expect(videojsMock).toHaveBeenCalledTimes(2)
+  expect(HlsMock).not.toHaveBeenCalled()
+})
+
+test('when hls.js cannot run on this device, Wellihilli falls back to video.js', async () => {
+  HlsMock.isSupported.mockReturnValue(false)
+  await mountWelliOnSafari()
+  expect(videojsMock).toHaveBeenCalledTimes(1)
+  expect(hlsInstance.loadSource).not.toHaveBeenCalled()
+})
+
+test('a fatal hls.js error reconnects the source shortly after, and a non-fatal one is ignored', async () => {
+  await mountWelliOnSafari({ loadTimeoutSec: 60 })
+  vi.useFakeTimers()
+  hlsInstance.emitError(false)
+  vi.advanceTimersByTime(5000)
+  expect(hlsInstance.loadSource).toHaveBeenCalledTimes(1)
+  hlsInstance.emitError(true)
+  vi.advanceTimersByTime(800)
+  expect(hlsInstance.loadSource).toHaveBeenCalledTimes(2)
+  expect(hlsInstance.loadSource).toHaveBeenLastCalledWith(WELLI_URL)
+  expect(hlsInstance.startLoad).toHaveBeenCalledTimes(1)
+})
+
+test('repeated fatal hls.js errors end with one final error', async () => {
+  const player = await mountWelliOnSafari({ loadTimeoutSec: 60 })
+  vi.useFakeTimers()
+  for (let i = 0; i < 8; i++) {
+    hlsInstance.emitError(true)
+    vi.advanceTimersByTime(800)
+  }
+  expect(player.emitted('error')).toHaveLength(1)
+})
+
+test('unmounting destroys the hls.js player', async () => {
+  const player = await mountWelliOnSafari()
+  player.unmount()
+  expect(hlsInstance.destroy).toHaveBeenCalledTimes(1)
 })
