@@ -612,7 +612,7 @@
    "id": "phoenix",
    "name": "휘닉스 평창",
    "sourceUrl": "https://www.phoenixhnr.co.kr/api/snowpark/slope",
-   "fetchedAt": "2026-12-15T09:19:00+09:00",
+   "fetchedAt": "2026-12-17T11:05:00+09:00",
    "sourceDate": null,
    "status": "ok",
    "hours": [
@@ -772,7 +772,7 @@
     }
    ],
    "lifts": [],
-   "note": "손입력(2026-12-11~): 공식 API가 해외·데이터센터 IP를 막아 자동 수집에서 뺐다. 하루 4번 정기 점검 때 브라우저로 공식 현황을 확인해 이 항목만 고친다. 응답에 기준 날짜가 없어 fetchedAt이 확인 시각.",
+   "note": "손입력(2026-12-11~): 공식 API가 해외·데이터센터 IP를 막아 자동 수집에서 뺐다. 하루 4번 정기 점검 때 브라우저로 공식 현황을 확인해 이 항목만 고친다. 슬로프 변동이 없어도 점검 때마다 fetchedAt을 확인 시각으로 갱신한다. 응답에 기준 날짜가 없어 fetchedAt이 확인 시각.",
    "error": null,
    "httpStatus": 200,
    "nightOpen": true
