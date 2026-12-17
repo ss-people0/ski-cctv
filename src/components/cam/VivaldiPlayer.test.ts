@@ -17,11 +17,19 @@ class FakeController {
     this.onReady = onReady
   }
   /** SDK가 로그인을 마치고 콜백을 부른 상태(아직 영상이 없을 수도 있다). */
-  ready(withFrames = true) {
-    if (withFrames) {
+  ready(withFrames: boolean | 'jpeg' = true) {
+    const host = document.getElementById(this.id)
+    if (withFrames === 'jpeg') {
+      // 2026-12-10 이후 SDK는 영상을 <video>가 아니라 JPEG <img>로 보낸다(<video>는 비어 있다).
+      const video = document.createElement('video')
+      const img = document.createElement('img')
+      img.className = '__video-jpeg-image'
+      Object.defineProperty(img, 'naturalWidth', { value: 640 })
+      host?.append(video, img)
+    } else if (withFrames) {
       const video = document.createElement('video')
       Object.defineProperty(video, 'readyState', { value: 4 })
-      document.getElementById(this.id)?.appendChild(video)
+      host?.appendChild(video)
     }
     this.onReady?.()
   }
@@ -65,6 +73,26 @@ test('플레이어가 준비되면 한 채널만 보여 주고 미리보기 시�
   player.unmount()
 })
 
+test('10분 라이브는 남은 시간을 분:초로 보여 주고 시간이 다 되면 끝낸다', async () => {
+  vi.useFakeTimers()
+  sdk.install()
+  const player = mount(VivaldiPlayer, { props: { ...PROPS, playLimitSec: 600 }, attachTo: document.body })
+  await vi.waitFor(() => expect(sdk.controllers).toHaveLength(1))
+
+  sdk.controllers[0].ready()
+  await player.vm.$nextTick()
+  expect(player.get('.countdown').text()).toBe('● LIVE 10:00')
+
+  vi.advanceTimersByTime(65_000)
+  await player.vm.$nextTick()
+  expect(player.get('.countdown').text()).toBe('● LIVE 8:55')
+
+  vi.advanceTimersByTime(535_000)
+  await player.vm.$nextTick()
+  expect(player.emitted('end')).toHaveLength(1)
+  player.unmount()
+})
+
 test('화면에서 사라지면 SDK 플레이어를 정리한다(dispose)', async () => {
   sdk.install()
   const player = mount(VivaldiPlayer, { props: PROPS, attachTo: document.body })
@@ -84,6 +112,19 @@ test('재생은 시작됐는데 화면이 안 들어오면 8초 뒤 안내로 �
   vi.advanceTimersByTime(8500)
   await player.vm.$nextTick()
   expect(player.find('.note.error').exists()).toBe(true)
+  player.unmount()
+})
+
+test('영상이 JPEG 이미지로만 들어와도 재생 중으로 본다(오류 안내로 바꾸지 않는다)', async () => {
+  vi.useFakeTimers()
+  sdk.install()
+  const player = mount(VivaldiPlayer, { props: PROPS, attachTo: document.body })
+  await vi.waitFor(() => expect(sdk.controllers).toHaveLength(1))
+
+  sdk.controllers[0].ready('jpeg')
+  vi.advanceTimersByTime(9000)
+  await player.vm.$nextTick()
+  expect(player.find('.note.error').exists()).toBe(false)
   player.unmount()
 })
 

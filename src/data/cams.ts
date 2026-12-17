@@ -73,8 +73,9 @@ const RELAY_PLAY_LIMIT_SEC = 15;
 const RELAY_LIVE_MAX_SEC = 600;
 // 하이원은 원본이 느려 첫 조각이 7~13초 걸린다(2026-12-14 실측) → 첫 화면을 기다리는 시간만 25초로 늘린다(미리보기 15초는 영상이 뜬 뒤부터 센다).
 const HIGH1_LOAD_TIMEOUT_SEC = 25;
-// 비발디파크 공식 온라인캠은 20초 뒤 스스로 끊는다. 우리도 비슷한 길이(30초)만 보여 준다.
-const VIVALDI_PLAY_LIMIT_SEC = 30;
+// 비발디파크 공식 온라인캠은 20초 뒤 스스로 끊지만 그건 공식 페이지의 타이머일 뿐, 소노 서버는 65초 넘게도 영상을 계속 준다(2026-12-18 실측).
+// 그래서 곤지암·무주·오투(RELAY_LIVE_MAX_SEC)처럼 10분 라이브로 두고, 켜 둔 채 잊은 화면이 소노 서버에 붙어 있지 않게 10분에서 끊는다(2026-12-18 사용자 요청, 이전 30초).
+const VIVALDI_PLAY_LIMIT_SEC = RELAY_LIVE_MAX_SEC;
 // 비발디파크 온라인캠은 소노호텔리조트 페이지에 평문으로 박힌 고정 라이선스 문자열을 그대로 쓴다(WESP SDK용).
 const VIVALDI_TOKEN =
   ';b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c';
@@ -661,7 +662,7 @@ export const resorts: readonly Resort[] = [
       { label: '패트롤', tels: ['033-439-8484'] },
       { label: '리조트 대표', tels: ['1588-4888'] },
     ],
-    note: '공식 온라인캠 16대 중 클래식은 레게와 같은 카메라(채널·시리얼 동일)라 15개만 보여 준다. hls가 아니라 소노 WESP SDK로 WebSocket 영상을 그리며, 공식 페이지처럼 30초 미리보기 뒤 멈춘다(2026-11-28).',
+    note: '공식 온라인캠 16대 중 클래식은 레게와 같은 카메라(채널·시리얼 동일)라 15개만 보여 준다. hls가 아니라 소노 WESP SDK로 WebSocket 영상을 그리며, 10분 라이브 뒤 멈춘다(2026-12-18, 이전엔 30초 미리보기). 2026-12-10 이후 SDK는 영상을 JPEG 이미지로 보낸다.',
     // 공식 카메라 목록 API(mice.sonohotelsresorts.com front.main.getCamListDataAjax)의 chn·remark를 그대로 썼다.
     // 한 카메라를 여러 각도로 쓰는 곳(블루스·재즈 상단 등)은 시리얼이 달라 따로 재생된다.
     cams: [

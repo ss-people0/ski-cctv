@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 
 // 비발디파크 온라인캠 전용 플레이어.
 // 소노호텔리조트가 쓰는 Wisenet WESP SDK(WespJSSDKEncV4)를 불러와 WebSocket 영상을 그린다.
@@ -33,6 +33,13 @@ declare global {
 const host = shallowRef<HTMLDivElement>()
 const status = ref<'loading' | 'playing' | 'error'>('loading')
 const remaining = ref(props.playLimitSec)
+// 1분을 넘기는 긴 제한(라이브)은 남은 시간을 분:초로, 짧은 미리보기는 초로 보여 준다.
+const LIVE_LABEL_MIN_SEC = 60
+const countdownLabel = computed(() => {
+  if (props.playLimitSec <= LIVE_LABEL_MIN_SEC) return `미리보기 ${remaining.value}초`
+  const seconds = String(remaining.value % 60).padStart(2, '0')
+  return `● LIVE ${Math.floor(remaining.value / 60)}:${seconds}`
+})
 
 let controller: VivaldiController | undefined
 let disposed = false
@@ -80,7 +87,9 @@ function watchFrames() {
   clearInterval(frameTimer)
   frameTimer = setInterval(() => {
     const video = host.value?.querySelector('video, canvas')
-    const playing = video instanceof HTMLVideoElement ? video.readyState >= 2 || video.videoWidth > 0 : !!video
+    // 2026-12-10 이후 SDK는 영상을 JPEG <img>로 보낸다(<video>는 계속 비어 있다).
+    const jpeg = host.value?.querySelector<HTMLImageElement>('img.__video-jpeg-image')
+    const playing = (jpeg?.naturalWidth ?? 0) > 0 || (video instanceof HTMLVideoElement ? video.readyState >= 2 || video.videoWidth > 0 : !!video)
     if (playing) {
       clearInterval(frameTimer)
       return
@@ -182,7 +191,7 @@ onBeforeUnmount(() => {
         <a :href="fallbackUrl" target="_blank" rel="noopener noreferrer" :aria-label="`${label} 공식 페이지에서 보기, 새 창`">공식 페이지 ↗</a>
       </div>
     </div>
-    <span v-if="status === 'playing'" class="countdown" aria-hidden="true">미리보기 {{ remaining }}초</span>
+    <span v-if="status === 'playing'" class="countdown" aria-hidden="true">{{ countdownLabel }}</span>
   </div>
 </template>
 
@@ -195,20 +204,25 @@ onBeforeUnmount(() => {
 .wesp :deep(.embed-responsive) { width: 100% !important; height: 100% !important; padding: 0 !important; }
 .wesp :deep(video),
 .wesp :deep(canvas),
-.wesp :deep(iframe) {
+.wesp :deep(iframe),
+.wesp :deep(.__video-jpeg-image) {
   width: 100% !important;
   height: 100% !important;
   max-width: none !important;
   max-height: none !important;
   object-fit: contain !important;
 }
-/* SDK는 문서 좌표로 캡션·시각·JPEG 사본·투명 판을 따로 그린다. 칸 안에서는 위치가 어툋나고
-   내용도 우리 화면(이름·미리보기 시간)과 겹처서 숨긴다. */
+/* SDK는 문서 좌표로 캡션·시각·투명 판을 따로 그린다. 칸 안에서는 위치가 어긋나고
+   내용도 우리 화면(이름·미리보기 시간)과 겹쳐서 숨긴다.
+   JPEG 이미지(.__video-jpeg-image)는 숨기지 않는다 — 2026-12-10 이후 SDK는 영상을 이 이미지로만 보낸다. */
 .wesp :deep(.__video-caption),
 .wesp :deep(.__video-timestamp),
-.wesp :deep(.__video-jpeg-image),
 .wesp :deep(.__transparent-panel) {
   display: none !important;
+}
+.wesp :deep(.__video-jpeg-image) {
+  position: absolute !important;
+  inset: 0 !important;
 }
 .note {
   position: absolute;
