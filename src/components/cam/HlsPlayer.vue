@@ -20,6 +20,34 @@ const RETRY_DELAY_MS = 800
 const MAX_RETRIES = 5
 
 const video = shallowRef<HTMLVideoElement>()
+// 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
+async function debugFetchTest() {
+  const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-11), t] }
+  try {
+    const rel = (base: string, path: string) => new URL(path, base).toString()
+    const firstUri = (txt: string) => txt.split('\n').find((l) => l && !l.startsWith('#'))!.trim()
+    const master = rel(location.href, props.url)
+    const chunk = rel(master, firstUri(await (await fetch(master, { cache: 'no-store' })).text()))
+    const seg = rel(chunk, firstUri(await (await fetch(chunk, { cache: 'no-store' })).text()))
+    const t0 = performance.now()
+    const res = await fetch(seg, { cache: 'no-store' })
+    const ttfb = Math.round(performance.now() - t0)
+    const bytes = (await res.arrayBuffer()).byteLength
+    const total = Math.round(performance.now() - t0)
+    push(`FETCH ${Math.round(bytes / 1024)}KB ttfb=${ttfb}ms total=${total}ms ${Math.round((bytes * 8) / total)}kbps`)
+  } catch (e) {
+    push(`FETCH fail ${(e as Error).message}`)
+  }
+}
+// 임시 진단: 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 이벤트와 마운트 후 경과 시간(ms)을 띄운다. 확인이 끝나면 지울 것.
+const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
+const debugLog = shallowRef<string[]>([])
+const debugStart = performance.now()
+function logDebug(name: string, el: HTMLVideoElement) {
+  const ms = Math.round(performance.now() - debugStart)
+  const line = `+${ms}ms ${name} rs=${el.readyState} ns=${el.networkState} err=${el.error?.code ?? '-'} t=${el.currentTime.toFixed(1)}`
+  debugLog.value = [...debugLog.value.slice(-11), line]
+}
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
 // 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
@@ -450,6 +478,14 @@ function startLimit() {
 onMounted(() => {
   const el = video.value!
   document.addEventListener('visibilitychange', stopWhenHidden)
+  if (debugOn) {
+    const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
+    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} ${props.label}`]
+    for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort', 'error']) {
+      el.addEventListener(name, () => logDebug(name, el))
+    }
+    el.addEventListener('playing', () => void debugFetchTest(), { once: true })
+  }
   // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   try {
@@ -519,6 +555,7 @@ onBeforeUnmount(() => {
       />
     </div>
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
+    <pre v-if="debugOn" class="cam-debug">{{ debugLog.join('\n') }}</pre>
     <div v-if="!ready" class="loading" role="status">
       <div class="loading-card">
         <span class="spinner" aria-hidden="true" />
@@ -581,6 +618,7 @@ onBeforeUnmount(() => {
 .loading-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .loading-text strong { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; }
 .loading-text span { color: rgba(255, 255, 255, 0.72); font-size: 0.76rem; font-weight: 600; }
+.cam-debug { position: absolute; left: 0; right: 0; top: 0; z-index: 9; margin: 0; padding: 4px 6px; overflow: hidden; background: #000c; color: #7f7; font: 10px/1.3 monospace; white-space: pre-wrap; pointer-events: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .player video { transition: none; } .spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.55); } }
 .countdown.live { color: #ff8a8e; }
