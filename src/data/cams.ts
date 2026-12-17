@@ -214,6 +214,7 @@ export const resorts: readonly Resort[] = [
     coord: { lat: 37.58311, lon: 128.32451 }, // 평창 봉평면
     symbol: 'symbols/phoenix.svg',
     emergency: [{ label: '패트롤', tels: ['033-330-3126', '033-330-3127', '033-330-6373'] }],
+    navi: 'https://ss-people0.github.io/ski-navi-preview/phoenix/',
     note: 'HLS(streaming.phoenixhnr.co.kr), CORS *. 주소는 사용자가 준 목록(2026-11-24, 7개 모두 신호 확인). 심볼은 공식 사이트 헤더 로고(logo_ph_wh.svg)의 벡터를 사이트 글자색으로 바꿔 쓴다(2026-11-29) — 어두운 앱 아이콘 사진 대신 투명 배경이라 라이트 화면에 맞는다.',
     // 운영시간: 공식 공지 14515(2026-11-26)의 표 그대로.
     // 야간 18:00~22:00은 12/4(금)~ 주중·주말, 정설 16:00~18:00.
