@@ -23,9 +23,37 @@ const video = shallowRef<HTMLVideoElement>()
 // 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
 // 임시 진단: 재생기가 직접 요청한 목록·조각(.m3u8/.ts)의 시작 시각(@)과 걸린 시간(d)을 남긴다. 한 줄도 없으면 사파리 자체 재생기가 받는 중이다.
 function debugResourceTimes() {
-  const rows = performance.getEntriesByType('resource').filter((e) => /\.(ts|m3u8)/.test(e.name) && !e.name.includes('dbg=1'))
+  const rows = performance.getEntriesByType('resource').filter((e) => e.startTime >= debugStart && /\.(ts|m3u8)/.test(e.name) && !e.name.includes('dbg=1'))
   const text = rows.map((e) => `${e.name.includes('.m3u8') ? 'p' : 't'}${Math.round(e.startTime - debugStart)}+${Math.round(e.duration)}`).join(' ')
   debugLog.value = [...debugLog.value.slice(-14), `R ${text || '(재생기 요청 없음: 사파리 자체 재생기)'}`]
+}
+// 임시 진단: 아이폰 ManagedMediaSource의 시작·중단 신호(startstreaming/endstreaming)와 버퍼 추가·삭제(bufferedchange)를 로그에 남긴다.
+interface DebugMediaSource {
+  addEventListener(name: string, fn: (e: Event & { addedRanges?: TimeRanges; removedRanges?: TimeRanges }) => void): void
+  sourceBuffers?: DebugMediaSource & { length: number; [index: number]: DebugMediaSource }
+}
+function debugHookMediaSource() {
+  const note = (text: string) => { debugLog.value = [...debugLog.value.slice(-14), `+${Math.round(performance.now() - debugStart)}ms ${text}`] }
+  const fmt = (r?: TimeRanges) => (r ? Array.from({ length: r.length }, (_, i) => `${r.start(i).toFixed(1)}-${r.end(i).toFixed(1)}`).join(',') : '')
+  const hooked = new WeakSet<object>()
+  const tryHook = () => {
+    const ms = (player as unknown as { tech?: (safe: boolean) => { vhs?: { playlistController_?: { mediaSource?: DebugMediaSource } } } } | undefined)?.tech?.(true)?.vhs?.playlistController_?.mediaSource
+    if (!ms || hooked.has(ms)) return !!ms
+    hooked.add(ms)
+    for (const name of ['startstreaming', 'endstreaming', 'sourceopen', 'sourceended']) ms.addEventListener(name, () => note(`MS ${name}`))
+    ms.sourceBuffers?.addEventListener('addsourcebuffer', () => {
+      const list = ms.sourceBuffers!
+      for (let i = 0; i < list.length; i++) {
+        const sb = list[i]
+        if (hooked.has(sb)) continue
+        hooked.add(sb)
+        sb.addEventListener('bufferedchange', (e) => note(`bc +[${fmt(e.addedRanges)}] -[${fmt(e.removedRanges)}]`))
+      }
+    })
+    return true
+  }
+  const poll = setInterval(() => { if (tryHook()) clearInterval(poll) }, 20)
+  setTimeout(() => clearInterval(poll), 3000)
 }
 async function debugFetchTest() {
   const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-14), t] }
@@ -532,6 +560,7 @@ onMounted(() => {
     // (우리 CSS가 이 상자를 부모 영상 판에 꽉 차게 만든다).
     player.el?.()?.classList.add('video-js')
     attachSource()
+    if (debugOn) debugHookMediaSource()
   } catch {
     fail()
   }
