@@ -21,6 +21,12 @@ const MAX_RETRIES = 5
 
 const video = shallowRef<HTMLVideoElement>()
 // 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
+// 임시 진단: 재생기가 직접 요청한 목록·조각(.m3u8/.ts)의 시작 시각(@)과 걸린 시간(d)을 남긴다. 한 줄도 없으면 사파리 자체 재생기가 받는 중이다.
+function debugResourceTimes() {
+  const rows = performance.getEntriesByType('resource').filter((e) => /\.(ts|m3u8)/.test(e.name)).slice(-4)
+  const lines = rows.map((e) => `R ${e.name.split('/').pop()!.slice(-16)} @${Math.round(e.startTime - debugStart)}ms d=${Math.round(e.duration)}ms`)
+  debugLog.value = [...debugLog.value.slice(-(11 - lines.length)), ...(lines.length ? lines : ['R (재생기 요청 없음: 사파리 자체 재생기)'])]
+}
 async function debugFetchTest() {
   const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-11), t] }
   try {
@@ -487,6 +493,7 @@ onMounted(() => {
       el.addEventListener(name, () => logDebug(name, el))
     }
     el.addEventListener('playing', () => void debugFetchTest(), { once: true })
+    el.addEventListener('playing', () => setTimeout(debugResourceTimes, 500), { once: true })
   }
   // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
