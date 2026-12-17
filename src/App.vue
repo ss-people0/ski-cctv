@@ -219,12 +219,13 @@ function goBack() {
   if (history.state?.resortId) history.back()
 }
 
-// 브라우저 뒤로/앞으로: 히스토리 상태에 맞춰 화면을 맞춘다.
+// 브라우저 뒤로/앞으로(스와이프 뒤로가기 포함): 히스토리 상태에 맞춰 화면을 맞춘다.
+// 브라우저가 이미 자기 화면 전환을 보여 준 뒤라 우리 전환 효과(그림이 카드로 줄어듦)는 겹치지 않게 건너뛴다.
 function onPopState() {
   const id: string | null = history.state?.resortId ?? null
   if (id === selectedId.value) return
   if (id) void openResort(id, false)
-  else void showList()
+  else void showList(false)
 }
 onMounted(() => {
   history.scrollRestoration = 'manual' // 스크롤 복원은 showList가 맡는다
@@ -237,7 +238,13 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
 
 const HERO_VISIBLE_MIN_PX = 80 // 일러스트 아랫단이 화면 위에서 이만큼도 안 남으면 '안 보임'
 let leaving = false // ← 버튼과 뒤로가기 신호가 연달아 와도 전환은 한 번만
-async function showList() {
+const LIST_REVEAL_MS = 320
+const listReveal = shallowRef(false) // 스와이프로 돌아올 때 목록이 배경에서 서서히 나타나게(main에 붙는 표시)
+let listRevealTimer: ReturnType<typeof setTimeout> | undefined
+onUnmounted(() => clearTimeout(listRevealTimer))
+
+// animated=false: 브라우저 뒤로가기·스와이프. 그림이 줄어드는 전환 대신 목록을 서서히 띄운다.
+async function showList(animated = true) {
   if (leaving) return
   leaving = true
   playingCamId.value = null
@@ -245,14 +252,22 @@ async function showList() {
   const heroBottom = document.querySelector('.detail-hero')?.getBoundingClientRect().bottom ?? 0
   const heroOffscreen = heroBottom < HERO_VISIBLE_MIN_PX
   if (heroOffscreen) document.documentElement.classList.add('vt-plain')
+  const update = async () => {
+    if (heroOffscreen || !animated) sharedId.value = null
+    selectedId.value = null
+    weather.value = null
+    await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
+    window.scrollTo({ top: listScrollY })
+  }
   try {
-    await withTransition(async () => {
-      if (heroOffscreen) sharedId.value = null
-      selectedId.value = null
-      weather.value = null
-      await nextTick() // 목록이 다시 그려진 뒤에야 스크롤 높이가 생긴다
-      window.scrollTo({ top: listScrollY })
-    })
+    if (animated) {
+      await withTransition(update)
+    } else {
+      listReveal.value = true
+      await update()
+      clearTimeout(listRevealTimer)
+      listRevealTimer = setTimeout(() => (listReveal.value = false), LIST_REVEAL_MS)
+    }
   } finally {
     leaving = false
     document.documentElement.classList.remove('vt-plain')
@@ -324,7 +339,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
 </script>
 
 <template>
-  <main :class="{ 'pc-split-page': pcSplit }">
+  <main :class="{ 'pc-split-page': pcSplit, 'list-reveal': listReveal }">
     <SnowFall v-if="snowing" />
     <!-- 상세 헤더: ← · 스키장 이름 · 로고. 스크롤해도 화면 맨 위에 붙어 있다. -->
     <header v-if="currentResort" class="topbar detail-bar" :class="{ 'with-player': heroPlaying }">

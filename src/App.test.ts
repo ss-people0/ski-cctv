@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { existsSync } from 'node:fs'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import App from './App.vue'
@@ -355,6 +355,36 @@ test('the browser back button returns to the list, forward reopens the resort', 
   window.dispatchEvent(new PopStateEvent('popstate'))
   await nextTick()
   expect(app.find('.resort-detail').exists()).toBe(true)
+})
+
+test('브라우저 뒤로가기(스와이프)는 전환 효과 없이 목록을 서서히 띄우고, ← 버튼은 전환 효과를 쓴다', async () => {
+  const startViewTransition = vi.fn((update: () => Promise<void>) => ({ updateCallbackDone: Promise.resolve(update()) }))
+  Object.assign(document, { startViewTransition })
+  try {
+    const app = mount(App)
+    await app.findAll('.resort-row')[1].trigger('click')
+    await flushPromises()
+    startViewTransition.mockClear()
+
+    history.replaceState(null, '') // 스와이프 뒤로가기 = 목록 항목으로 돌아온 상태
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await flushPromises()
+    expect(startViewTransition).not.toHaveBeenCalled() // 브라우저 전환과 겹치지 않게 건너뛴다
+    expect(app.find('.resort-detail').exists()).toBe(false)
+    expect(app.get('main').classes()).toContain('list-reveal') // 목록이 서서히 나타난다
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(app.get('main').classes()).not.toContain('list-reveal') // 끝나면 표시를 뗀다
+
+    await app.findAll('.resort-row')[1].trigger('click')
+    await flushPromises()
+    startViewTransition.mockClear()
+    await app.get('.topbar-back').trigger('click')
+    await flushPromises()
+    expect(startViewTransition).toHaveBeenCalledTimes(1) // ← 버튼은 그림이 카드로 줄어드는 전환
+    expect(app.get('main').classes()).not.toContain('list-reveal')
+  } finally {
+    Reflect.deleteProperty(document, 'startViewTransition')
+  }
 })
 
 test('reloading while a resort is open keeps that resort open', async () => {

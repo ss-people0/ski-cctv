@@ -60,6 +60,16 @@ function nudge(index: number, delta: -1 | 1) {
   emit('reorderEnd')
 }
 
+// 메뉴가 열려 있는 동안 뒤쪽 페이지 스크롤을 잠근다. PC에서는 스크롤바가 사라지는 폭만큼 화면이 옆으로 밀리므로 그만큼 오른쪽 여백을 채운다.
+function lockPageScroll(lock: boolean) {
+  const root = document.documentElement
+  if (lock && !root.classList.contains('menu-open')) {
+    root.style.setProperty('--menu-scrollbar', `${Math.max(0, window.innerWidth - root.clientWidth)}px`)
+  }
+  root.classList.toggle('menu-open', lock)
+  if (!lock) root.style.removeProperty('--menu-scrollbar')
+}
+
 const closeOnEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') open.value = false
 }
@@ -67,6 +77,7 @@ const closeOnEscape = (event: KeyboardEvent) => {
 watch([open, user], ([isOpen, current]) => {
   if (isOpen) document.addEventListener('keydown', closeOnEscape)
   else document.removeEventListener('keydown', closeOnEscape)
+  lockPageScroll(isOpen)
   if (!current) editing.value = false // 로그아웃하면 편집 화면도 닫는다
 })
 
@@ -82,6 +93,7 @@ watch([open, user, theme], async ([isOpen, current]) => {
 })
 onUnmounted(() => {
   document.removeEventListener('keydown', closeOnEscape)
+  lockPageScroll(false)
   endDrag()
 })
 </script>
@@ -94,7 +106,7 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <template v-if="open">
-        <div class="menu-backdrop" @click="open = false"></div>
+        <div class="menu-backdrop" @click="open = false" @touchmove.prevent></div>
         <div id="app-menu" class="menu-panel" role="dialog" aria-label="메뉴">
           <section class="menu-section">
             <h2 class="menu-title">로그인</h2>
@@ -157,7 +169,11 @@ onUnmounted(() => {
 
 <style>
 .menu-button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
-.menu-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.28); }
+.menu-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.28); touch-action: none; }
+/* 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤되지 않는다. padding-right는 사라진 스크롤바 폭을 채워 화면이 옆으로 밀리지 않게 한다(lockPageScroll이 값을 넣는다). */
+html.menu-open, html.menu-open body { overflow: hidden; overscroll-behavior: none; }
+html.menu-open { padding-right: var(--menu-scrollbar, 0px); }
+.menu-panel { overscroll-behavior: contain; } /* 탭 안에서 끝까지 스크롤해도 뒤쪽 페이지로 넘어가지 않는다 */
 /* 탭 색 = 그 모드의 상징색(--point: 주간 청록 · 야간 주황). 그 위 글자는 대비가 나오게 주간 흰색 · 야간 검정. */
 .menu-panel { --menu-fg: #fff; --menu-muted: rgba(255, 255, 255, 0.78); --menu-hover: rgba(255, 255, 255, 0.16); position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 4px 16px 12px; border: 0; border-radius: 18px; background: var(--point); color: var(--menu-fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
 :root[data-theme='dark'] .menu-panel { --menu-fg: #121212; --menu-muted: rgba(0, 0, 0, 0.68); --menu-hover: rgba(0, 0, 0, 0.12); }

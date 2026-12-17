@@ -54,6 +54,21 @@ describe('MenuDrawer', () => {
     expect(panel()).toBeNull()
   })
 
+  it('메뉴가 열려 있는 동안은 뒤쪽 페이지 스크롤을 잠그고, 닫으면 푼다', async () => {
+    const root = document.documentElement
+    await openMenu()
+    expect(root.classList.contains('menu-open')).toBe(true)
+
+    // 뒤쪽(어두운 배경)을 손가락으로 끌어도 페이지가 따라 움직이지 않는다
+    const touch = new Event('touchmove', { bubbles: true, cancelable: true })
+    document.body.querySelector('.menu-backdrop')?.dispatchEvent(touch)
+    expect(touch.defaultPrevented).toBe(true)
+
+    ;(document.body.querySelector('.menu-backdrop') as HTMLElement).click()
+    await nextTick()
+    expect(root.classList.contains('menu-open')).toBe(false)
+  })
+
   it('로그인 전에는 구글 로그인 버튼을 우리 클라이언트 ID로 그린다', async () => {
     await openMenu()
     await nextTick()

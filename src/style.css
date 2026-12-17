@@ -309,6 +309,12 @@ html.fake-fs-open, html.fake-fs-open body { overflow: hidden; overscroll-behavio
 ::view-transition-group(resort-art) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); overflow: clip; border-radius: 18px; }
 ::view-transition-old(resort-art), ::view-transition-new(resort-art) { height: 100%; object-fit: cover; }
 
+/* 스와이프·브라우저 뒤로가기로 목록에 돌아올 때: 브라우저가 보여 준 빈 배경(야간은 검정)에서 목록이 '짠' 나타나지 않고
+   왼쪽에서 살짝 밀려 들어오며 서서히 밝아진다. ← 버튼은 위의 그림 이동 전환을 쓴다. */
+@keyframes list-reveal { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+main.list-reveal { animation: list-reveal 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { main.list-reveal { animation: none; } }
+
 /* ───────── 눈 오는 날: 상세 카드 윗면에 쌓인 눈(App.vue snowing). 주간엔 흰 눈이 안 보여 회색 윤곽선을 둔다. ───────── */
 .resort-detail.snowing .slope-info,
 .resort-detail.snowing .wx,
