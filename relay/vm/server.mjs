@@ -12,6 +12,7 @@
 import http from 'node:http'
 import { FETCH_OPTS, corsHeaders, createCamGovernor, createOriginGuard, createTextCache, fetchRanged, upstreamUrl as high1Url, rewritePlaylist as high1Playlist } from './lib.js'
 import { neutralizeSei } from './tsfix.js'
+import { createGoogleVerifier, createOrderStore, loadOrCreateSecret, sanitizeOrder, signSession, verifySession } from './account.js'
 import { upstreamUrl as konjiamUrl, rewritePlaylist as konjiamPlaylist } from './konjiam.js'
 import { MUJU_PAGE, extractStream, upstreamUrl as mujuUrl, rewritePlaylist as mujuPlaylist } from './muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, upstreamUrl as o2Url, rewritePlaylist as o2Playlist } from './o2.js'
@@ -41,6 +42,59 @@ const high1Cams = createCamGovernor({ maxCams: HIGH1_MAX_CAMS })
 const MAX_UPSTREAM = 6 // 원본에 동시에 열어 두는 요청 수(메모리 상한)
 const MUJU_TOKEN_TTL_MS = 5 * 60 * 1000
 const O2_FILE_TTL_MS = 10 * 60 * 1000
+
+// ───────────────────────── 구글 로그인 + 스키장 순서 저장 ─────────────────────────
+// POST /api/auth  {credential: 구글 ID 토큰} → {token(30일), name, picture}
+// GET  /api/order (Authorization: Bearer 세션 토큰)        → {order: string[] | null}
+// PUT  /api/order (Authorization + {order: string[]})      → {order}
+// GOOGLE_CLIENT_ID가 없으면 두 경로 모두 503. 저장 위치는 systemd StateDirectory(/var/lib/ski-relay).
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
+const STATE_DIR = process.env.STATE_DIRECTORY || process.env.STATE_DIR || './state'
+const MAX_BODY_BYTES = 8 * 1024
+const verifyGoogleIdToken = createGoogleVerifier({ clientId: GOOGLE_CLIENT_ID })
+const orderStore = createOrderStore(STATE_DIR)
+const sessionSecret = GOOGLE_CLIENT_ID ? await loadOrCreateSecret(STATE_DIR) : ''
+const isAccountPath = (path) => path === '/api/auth' || path === '/api/order'
+
+const jsonResult = (status, data) => ({ status, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' }, body: JSON.stringify(data) })
+
+async function readJsonBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BODY_BYTES) return null
+    chunks.push(chunk)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
+async function handleAccount(req, path) {
+  if (!GOOGLE_CLIENT_ID) return jsonResult(503, { error: 'login not configured' })
+
+  if (path === '/api/auth') {
+    if (req.method !== 'POST') return jsonResult(405, { error: 'method not allowed' })
+    const body = await readJsonBody(req)
+    const user = await verifyGoogleIdToken(body?.credential).catch(() => null)
+    if (!user) return jsonResult(401, { error: 'invalid google token' })
+    return jsonResult(200, { token: signSession(user.sub, sessionSecret), name: user.name, picture: user.picture })
+  }
+
+  const sub = verifySession((req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''), sessionSecret)
+  if (!sub) return jsonResult(401, { error: 'login required' })
+  if (req.method === 'GET') return jsonResult(200, { order: await orderStore.load(sub) })
+  if (req.method === 'PUT') {
+    const order = sanitizeOrder((await readJsonBody(req))?.order)
+    if (!order) return jsonResult(400, { error: 'invalid order' })
+    await orderStore.save(sub, order)
+    return jsonResult(200, { order })
+  }
+  return jsonResult(405, { error: 'method not allowed' })
+}
 
 const M3U8_HEADERS = { 'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8', 'Cache-Control': 'no-cache' }
 const SEGMENT_HEADERS = { 'Content-Type': 'video/mp2t' }
@@ -482,7 +536,7 @@ function send(req, res, result, cors) {
 const server = http.createServer(async (req, res) => {
   const started = Date.now()
   const origin = req.headers.origin
-  const cors = { ...corsHeaders(origin), 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range', 'Access-Control-Expose-Headers': 'X-Relay-Cache, Content-Length' }
+  const cors = { ...corsHeaders(origin), 'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Range, Authorization, Content-Type', 'Access-Control-Expose-Headers': 'X-Relay-Cache, Content-Length' }
   let result
   const url = new URL(req.url, 'http://relay.local')
 
@@ -495,15 +549,19 @@ const server = http.createServer(async (req, res) => {
     send(req, res, { status: 429, headers: { ...TEXT_HEADERS, 'Retry-After': '30' }, body: 'too many requests' }, cors)
     return
   }
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
+  const path = url.pathname.replace(/\/+$/, '')
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !(isAccountPath(path) && (req.method === 'POST' || req.method === 'PUT'))) {
     result = { status: 405, headers: TEXT_HEADERS, body: 'method not allowed' }
     send(req, res, result, cors)
     return
   }
 
-  const path = url.pathname.replace(/\/+$/, '')
   try {
     switch (path) {
+      case '/api/auth':
+      case '/api/order':
+        result = await handleAccount(req, path)
+        break
       case '/api/high1':
         result = await handleHigh1(url)
         break

@@ -60,7 +60,7 @@ const PLAY_LIMIT_SEC = 15;
 const HIGH1_PLAY_LIMIT_SEC = 15;
 // 오라클 VM 중계(relay/vm/). 하이원은 2026-12-09 원본이 옛 IP를 막아 중계를 뺐다가, 2026-12-15 새 예약 IP로 바꾼 뒤 VM 중계로 되돌렸다
 // (한 번에 연결 1개·재생 목록 8초 캐시·동시 캠 상한 5개 — relay/vm/server.mjs `createCamGovernor`). 막히면 url을 원본 http로 되돌리면 새 창(popupUrl)으로 열린다.
-const RELAY = 'https://168-110-45-62.sslip.io/api';
+export const RELAY = 'https://168-110-45-62.sslip.io/api';
 // 곤지암·무주·오투도 같은 중계(relay/api/konjiam·muju·o2.js)로 http 원본을 https로 받는다.
 const KONJIAM_RELAY = `${RELAY}/konjiam`;
 const MUJU_RELAY = `${RELAY}/muju`;

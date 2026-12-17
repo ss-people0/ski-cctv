@@ -105,3 +105,15 @@ sudo setsebool -P httpd_can_network_connect 1
 - `verify-https.sh`, `test-load.sh`, `test-dedup.sh` — 공인 HTTPS 실측·부하·요청 합치기 확인
 - `harden.sh` — 배경 업데이터 중지·스왑 1GB·캐시 32MB 적용(사고 뒤 재적용할 때)
 - `stability.sh` — 3라운드 부하(6채널×6동시) + 메모리 샘플
+
+## 구글 로그인 + 스키장 순서 저장 (2026-12-17 구현, **아직 서버에 안 올림**)
+
+- 코드: `relay/account.js`(구글 토큰 확인·세션·순서 파일 저장) + `server.mjs`의 `POST /api/auth`·`GET/PUT /api/order`. 테스트 `relay/account.test.ts`. 화면 쪽은 `src/components/MenuDrawer.vue`·`src/data/account.ts`.
+- 구글 토큰(서명·발급자·대상·만료)을 확인한 뒤 우리 세션 토큰(30일)을 준다. 순서는 사용자별 JSON 파일로 `/var/lib/ski-relay`에 저장(파일 이름은 사용자 id 해시). 비밀값(`session-secret`)은 처음 켤 때 자동 생성(권한 600).
+- **올리는 순서(집에서 SSH 가능할 때)**
+  1. 구글 클라우드 콘솔에서 OAuth 클라이언트 ID(웹 애플리케이션) 만들기 — 승인된 JavaScript 원본에 `https://ss-people0.github.io`, `http://localhost:5173`.
+  2. `ski-relay.service`의 `Environment=GOOGLE_CLIENT_ID=`에 그 ID를 적는다(비밀값 아님). **2026-12-17에 이미 적어 뒀다**(콘솔 프로젝트 `ski-cctv-app`, 클라이언트 `ski-cctv-web`) — 서버에 설치만 하면 된다.
+  3. `/opt/ski-relay`에 `account.js`와 새 `server.mjs`를 올린다(`lib.js` 등과 같은 폴더 — 평평하게). 서비스 파일은 `/etc/systemd/system/`에 설치 → `sudo systemctl daemon-reload && sudo systemctl restart ski-relay`.
+  4. 확인: `curl -s localhost:3000/api/order`가 `login required`(401)이면 정상. ID가 비어 있으면 `login not configured`(503).
+  5. 화면 쪽은 같은 ID가 `src/data/account.ts`에 기본값으로 들어 있어 따로 줄 것이 없다(다른 ID로 시험할 때만 `VITE_GOOGLE_CLIENT_ID`). **3~4번(서버)이 끝나기 전에 사이트를 배포하면 메뉴에 구글 버튼이 보이는데 로그인이 실패한다** — 서버를 먼저 올린 뒤 배포. 구글 콘솔 "대상"에서 앱을 "프로덕션"으로 게시해야 테스트 사용자 외에도 로그인된다.
+- 서버를 이전 버전으로 되돌리려면 백업해 둔 `server.mjs`로 바꾸고 재시작하면 된다(`account.js`는 남겨 둬도 무해). 저장된 순서는 `/var/lib/ski-relay`에 남는다.

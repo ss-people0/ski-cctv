@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { GOOGLE_CLIENT_ID, signInWithCredential, signOut, user } from '../data/account'
+import { renderGoogleButton } from '../data/googleSignIn'
+import { moveTo } from '../data/resortOrder'
+import { theme, toggleTheme } from '../useTheme'
+
+const props = defineProps<{ resorts: readonly { id: string; name: string }[] }>()
+// reorder: 끄는 동안 목록만 바꾼다 · reorderEnd: 손을 뗐을 때 한 번만(저장은 여기서)
+const emit = defineEmits<{ reorder: [ids: string[]]; reorderEnd: []; resetOrder: []; signedIn: []}>()
+
+const open = ref(false)
+const editing = ref(false)
+const googleSlot = ref<HTMLElement | null>(null)
+const loginFailed = ref(false)
+const googleUnavailable = ref(false)
+
+async function onCredential(credential: string) {
+  loginFailed.value = !(await signInWithCredential(credential))
+  if (!loginFailed.value) emit('signedIn')
+}
+
+const listEl = ref<HTMLElement | null>(null)
+const dragId = ref<string | null>(null)
+const currentIds = () => props.resorts.map((resort) => resort.id)
+
+// 손잡이를 잡고 끄는 동안: 손가락이 올라 있는 줄 자리로 그 항목을 옮긴다.
+// 줄이 움직여도 끊기지 않게 포인터 캡처 대신 window에서 움직임을 받는다.
+function dragOver(event: PointerEvent) {
+  if (!dragId.value || !listEl.value) return
+  const rows = [...listEl.value.querySelectorAll<HTMLElement>('.order-item')]
+  const to = rows.findIndex((row) => {
+    const box = row.getBoundingClientRect()
+    return event.clientY >= box.top && event.clientY < box.bottom
+  })
+  const from = currentIds().indexOf(dragId.value)
+  if (to >= 0 && to !== from) emit('reorder', moveTo(currentIds(), from, to))
+}
+
+function endDrag() {
+  window.removeEventListener('pointermove', dragOver)
+  window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('pointercancel', endDrag)
+  if (!dragId.value) return
+  dragId.value = null
+  emit('reorderEnd')
+}
+
+function startDrag(id: string) {
+  dragId.value = id
+  window.addEventListener('pointermove', dragOver)
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
+}
+
+// 키보드: 손잡이에서 ↑/↓로 한 칸씩
+function nudge(index: number, delta: -1 | 1) {
+  if (index + delta < 0 || index + delta >= props.resorts.length) return
+  emit('reorder', moveTo(currentIds(), index, index + delta))
+  emit('reorderEnd')
+}
+
+const closeOnEscape = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') open.value = false
+}
+
+// 메뉴가 열려 있고 로그인 전이면 구글 버튼을 그린다(스크립트는 이때 처음 불러온다).
+watch([open, user], async ([isOpen, current]) => {
+  if (isOpen) document.addEventListener('keydown', closeOnEscape)
+  else document.removeEventListener('keydown', closeOnEscape)
+  if (!isOpen || current || !GOOGLE_CLIENT_ID) return
+  await nextTick()
+  if (googleSlot.value) googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential))
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', closeOnEscape)
+  endDrag()
+})
+</script>
+
+<template>
+  <div class="menu">
+    <button type="button" class="menu-button" aria-label="메뉴" aria-controls="app-menu" :aria-expanded="open" @click="open = !open">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+    </button>
+
+    <Teleport to="body">
+      <template v-if="open">
+        <div class="menu-backdrop" @click="open = false"></div>
+        <div id="app-menu" class="menu-panel" role="dialog" aria-label="메뉴">
+          <section class="menu-section">
+            <h2 class="menu-title">로그인</h2>
+            <div v-if="user" class="menu-user">
+              <img v-if="user.picture" class="menu-avatar" :src="user.picture" alt="" width="36" height="36" referrerpolicy="no-referrer" />
+              <span class="menu-name">{{ user.name || '로그인됨' }}</span>
+              <button type="button" class="menu-link" @click="signOut">로그아웃</button>
+            </div>
+            <template v-else>
+              <p v-if="!GOOGLE_CLIENT_ID" class="menu-hint">구글 로그인은 준비 중이에요.</p>
+              <div v-else ref="googleSlot" class="menu-google"></div>
+              <p v-if="googleUnavailable" class="menu-error">구글 로그인 버튼을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+              <p v-if="loginFailed" class="menu-error">로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
+            </template>
+          </section>
+
+          <section class="menu-section">
+            <h2 class="menu-title">스키장 순서</h2>
+            <button type="button" class="menu-row" :aria-expanded="editing" @click="editing = !editing">
+              <span>스키장 순서 편집</span>
+              <span class="menu-row-state">{{ editing ? '닫기' : '열기' }}</span>
+            </button>
+            <template v-if="editing">
+              <p class="menu-hint">오른쪽 ≡ 손잡이를 잡고 위아래로 끌어 옮기세요.</p>
+              <ol ref="listEl" class="order-list">
+                <li v-for="(resort, index) in resorts" :key="resort.id" class="order-item" :class="{ dragging: dragId === resort.id }">
+                  <span class="order-name">{{ resort.name }}</span>
+                  <button
+                    type="button"
+                    class="order-handle"
+                    :aria-label="`${resort.name} 순서 옮기기 (위·아래 방향키)`"
+                    @pointerdown.prevent="startDrag(resort.id)"
+                    @keydown.up.prevent="nudge(index, -1)"
+                    @keydown.down.prevent="nudge(index, 1)"
+                  >
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 8h14M5 12h14M5 16h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+                  </button>
+                </li>
+              </ol>
+              <button type="button" class="menu-link" @click="emit('resetOrder')">기본 순서로</button>
+              <p class="menu-hint">{{ user ? '이 계정에 자동으로 저장돼요.' : '로그인하면 다른 기기에서도 같은 순서로 볼 수 있어요.' }}</p>
+            </template>
+          </section>
+
+          <section class="menu-section">
+            <h2 class="menu-title">화면 모드</h2>
+            <!-- 스위치: 켜진 쪽(주간/야간) 글자만 보이고, 동그란 손잡이가 좌우로 넘어간다. -->
+            <button type="button" class="theme-switch" role="switch" :aria-checked="theme === 'dark'" aria-label="야간 모드" @click="toggleTheme">
+              <span class="ts-label ts-day">주간</span>
+              <span class="ts-label ts-night">야간</span>
+              <span class="ts-knob" aria-hidden="true">{{ theme === 'dark' ? '🌙' : '☀️' }}</span>
+            </button>
+          </section>
+        </div>
+      </template>
+    </Teleport>
+  </div>
+</template>
+
+<style>
+.menu-button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+.menu-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.28); }
+.menu-panel { position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 6px 16px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
+.menu-section + .menu-section { border-top: 1px solid var(--line); }
+.menu-title { margin: 14px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: -0.01em; color: var(--muted); }
+.menu-user { display: flex; align-items: center; gap: 10px; }
+.menu-avatar { border-radius: 50%; object-fit: cover; }
+.menu-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.menu-google { min-height: 44px; }
+.menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.menu-error { color: var(--alert); }
+.menu-link { padding: 6px 0; border: 0; background: none; color: var(--point); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.menu-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.menu-row-state { font-size: 0.8rem; color: var(--muted); }
+.order-list { margin: 0 0 4px; padding: 0; list-style: none; }
+.order-item { display: flex; align-items: center; gap: 6px; padding: 2px 0 2px 8px; border-radius: 12px; }
+.order-item.dragging { background: var(--ice-light); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); }
+.order-name { flex: 1; min-width: 0; overflow: hidden; font-size: 0.92rem; text-overflow: ellipsis; white-space: nowrap; }
+/* 손잡이: 터치 영역 44px, touch-action: none이라 끌 때 화면이 같이 스크롤되지 않는다 */
+.order-handle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.order-item.dragging .order-handle { color: var(--text); cursor: grabbing; }
+:root[data-theme='dark'] .menu-panel { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); }
+:root[data-theme='dark'] .menu-backdrop { background: rgba(0, 0, 0, 0.55); }
+</style>

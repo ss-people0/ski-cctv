@@ -17,9 +17,49 @@ import { getForecast } from './data/forecast'
 import { fetchWeather, weatherFrom, type Weather } from './data/weather'
 import { playingCamId } from './playingCam'
 import { useAlertDropdown } from './useAlertDropdown'
-import { theme, toggleTheme } from './useTheme'
+import { theme } from './useTheme'
+import MenuDrawer from './components/MenuDrawer.vue'
+import { fetchRemoteOrder, saveRemoteOrder, user } from './data/account'
+import { applyOrder, loadLocalOrder, saveLocalOrder } from './data/resortOrder'
 
-const sortedResorts = sortResorts(resorts)
+const allResorts = sortResorts(resorts) // 기본 순서(스키장을 id로 찾을 때 쓴다)
+
+// 사용자가 정한 스키장 순서: 이 기기에 저장 + 로그인했으면 계정(서버)에도 저장. 저장된 게 없으면 기본 순서.
+const savedOrder = shallowRef<string[] | null>(loadLocalOrder())
+const sortedResorts = computed(() => applyOrder(allResorts, savedOrder.value))
+
+// 끄는 동안(여러 번 불린다): 화면과 이 기기 저장만. 서버 저장은 손을 뗀 뒤 commitOrder에서 한 번.
+function changeOrder(ids: string[]) {
+  savedOrder.value = ids
+  saveLocalOrder(ids)
+}
+
+async function commitOrder() {
+  if (savedOrder.value) await saveRemoteOrder(savedOrder.value)
+}
+
+function resetOrder() {
+  savedOrder.value = null
+  try {
+    localStorage.removeItem('ski-cctv-resort-order')
+  } catch {
+    // 저장소가 막혀 있어도 이번 방문에는 기본 순서로 돌아간다
+  }
+  void saveRemoteOrder(allResorts.map((resort) => resort.id))
+}
+
+// 로그인 직후·앱을 열 때: 계정에 저장된 순서가 있으면 그걸 따르고, 없으면 이 기기의 순서를 계정에 올린다.
+async function syncOrderWithAccount() {
+  if (!user.value) return
+  const remote = await fetchRemoteOrder()
+  if (remote) {
+    savedOrder.value = remote
+    saveLocalOrder(remote)
+  } else if (savedOrder.value && user.value) {
+    await saveRemoteOrder(savedOrder.value)
+  }
+}
+onMounted(syncOrderWithAccount)
 
 const slopeStatus = shallowRef<Map<string, ResortSlopeStatus>>(new Map())
 onMounted(async () => {
@@ -38,7 +78,7 @@ const demoLevel = import.meta.env.DEV ? new URLSearchParams(location.search).get
 const cardWeather = shallowRef<Map<string, Weather>>(new Map())
 onMounted(async () => {
   const entries = await Promise.all(
-    sortedResorts.map(
+    allResorts.map(
       async (r) => [r.id, r.coord ? await fetchWeather(r.coord.lat, r.coord.lon) : null] as const,
     ),
   )
@@ -48,7 +88,7 @@ onMounted(async () => {
 
 // null = 스키장 목록 화면, 값이 있으면 그 스키장 상세 화면
 const selectedId = shallowRef<string | null>(null)
-const currentResort = computed(() => sortedResorts.find((resort) => resort.id === selectedId.value) ?? null)
+const currentResort = computed(() => allResorts.find((resort) => resort.id === selectedId.value) ?? null)
 
 // 목록 카드와 상세 일러스트 띠가 같은 판정을 쓴다.
 function alertsOf(resortId: string): WeatherAlert[] {
@@ -158,7 +198,7 @@ async function openResort(id: string, pushHistory = true) {
     weather.value = null
     window.scrollTo({ top: 0 })
   }
-  const resort = sortedResorts.find((r) => r.id === id)
+  const resort = allResorts.find((r) => r.id === id)
   if (!resort?.coord) return
   // 상단 칩과 주간 날씨 카드가 같은 예보 한 번(캐시·진행 중 요청 공유)을 쓴다.
   const f = await getForecast(id, resort.coord.lat, resort.coord.lon)
@@ -184,7 +224,7 @@ onMounted(() => {
   window.addEventListener('popstate', onPopState)
   // 새로고침해도 히스토리 상태는 남아 있으니, 상세를 보던 중이었다면 그 스키장을 다시 연다.
   const savedId: unknown = history.state?.resortId
-  if (typeof savedId === 'string' && sortedResorts.some((r) => r.id === savedId)) void openResort(savedId, false)
+  if (typeof savedId === 'string' && allResorts.some((r) => r.id === savedId)) void openResort(savedId, false)
 })
 onUnmounted(() => window.removeEventListener('popstate', onPopState))
 
@@ -303,11 +343,7 @@ const helmetBadges = (resort: Resort): HelmetBadge[] => {
         <span class="brand">스키장 CCTV</span>
       </div>
       <!-- 스위치: 켜진 쪽(주간/야간) 글자만 보이고, 동그란 손잡이가 좌우로 넘어간다. -->
-      <button type="button" class="theme-switch" role="switch" :aria-checked="theme === 'dark'" aria-label="야간 모드" @click="toggleTheme">
-        <span class="ts-label ts-day">주간</span>
-        <span class="ts-label ts-night">야간</span>
-        <span class="ts-knob" aria-hidden="true">{{ theme === 'dark' ? '🌙' : '☀️' }}</span>
-      </button>
+      <MenuDrawer :resorts="sortedResorts" @reorder="changeOrder" @reorder-end="commitOrder" @reset-order="resetOrder" @signed-in="syncOrderWithAccount" />
     </header>
 
     <!-- 공식 인스타그램(@ski_cctv): 하루 400~600명 들어오는 방문자가 눈 소식·휴장 알림을 받아 볼 수 있게

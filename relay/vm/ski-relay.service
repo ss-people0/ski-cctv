@@ -15,6 +15,10 @@ RestartSec=3
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOST=127.0.0.1
+# 구글 로그인·스키장 순서 저장(account.js). StateDirectory = /var/lib/ski-relay (ProtectSystem=strict여도 이 폴더만 쓰기 가능, 서비스가 STATE_DIRECTORY로 받는다).
+# GOOGLE_CLIENT_ID는 비밀값이 아니다(공개돼도 됨). 비워 두면 /api/auth·/api/order가 503으로 닫힌다.
+StateDirectory=ski-relay
+Environment=GOOGLE_CLIENT_ID=903546709769-esg1aaigg275l90lp6ach21n0e5l395d.apps.googleusercontent.com
 # VM RAM이 498MB뿐이라 서비스가 폭주하면 VM 전체가 아니라 이 서비스만 정리되게 한다.
 MemoryHigh=250M
 MemoryMax=320M

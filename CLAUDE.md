@@ -522,3 +522,15 @@ Vue 3 + Vite + TypeScript. 국내 스키장 웹캠을 모아 보는 **개인용 
 - **테스트**: `HlsPlayer.test.ts` — 세로로 열림·버튼, 화면 전환, 뒤로가기(`popstate`)·✕·Esc 닫기, 터치 스크롤 차단, 이름·LIVE·미리보기 초. `npm test` 220개. 애니메이션은 jsdom에서 안 돌아 브라우저(모바일 에뮬레이션)에서 중간 프레임을 재서 확인했다.
 - **미확인**: 실제 아이폰·안드로이드 폰(터치 스크롤 차단, 노치 여백, 주소창, 가로 잠금 없이도 자연스러운지), 안드로이드 TWA 앱.
 
+
+## 2026-12-17 정리: 햄버거 메뉴 · 구글 로그인 · 스키장 순서 편집
+
+사용자 요청: 목록 헤더의 주야간 스위치 자리를 햄버거(☰) 메뉴로 바꾸고, 안에 **로그인(구글) → 스키장 순서 편집 → 주야간** 순서로 넣는다. 순서는 계정에 묶어 다른 기기에서도 같게 보인다.
+
+- **화면**: `src/components/MenuDrawer.vue`(패널은 `Teleport`로 body에 그린다 — 헤더의 `backdrop-filter`가 안쪽 `position: fixed`를 가두기 때문). 순서 편집은 오른쪽 ≡ 손잡이를 끌어 옮긴다(`touch-action: none`, 끄는 동안 `window`의 pointermove로 받는다 · 손잡이에서 ↑↓ 키도 됨). 끄는 중엔 화면·기기 저장만(`reorder`), 손을 떼면 서버 저장(`reorderEnd`).
+- **순서 계산**: `src/data/resortOrder.ts` — `applyOrder`(저장 순서 위에 기본 순서를 덮음, 새 스키장은 뒤에)·`moveTo`·로컬 저장(`ski-cctv-resort-order`). 저장된 게 없으면 기본 순서 그대로(`App.vue`의 `sortedResorts` computed, id로 찾는 곳은 `allResorts`).
+- **로그인**: `src/data/account.ts`(세션·서버 통신, 세션은 `localStorage` `ski-cctv-session`) + `googleSignIn.ts`(Google Identity Services 버튼, 메뉴를 열 때 처음 불러옴). 클라이언트 ID는 비밀이 아니라 코드 기본값(`account.ts`, 구글 콘솔 프로젝트 `ski-cctv-app`, 승인된 원본 `https://ss-people0.github.io`·`http://localhost:5173`). 시험용 덮어쓰기는 `VITE_GOOGLE_CLIENT_ID`.
+- **서버(오라클 VM 중계)**: `relay/account.js` + `relay/vm/server.mjs`의 `POST /api/auth`·`GET/PUT /api/order`. 구글 ID 토큰(서명·발급자·대상·만료)을 확인하고 30일짜리 우리 세션 토큰을 준다. 순서는 사용자별 JSON 파일(`/var/lib/ski-relay`, 파일 이름은 사용자 id 해시), 서명 비밀값은 첫 실행 때 자동 생성. **2026-12-17 VM에 반영함**(백업 `*.bak-20261217`). 올리는 방법·되돌리기는 `relay/vm/README.md` 맨 아래.
+- **알아 둘 것**: 구글 콘솔 "대상"이 "테스트 중"이면 등록한 테스트 사용자만 로그인된다 — 모두 쓰게 하려면 "프로덕션"으로 게시. 세션 토큰이 `localStorage`에 있는 건 쿠키가 github.io→sslip.io 서드파티라 사파리가 막기 때문(토큰으로는 본인 순서 파일만 접근).
+- **미확인**: 실제 구글 계정으로 끝까지 로그인한 시험, 실제 폰에서 손잡이 끌기, 끄는 중 목록 끝에서의 자동 스크롤(없음).
+- **테스트**: `npm test` 285개.
