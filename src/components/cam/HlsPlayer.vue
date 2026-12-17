@@ -20,25 +20,6 @@ const RETRY_DELAY_MS = 800
 const MAX_RETRIES = 5
 
 const video = shallowRef<HTMLVideoElement>()
-// 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
-async function debugFetchTest() {
-  const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-11), t] }
-  try {
-    const rel = (base: string, path: string) => new URL(path, base).toString()
-    const firstUri = (txt: string) => txt.split('\n').find((l) => l && !l.startsWith('#'))!.trim()
-    const master = rel(location.href, props.url)
-    const chunk = rel(master, firstUri(await (await fetch(master, { cache: 'no-store' })).text()))
-    const seg = rel(chunk, firstUri(await (await fetch(chunk, { cache: 'no-store' })).text()))
-    const t0 = performance.now()
-    const res = await fetch(seg, { cache: 'no-store' })
-    const ttfb = Math.round(performance.now() - t0)
-    const bytes = (await res.arrayBuffer()).byteLength
-    const total = Math.round(performance.now() - t0)
-    push(`FETCH ${Math.round(bytes / 1024)}KB ttfb=${ttfb}ms total=${total}ms ${Math.round((bytes * 8) / total)}kbps`)
-  } catch (e) {
-    push(`FETCH fail ${(e as Error).message}`)
-  }
-}
 // 임시 진단: 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 이벤트와 마운트 후 경과 시간(ms)을 띄운다. 확인이 끝나면 지울 것.
 const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
 const debugLog = shallowRef<string[]>([])
@@ -484,7 +465,6 @@ onMounted(() => {
     for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort', 'error']) {
       el.addEventListener(name, () => logDebug(name, el))
     }
-    el.addEventListener('playing', () => void debugFetchTest(), { once: true })
   }
   // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
