@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 // @ts-expect-error 중계 코드는 Vercel용 순수 JS 모듈이다
-import { allowOrigin, createByteCache, createCamGovernor, createOriginGuard, createTextCache, rewritePlaylist, upstreamUrl } from './lib.js'
+import { allowOrigin, createByteCache, createCamGovernor, createOriginGuard, createTextCache, isAllowedSource, rewritePlaylist, upstreamUrl } from './lib.js'
 
 test('only Hi1 cams 1-18 and their own file names are relayed (not an open proxy)', () => {
   expect(upstreamUrl('1', 'playlist.m3u8')).toBe('http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8')
@@ -25,6 +25,26 @@ test('only our site may read the relay from a browser', () => {
   expect(allowOrigin('https://ss-people0.github.io')).toBe('https://ss-people0.github.io')
   expect(allowOrigin('http://localhost:5199')).toBe('http://localhost:5199')
   expect(allowOrigin('https://evil.example')).toBeNull()
+})
+
+test('only requests from our site pass the source guard; bare curl (no Origin/Referer) and other sites are blocked', () => {
+  const h = (init: Record<string, string> = {}) => new Headers(init)
+
+  // 우리 사이트 페이지에서 온 요청
+  expect(isAllowedSource(h({ origin: 'https://ss-people0.github.io' }))).toBe(true)
+  expect(isAllowedSource(h({ origin: 'http://localhost:5173' }))).toBe(true)
+  expect(isAllowedSource(h({ origin: 'http://192.168.0.10:5173' }))).toBe(true)
+  // Safari 네이티브 HLS: Origin 없이 Referer만
+  expect(isAllowedSource(h({ referer: 'https://ss-people0.github.io/ski-cctv/' }))).toBe(true)
+  expect(isAllowedSource(h({ referer: 'http://localhost:5173/' }))).toBe(true)
+
+  // 직접 호출·외부 사이트
+  expect(isAllowedSource(h())).toBe(false) // curl: 둘 다 없음
+  expect(isAllowedSource(h({ origin: 'https://evil.example' }))).toBe(false)
+  expect(isAllowedSource(h({ origin: 'null' }))).toBe(false)
+  expect(isAllowedSource(h({ referer: 'https://evil.example/page' }))).toBe(false)
+  expect(isAllowedSource(h({ referer: 'https://ss-people0.github.io.evil.example/' }))).toBe(false)
+  expect(isAllowedSource(h({ referer: 'not a url' }))).toBe(false)
 })
 
 test('playlist cache: viewers within the TTL and simultaneous viewers cost one origin call; stale list covers an outage', async () => {

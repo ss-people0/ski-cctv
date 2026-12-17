@@ -9,7 +9,7 @@
 // 실패할 수 있다. 그래서 fetch()를 먼저 시도하고, 실패하면 cloudflare:sockets로 직접
 // HTTP/1.1 요청을 보내 응답을 흘려보낸다. (테스트용으로 &via=socket|fetch를 붙여 한쪽만 쓸 수 있다.)
 import { connect } from 'cloudflare:sockets'
-import { FETCH_OPTS, corsHeaders, createByteCache, createTextCache, rewritePlaylist as high1Playlist, upstreamUrl as high1Url } from '../lib.js'
+import { FETCH_OPTS, corsHeaders, createByteCache, createTextCache, isAllowedSource, rewritePlaylist as high1Playlist, upstreamUrl as high1Url } from '../lib.js'
 import { rewritePlaylist as konjiamPlaylist, upstreamUrl as konjiamUrl } from '../konjiam.js'
 import { MUJU_PAGE, extractStream, rewritePlaylist as mujuPlaylist, upstreamUrl as mujuUrl } from '../muju.js'
 import { O2_PAGE, extractCamFile, isChannel as isO2Channel, rewritePlaylist as o2Playlist, upstreamUrl as o2Url } from '../o2.js'
@@ -477,7 +477,14 @@ export default {
     const cors = corsHeaders(request.headers.get('origin'))
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: cors })
 
-    switch (url.pathname.replace(/\/+$/, '')) {
+    const path = url.pathname.replace(/\/+$/, '')
+    // 우리 사이트가 아닌 직접 호출(curl·외부 사이트 등 Origin/Referer 없는 요청)은 원본 요청·파싱을 타지 않고 바로 막는다(2026-12-18).
+    // /health와 / 는 상태 확인용으로 연다.
+    if (path.startsWith('/api/') && !isAllowedSource(request.headers)) {
+      return new Response('forbidden', { status: 403, headers: { Vary: 'Origin', 'Content-Type': 'text/plain; charset=utf-8' } })
+    }
+
+    switch (path) {
       case '/api/high1':
         return handleHigh1(url, cors, ctx)
       case '/api/konjiam':

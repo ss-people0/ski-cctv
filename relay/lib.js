@@ -32,6 +32,23 @@ export function allowOrigin(origin) {
   return typeof origin === 'string' && ALLOWED_ORIGINS.some((re) => re.test(origin)) ? origin : null
 }
 
+/**
+ * 중계를 불러도 되는 출처에서 온 요청인지 판정한다(2026-12-18).
+ * Origin 또는 Referer의 출처가 ALLOWED_ORIGINS에 있으면 통과한다.
+ * Safari 네이티브 HLS <video> 요청은 Origin 없이 Referer만 보내므로 한쪽만 있어도 허용하고,
+ * curl처럼 둘 다 없거나 허용 밖 출처이면 false(중계 로직을 타지 못하게 막는다).
+ */
+export function isAllowedSource(headers) {
+  if (allowOrigin(headers.get('origin'))) return true
+  const referer = headers.get('referer')
+  if (!referer) return false
+  try {
+    return allowOrigin(new URL(referer).origin) !== null
+  } catch {
+    return false
+  }
+}
+
 /** 응답 헤더용 CORS. 허용 목록에 없는 출처에는 우리 사이트 주소만 적어 준다(브라우저가 막는다). */
 export function corsHeaders(origin) {
   return { 'Access-Control-Allow-Origin': allowOrigin(origin) ?? 'https://ss-people0.github.io', Vary: 'Origin' }
