@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyOrder, loadLocalOrder, moveTo, saveLocalOrder } from './resortOrder'
+import { applyOrder, clearLocalOrder, loadLocalOrder, moveTo, saveLocalOrder } from './resortOrder'
 
 const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
 const ids = (list: { id: string }[]) => list.map((item) => item.id)
@@ -45,6 +45,12 @@ describe('local storage', () => {
   it('저장하고 다시 읽는다', () => {
     saveLocalOrder(['b', 'a'])
     expect(loadLocalOrder()).toEqual(['b', 'a'])
+  })
+
+  it('지우면 다시 읽을 때 null', () => {
+    saveLocalOrder(['b', 'a'])
+    clearLocalOrder()
+    expect(loadLocalOrder()).toBeNull()
   })
 
   it('깨진 값은 null', () => {

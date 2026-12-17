@@ -20,31 +20,38 @@ import { useAlertDropdown } from './useAlertDropdown'
 import { theme } from './useTheme'
 import MenuDrawer from './components/MenuDrawer.vue'
 import { fetchRemoteOrder, saveRemoteOrder, user } from './data/account'
-import { applyOrder, loadLocalOrder, saveLocalOrder } from './data/resortOrder'
+import { applyOrder, clearLocalOrder, loadLocalOrder, saveLocalOrder } from './data/resortOrder'
 
 const allResorts = sortResorts(resorts) // 기본 순서(스키장을 id로 찾을 때 쓴다)
 
-// 사용자가 정한 스키장 순서: 이 기기에 저장 + 로그인했으면 계정(서버)에도 저장. 저장된 게 없으면 기본 순서.
-const savedOrder = shallowRef<string[] | null>(loadLocalOrder())
-const sortedResorts = computed(() => applyOrder(allResorts, savedOrder.value))
+// 스키장 순서는 로그인한 사람만 바꾸고 본다. 계정(서버)에 저장하고, 이 기기에는 빨리 보이도록 복사본만 둔다.
+// 로그인 안 한 상태로 남은 복사본은 지운다(같은 기기를 다른 사람이 써도 순서가 넘어가지 않게).
+if (!user.value) clearLocalOrder()
+const savedOrder = shallowRef<string[] | null>(user.value ? loadLocalOrder() : null)
+const sortedResorts = computed(() => applyOrder(allResorts, user.value ? savedOrder.value : null))
 
-// 끄는 동안(여러 번 불린다): 화면과 이 기기 저장만. 서버 저장은 손을 뗀 뒤 commitOrder에서 한 번.
+// 로그아웃(세션 만료 포함)하면 기본 순서로 돌아가고 이 기기의 복사본도 지운다.
+watch(user, (current) => {
+  if (current) return
+  savedOrder.value = null
+  clearLocalOrder()
+})
+
+// 끄는 동안(여러 번 불린다): 화면과 이 기기 복사본만. 서버 저장은 손을 뗀 뒤 commitOrder에서 한 번.
 function changeOrder(ids: string[]) {
+  if (!user.value) return
   savedOrder.value = ids
   saveLocalOrder(ids)
 }
 
 async function commitOrder() {
-  if (savedOrder.value) await saveRemoteOrder(savedOrder.value)
+  if (user.value && savedOrder.value) await saveRemoteOrder(savedOrder.value)
 }
 
 function resetOrder() {
+  if (!user.value) return
   savedOrder.value = null
-  try {
-    localStorage.removeItem('ski-cctv-resort-order')
-  } catch {
-    // 저장소가 막혀 있어도 이번 방문에는 기본 순서로 돌아간다
-  }
+  clearLocalOrder()
   void saveRemoteOrder(allResorts.map((resort) => resort.id))
 }
 

@@ -1,8 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { GOOGLE_CLIENT_ID } from '../data/account'
+import { GOOGLE_CLIENT_ID, user } from '../data/account'
 import { renderGoogleButton } from '../data/googleSignIn'
+import { setTheme } from '../useTheme'
 import MenuDrawer from './MenuDrawer.vue'
 
 // 구글 스크립트를 실제로 불러오지 않는다.
@@ -28,7 +29,11 @@ describe('MenuDrawer', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
   })
-  afterEach(() => wrapper?.unmount())
+  afterEach(() => {
+    wrapper?.unmount()
+    user.value = null
+    vi.mocked(renderGoogleButton).mockClear()
+  })
 
   it('햄버거 버튼을 누르면 로그인 · 스키장 순서 · 화면 모드 순서로 열린다', async () => {
     await openMenu()
@@ -54,12 +59,45 @@ describe('MenuDrawer', () => {
     await nextTick()
     const slot = document.body.querySelector('.menu-google')
     expect(slot).not.toBeNull()
-    expect(renderGoogleButton).toHaveBeenCalledWith(slot, GOOGLE_CLIENT_ID, expect.any(Function))
+    expect(renderGoogleButton).toHaveBeenCalledWith(slot, GOOGLE_CLIENT_ID, expect.any(Function), false)
     expect(GOOGLE_CLIENT_ID).toMatch(/\.apps\.googleusercontent\.com$/)
     expect(panel()?.textContent).not.toContain('준비 중')
   })
 
+  it('야간 모드에서는 검은 구글 버튼으로 그리고, 주야간을 바꾸면 다시 그린다', async () => {
+    setTheme('dark')
+    await openMenu()
+    await nextTick()
+    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), true)
+
+    setTheme('light')
+    await nextTick()
+    await nextTick()
+    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), false)
+  })
+
+  it('로그인 전에는 순서 편집이 잠겨 있고 안내가 보인다', async () => {
+    await openMenu()
+    const row = document.body.querySelector('.menu-row') as HTMLButtonElement
+    expect(row.disabled).toBe(true)
+    expect(row.textContent).toContain('로그인 필요')
+    expect(panel()?.textContent).toContain('로그인하면 스키장 순서를')
+
+    row.click()
+    await nextTick()
+    expect(document.body.querySelector('.order-list')).toBeNull()
+  })
+
+  it('편집 중에 로그아웃하면 편집 화면이 닫힌다', async () => {
+    const handles = await openOrderEditor()
+    expect(handles).toHaveLength(3)
+    user.value = null
+    await nextTick()
+    expect(document.body.querySelector('.order-list')).toBeNull()
+  })
+
   async function openOrderEditor() {
+    user.value = { token: 't', name: '홍길동', picture: '' }
     await openMenu()
     ;(document.body.querySelector('.menu-row') as HTMLElement).click()
     await nextTick()
@@ -94,7 +132,8 @@ describe('MenuDrawer', () => {
 
     handles[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     expect(wrapper.emitted('reorder')).toHaveLength(1)
-    ;(document.body.querySelector('.menu-panel .menu-link') as HTMLElement).click()
+    const reset = [...document.body.querySelectorAll<HTMLElement>('.menu-panel .menu-link')].find((el) => el.textContent === '기본 순서로')
+    reset?.click()
     expect(wrapper.emitted('resetOrder')).toHaveLength(1)
   })
 

@@ -104,6 +104,37 @@ test('every resort has an illustration, and a symbol file where one is registere
   )
 })
 
+const listedIds = (app: ReturnType<typeof mount>) =>
+  app.findAll('.row-art > img:not(.row-pass)').map((img) => img.attributes('src')?.replace('illustrations/', '').replace('.jpg', ''))
+
+test('저장된 스키장 순서는 로그인 전에는 무시하고 이 기기에서도 지운다', async () => {
+  localStorage.setItem('ski-cctv-resort-order', JSON.stringify(['jisan', 'yongpyong']))
+  const app = mount(App)
+  await nextTick()
+
+  expect(listedIds(app)).toEqual(resorts.map((resort) => resort.id)) // 기본 순서
+  expect(localStorage.getItem('ski-cctv-resort-order')).toBeNull()
+})
+
+test('로그인하면 저장된 순서로 보이고, 로그아웃하면 기본 순서로 돌아가며 순서 복사본도 지운다', async () => {
+  const { user } = await import('./data/account')
+  localStorage.setItem('ski-cctv-resort-order', JSON.stringify(['jisan', 'yongpyong']))
+  user.value = { token: 't', name: '홍길동', picture: '' }
+  try {
+    const app = mount(App)
+    await nextTick()
+    const rest = resorts.map((resort) => resort.id).filter((id) => id !== 'jisan' && id !== 'yongpyong')
+    expect(listedIds(app)).toEqual(['jisan', 'yongpyong', ...rest])
+
+    user.value = null
+    await nextTick()
+    expect(listedIds(app)).toEqual(resorts.map((resort) => resort.id))
+    expect(localStorage.getItem('ski-cctv-resort-order')).toBeNull()
+  } finally {
+    user.value = null
+  }
+})
+
 test('clicking a resort opens only its detail: name, slope info, cams, and a back button', async () => {
   const app = mount(App)
 

@@ -64,13 +64,19 @@ const closeOnEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') open.value = false
 }
 
-// 메뉴가 열려 있고 로그인 전이면 구글 버튼을 그린다(스크립트는 이때 처음 불러온다).
-watch([open, user], async ([isOpen, current]) => {
+watch([open, user], ([isOpen, current]) => {
   if (isOpen) document.addEventListener('keydown', closeOnEscape)
   else document.removeEventListener('keydown', closeOnEscape)
+  if (!current) editing.value = false // 로그아웃하면 편집 화면도 닫는다
+})
+
+// 메뉴가 열려 있고 로그인 전이면 구글 버튼을 그린다(스크립트는 이때 처음 불러온다). 주야간을 바꾸면 버튼 색도 다시 그린다.
+watch([open, user, theme], async ([isOpen, current]) => {
   if (!isOpen || current || !GOOGLE_CLIENT_ID) return
   await nextTick()
-  if (googleSlot.value) googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential))
+  if (!googleSlot.value) return
+  googleSlot.value.replaceChildren()
+  googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential, theme.value === 'dark'))
 })
 onUnmounted(() => {
   document.removeEventListener('keydown', closeOnEscape)
@@ -105,11 +111,12 @@ onUnmounted(() => {
 
           <section class="menu-section">
             <h2 class="menu-title">스키장 순서</h2>
-            <button type="button" class="menu-row" :aria-expanded="editing" @click="editing = !editing">
+            <button type="button" class="menu-row" :disabled="!user" :aria-expanded="editing" @click="editing = !editing">
               <span>스키장 순서 편집</span>
-              <span class="menu-row-state">{{ editing ? '닫기' : '열기' }}</span>
+              <span class="menu-row-state">{{ !user ? '로그인 필요' : editing ? '닫기' : '열기' }}</span>
             </button>
-            <template v-if="editing">
+            <p v-if="!user" class="menu-hint">로그인하면 스키장 순서를 내 마음대로 바꾸고, 다른 기기에서도 같은 순서로 볼 수 있어요.</p>
+            <template v-if="editing && user">
               <p class="menu-hint">오른쪽 ≡ 손잡이를 잡고 위아래로 끌어 옮기세요.</p>
               <ol ref="listEl" class="order-list">
                 <li v-for="(resort, index) in resorts" :key="resort.id" class="order-item" :class="{ dragging: dragId === resort.id }">
@@ -127,7 +134,7 @@ onUnmounted(() => {
                 </li>
               </ol>
               <button type="button" class="menu-link" @click="emit('resetOrder')">기본 순서로</button>
-              <p class="menu-hint">{{ user ? '이 계정에 자동으로 저장돼요.' : '로그인하면 다른 기기에서도 같은 순서로 볼 수 있어요.' }}</p>
+              <p class="menu-hint">이 계정에 자동으로 저장돼요.</p>
             </template>
           </section>
 
@@ -155,7 +162,10 @@ onUnmounted(() => {
 .menu-user { display: flex; align-items: center; gap: 10px; }
 .menu-avatar { border-radius: 50%; object-fit: cover; }
 .menu-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.menu-google { min-height: 44px; }
+/* 구글 버튼은 밝은 화면 전용 iframe이라, 야간 모드(color-scheme: dark)와 어긋나면 브라우저가 버튼 뒤에 불투명한 흰 판을 깐다 → 이 칸만 밝은 화면으로 둔다. */
+.menu-google { min-height: 44px; color-scheme: light; }
+.menu-row:disabled { cursor: default; }
+.menu-row:disabled > span:first-child { color: var(--muted); }
 .menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
 .menu-error { color: var(--alert); }
 .menu-link { padding: 6px 0; border: 0; background: none; color: var(--point); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }

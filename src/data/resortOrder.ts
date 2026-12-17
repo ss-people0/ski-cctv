@@ -38,3 +38,12 @@ export function saveLocalOrder(order: readonly string[]): void {
     // 저장 못 해도 이번 방문에는 적용된다
   }
 }
+
+/** 이 기기에 남은 순서를 지운다(로그아웃할 때 — 같은 기기를 다른 사람이 써도 순서가 넘어가지 않게). */
+export function clearLocalOrder(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // 저장소가 막혀 있으면 지울 것도 없다
+  }
+}

@@ -36,11 +36,12 @@ function loadGoogleScript(): Promise<GoogleIdApi> {
 }
 
 /** parent 안에 구글 로그인 버튼을 그린다. 로그인되면 onCredential(구글 ID 토큰)을 부른다. 불러오기에 실패하면 false. */
-export async function renderGoogleButton(parent: HTMLElement, clientId: string, onCredential: (credential: string) => void): Promise<boolean> {
+export async function renderGoogleButton(parent: HTMLElement, clientId: string, onCredential: (credential: string) => void, dark = false): Promise<boolean> {
   try {
     const api = await loadGoogleScript()
     api.initialize({ client_id: clientId, callback: ({ credential }) => credential && onCredential(credential) })
-    api.renderButton(parent, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 240 })
+    // 야간 모드에서는 검은 버튼(흰 버튼은 어두운 메뉴에서 눈에 띄게 튄다)
+    api.renderButton(parent, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 240 })
     return true
   } catch {
     return false
