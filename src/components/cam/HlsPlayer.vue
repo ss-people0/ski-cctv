@@ -21,61 +21,6 @@ const RETRY_DELAY_MS = 800
 const MAX_RETRIES = 5
 
 const video = shallowRef<HTMLVideoElement>()
-// 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
-// 임시 진단: 재생기가 직접 요청한 목록·조각(.m3u8/.ts)의 시작 시각(@)과 걸린 시간(d)을 남긴다. 한 줄도 없으면 사파리 자체 재생기가 받는 중이다.
-function debugResourceTimes() {
-  const rows = performance.getEntriesByType('resource').filter((e) => e.startTime >= debugStart && /\.(ts|m3u8)/.test(e.name) && !e.name.includes('dbg=1'))
-  const text = rows.map((e) => `${e.name.includes('.m3u8') ? 'p' : 't'}${Math.round(e.startTime - debugStart)}+${Math.round(e.duration)}`).join(' ')
-  debugLog.value = [...debugLog.value.slice(-14), `R ${text || '(재생기 요청 없음: 사파리 자체 재생기)'}`]
-}
-// 임시 진단: 아이폰 ManagedMediaSource의 시작·중단 신호(startstreaming/endstreaming)와 버퍼 추가·삭제(bufferedchange)를 로그에 남긴다.
-interface DebugMediaSource {
-  addEventListener(name: string, fn: (e: Event & { addedRanges?: TimeRanges; removedRanges?: TimeRanges }) => void): void
-  sourceBuffers?: DebugMediaSource & { length: number; [index: number]: DebugMediaSource }
-}
-function debugHookMediaSource() {
-  const note = (text: string) => { debugLog.value = [...debugLog.value.slice(-14), `+${Math.round(performance.now() - debugStart)}ms ${text}`] }
-  const fmt = (r?: TimeRanges) => (r ? Array.from({ length: r.length }, (_, i) => `${r.start(i).toFixed(1)}-${r.end(i).toFixed(1)}`).join(',') : '')
-  const hooked = new WeakSet<object>()
-  const tryHook = () => {
-    const ms = (player as unknown as { tech?: (safe: boolean) => { vhs?: { playlistController_?: { mediaSource?: DebugMediaSource } } } } | undefined)?.tech?.(true)?.vhs?.playlistController_?.mediaSource
-    if (!ms || hooked.has(ms)) return !!ms
-    hooked.add(ms)
-    for (const name of ['startstreaming', 'endstreaming', 'sourceopen', 'sourceended']) ms.addEventListener(name, () => note(`MS ${name}`))
-    ms.sourceBuffers?.addEventListener('addsourcebuffer', () => {
-      const list = ms.sourceBuffers!
-      for (let i = 0; i < list.length; i++) {
-        const sb = list[i]
-        if (hooked.has(sb)) continue
-        hooked.add(sb)
-        sb.addEventListener('bufferedchange', (e) => note(`bc +[${fmt(e.addedRanges)}] -[${fmt(e.removedRanges)}]`))
-      }
-    })
-    return true
-  }
-  const poll = setInterval(() => { if (tryHook()) clearInterval(poll) }, 20)
-  setTimeout(() => clearInterval(poll), 3000)
-}
-async function debugFetchTest() {
-  const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-14), t] }
-  try {
-    const rel = (base: string, path: string) => new URL(path, base).toString()
-    const firstUri = (txt: string) => txt.split('\n').find((l) => l && !l.startsWith('#'))!.trim()
-    const master = rel(location.href, props.url) + '?dbg=1'
-    const chunk = rel(master, firstUri(await (await fetch(master, { cache: 'no-store' })).text()))
-    const seg = rel(chunk, firstUri(await (await fetch(chunk + (chunk.includes('?') ? '&' : '?') + 'dbg=1', { cache: 'no-store' })).text()))
-    const t0 = performance.now()
-    const res = await fetch(seg + (seg.includes('?') ? '&' : '?') + 'dbg=1', { cache: 'no-store' })
-    const ttfb = Math.round(performance.now() - t0)
-    const bytes = (await res.arrayBuffer()).byteLength
-    const total = Math.round(performance.now() - t0)
-    push(`FETCH ${Math.round(bytes / 1024)}KB ttfb=${ttfb}ms total=${total}ms ${Math.round((bytes * 8) / total)}kbps`)
-  } catch (e) {
-    push(`FETCH fail ${(e as Error).message}`)
-  }
-}
-// 임시 진단: 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 이벤트와 마운트 후 경과 시간(ms)을 띄운다. 확인이 끝나면 지울 것.
-const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
 // 아이폰(ManagedMediaSource만 있는 기기)은 사파리 자체 재생기 대신 video.js(VHS)로 재생한다. 자세한 건 hlsConfig.ts.
 const mmsMode = managedMediaSourceMode()
 // 웰리힐리는 사파리에서 hls.js로 재생한다. 이유는 hlsConfig.ts `hlsJsMode`.
@@ -85,14 +30,6 @@ const useHlsJs = hlsJsMode(props.url)
 const startWatchOn = mmsMode || isSafariUa()
 const START_WATCH_MS = 3000
 const MAX_START_REATTACH = 2
-const debugLog = shallowRef<string[]>([])
-const debugStart = performance.now()
-function logDebug(name: string, el: HTMLVideoElement) {
-  const ms = Math.round(performance.now() - debugStart)
-  const buf = Array.from({ length: el.buffered.length }, (_, i) => `${el.buffered.start(i).toFixed(1)}-${el.buffered.end(i).toFixed(1)}`).join(',')
-  const line = `+${ms}ms ${name} rs=${el.readyState} err=${el.error?.code ?? '-'} t=${el.currentTime.toFixed(1)} b=[${buf}]`
-  debugLog.value = [...debugLog.value.slice(-14), line]
-}
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
 // 첫 프레임이 들어왔는지. 그때까지는 영상을 감추고(뒤 일러스트가 보이게) 로딩 카드를 띄운다.
@@ -198,7 +135,6 @@ function armStartWatch() {
     startWatch = undefined
     if (stopped || failed || ready.value || startReattaches >= MAX_START_REATTACH) return
     startReattaches += 1
-    if (debugOn) debugLog.value = [...debugLog.value.slice(-14), `+${Math.round(performance.now() - debugStart)}ms REATTACH ${startReattaches}`]
     attachSource()
     armStartWatch()
   }, START_WATCH_MS)
@@ -589,7 +525,6 @@ function startVideoJs(el: HTMLVideoElement) {
     player.el?.()?.classList.add('video-js')
     attachSource()
     armStartWatch()
-    if (debugOn) debugHookMediaSource()
   } catch {
     fail()
   }
@@ -627,15 +562,6 @@ async function startHlsJs(el: HTMLVideoElement) {
 onMounted(() => {
   const el = video.value!
   document.addEventListener('visibilitychange', stopWhenHidden)
-  if (debugOn) {
-    const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
-    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsMode} watch=${startWatchOn} hls.js=${useHlsJs} ${props.label}`]
-    for (const name of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'stalled', 'emptied', 'abort', 'error']) {
-      el.addEventListener(name, () => logDebug(name, el))
-    }
-    el.addEventListener('playing', () => void debugFetchTest(), { once: true })
-    el.addEventListener('playing', () => setTimeout(debugResourceTimes, 500), { once: true })
-  }
   // 첫 화면이 오지 않으면(또는 재시도가 모두 실패하면) 이 시간 안에 최종 실패로 넘긴다.
   loadTimer = setTimeout(fail, (props.loadTimeoutSec ?? props.playLimitSec) * 1000)
   el.muted = true // 소리 없이 자동 재생(iOS·Chrome 정책)
@@ -675,7 +601,6 @@ onBeforeUnmount(() => {
       />
     </div>
     <!-- 로딩 안내: 영상이 준비되면 즉시 사라진다. 왼쪽 위 이름·오른쪽 위 닫기/카운트다운과 겹치지 않게 가운데에만 둔다. -->
-    <pre v-if="debugOn" class="cam-debug">{{ debugLog.join('\n') }}</pre>
     <div v-if="!ready" class="loading" role="status">
       <div class="loading-card">
         <span class="spinner" aria-hidden="true" />
@@ -738,7 +663,6 @@ onBeforeUnmount(() => {
 .loading-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .loading-text strong { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; }
 .loading-text span { color: rgba(255, 255, 255, 0.72); font-size: 0.76rem; font-weight: 600; }
-.cam-debug { position: absolute; left: 0; right: 0; top: 0; z-index: 9; margin: 0; padding: 4px 6px; overflow: hidden; background: #000c; color: #7f7; font: 10px/1.3 monospace; white-space: pre-wrap; pointer-events: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .player video { transition: none; } .spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.55); } }
 .countdown.live { color: #ff8a8e; }

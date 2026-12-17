@@ -42,9 +42,9 @@ test('iPhone-like browsers (ManagedMediaSource only) play through VHS, desktop b
 })
 
 test('?nomms turns the iPhone path off and ?mms forces it only where ManagedMediaSource exists', () => {
-  expect(managedMediaSourceMode('?camdebug&nomms', false, true)).toBe(false)
+  expect(managedMediaSourceMode('?nomms', false, true)).toBe(false)
   expect(managedMediaSourceMode('?mms', true, true)).toBe(true)
-  expect(managedMediaSourceMode('?camdebug&mms&v=4', true, true)).toBe(true)
+  expect(managedMediaSourceMode('?mms&v=4', true, true)).toBe(true)
   expect(managedMediaSourceMode('?mms', true, false)).toBe(false)
 })
 
