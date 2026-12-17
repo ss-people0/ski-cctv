@@ -1,29 +1,26 @@
 {
-  "updatedAt": "2026-12-17T02:41:40Z",
+  "updatedAt": "2026-12-17T03:00:10Z",
   "alerts": [
     {
       "resortId": "yongpyong",
       "kind": "wind",
-      "level": "preliminary",
-      "issuedAt": "2026-12-16T16:00",
-      "zone": "평창군산지",
-      "startsAt": "12월 17일 오후(12~18시)"
+      "level": "watch",
+      "issuedAt": "2026-12-17T12:00",
+      "zone": "평창군산지"
     },
     {
       "resortId": "alpensia",
       "kind": "wind",
-      "level": "preliminary",
-      "issuedAt": "2026-12-16T16:00",
-      "zone": "평창군산지",
-      "startsAt": "12월 17일 오후(12~18시)"
+      "level": "watch",
+      "issuedAt": "2026-12-17T12:00",
+      "zone": "평창군산지"
     },
     {
       "resortId": "high1",
       "kind": "wind",
-      "level": "preliminary",
-      "issuedAt": "2026-12-16T16:00",
-      "zone": "정선군산지",
-      "startsAt": "12월 17일 오후(12~18시)"
+      "level": "watch",
+      "issuedAt": "2026-12-17T12:00",
+      "zone": "정선군산지"
     }
   ]
 }
