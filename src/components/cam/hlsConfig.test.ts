@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isSafariUa, previewVhsConfig } from './hlsConfig'
+import { isSafariUa, managedMediaSourceMode, previewVhsConfig } from './hlsConfig'
 
 test('VHS plays HLS in Chrome and Safari with low initial playlist and smooth quality changes', () => {
   expect(previewVhsConfig(false)).toMatchObject({
@@ -32,4 +32,24 @@ test('continuous live keeps the VHS default retry policy so the top player never
     smoothQualityChange: true,
     overrideNative: true,
   })
+})
+
+test('iPhone-like browsers (ManagedMediaSource only) play through VHS, desktop browsers keep their own path', () => {
+  expect(managedMediaSourceMode('', false, true)).toBe(true) // 아이폰: MediaSource 없음, ManagedMediaSource 있음
+  expect(managedMediaSourceMode('', true, true)).toBe(false) // 맥 사파리: 둘 다 있음 → 자체 재생기 유지
+  expect(managedMediaSourceMode('', true, false)).toBe(false) // 크롬: MediaSource만
+  expect(managedMediaSourceMode('', false, false)).toBe(false) // 오래된 iOS: 둘 다 없음
+})
+
+test('?nomms turns the iPhone path off and ?mms forces it only where ManagedMediaSource exists', () => {
+  expect(managedMediaSourceMode('?camdebug&nomms', false, true)).toBe(false)
+  expect(managedMediaSourceMode('?mms', true, true)).toBe(true)
+  expect(managedMediaSourceMode('?camdebug&mms&v=4', true, true)).toBe(true)
+  expect(managedMediaSourceMode('?mms', true, false)).toBe(false)
+})
+
+test('the ManagedMediaSource path forces VHS over native playback and opts into MMS', () => {
+  expect(previewVhsConfig(false, true, true)).toMatchObject({ overrideNative: true, experimentalUseMMS: true })
+  expect(previewVhsConfig(true, true, true)).toMatchObject({ overrideNative: true, experimentalUseMMS: true })
+  expect(previewVhsConfig(false, true, false)).not.toHaveProperty('experimentalUseMMS')
 })

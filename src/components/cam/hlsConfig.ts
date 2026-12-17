@@ -20,6 +20,7 @@ export interface PreviewVhsConfig {
   enableLowInitialPlaylist: boolean
   smoothQualityChange: boolean
   overrideNative: boolean
+  experimentalUseMMS?: boolean
   maxPlaylistRetries?: number
 }
 
@@ -28,11 +29,25 @@ export function isSafariUa(ua: string = typeof navigator === 'undefined' ? '' : 
   return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua)
 }
 
-export function previewVhsConfig(continuous = false, safari = isSafariUa()): PreviewVhsConfig {
+// iPhone Safari(iOS 17.1+)는 MediaSource가 없고 ManagedMediaSource만 있다. 이런 기기는 사파리 자체 재생기 대신
+// video.js(VHS)가 ManagedMediaSource로 직접 재생하게 한다(2026-12-17 아이폰 실측: 웰리힐리 시작이 자체 재생기는 늘 약 10초,
+// 이 방식은 대부분 1~2초). 주소에 ?nomms가 있으면 끄고, ?mms는 ManagedMediaSource가 있는 기기에서 강제로 켠다(시험용).
+export function managedMediaSourceMode(
+  search: string = typeof location === 'undefined' ? '' : location.search,
+  hasMediaSource: boolean = typeof window !== 'undefined' && 'MediaSource' in window,
+  hasManagedMediaSource: boolean = typeof window !== 'undefined' && 'ManagedMediaSource' in window,
+): boolean {
+  if (/[?&]nomms\b/.test(search)) return false
+  if (/[?&]mms\b/.test(search)) return hasManagedMediaSource
+  return !hasMediaSource && hasManagedMediaSource
+}
+
+export function previewVhsConfig(continuous = false, safari = isSafariUa(), mms = false): PreviewVhsConfig {
   const base = {
     enableLowInitialPlaylist: true,
     smoothQualityChange: true,
-    overrideNative: !safari,
+    overrideNative: mms || !safari,
+    ...(mms ? { experimentalUseMMS: true } : {}),
   }
   return continuous ? base : { ...base, maxPlaylistRetries: 1 }
 }

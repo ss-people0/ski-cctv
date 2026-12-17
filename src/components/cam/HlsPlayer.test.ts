@@ -514,3 +514,36 @@ test('unmounting disposes the video.js player', () => {
 
   expect(playerMock.dispose).toHaveBeenCalledTimes(1)
 })
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+
+test('on Safari, a start that does not begin within 3 seconds reattaches the source, at most twice', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_UA)
+  vi.useFakeTimers()
+  mount(HlsPlayer, { props: { ...PROPS, loadTimeoutSec: 60 } })
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(3000)
+  expect(playerMock.src).toHaveBeenCalledTimes(2)
+  expect(playerMock.src).toHaveBeenLastCalledWith(HLS_SOURCE)
+  vi.advanceTimersByTime(3000)
+  expect(playerMock.src).toHaveBeenCalledTimes(3)
+  vi.advanceTimersByTime(30000)
+  expect(playerMock.src).toHaveBeenCalledTimes(3) // 두 번까지만
+})
+
+test('on Safari, no reattach happens once playback has started in time', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_UA)
+  vi.useFakeTimers()
+  const player = mount(HlsPlayer, { props: { ...PROPS, loadTimeoutSec: 60 } })
+  vi.advanceTimersByTime(1500)
+  await player.get('video').trigger('playing')
+  vi.advanceTimersByTime(30000)
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+})
+
+test('outside Safari the start is never reattached', () => {
+  vi.useFakeTimers()
+  mount(HlsPlayer, { props: { ...PROPS, loadTimeoutSec: 60 } })
+  vi.advanceTimersByTime(20000)
+  expect(playerMock.src).toHaveBeenCalledTimes(1)
+})

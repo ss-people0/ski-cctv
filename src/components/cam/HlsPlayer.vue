@@ -2,7 +2,7 @@
 import videojs from 'video.js'
 import type Player from 'video.js/dist/types/player'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { previewVhsConfig } from './hlsConfig'
+import { isSafariUa, managedMediaSourceMode, previewVhsConfig } from './hlsConfig'
 
 // continuous: 미리보기 시간이 끝나도 끊지 않고 다음 구간을 이어 붙인다(라이브처럼, 사용자 요청 2026-11-28).
 // loadTimeoutSec: 첫 화면을 기다리는 시간(없으면 playLimitSec). 원본이 느린 하이원만 길게 준다.
@@ -75,8 +75,13 @@ async function debugFetchTest() {
 }
 // 임시 진단: 주소 끝에 ?camdebug를 붙이면 영상 위에 재생 이벤트와 마운트 후 경과 시간(ms)을 띄운다. 확인이 끝나면 지울 것.
 const debugOn = typeof location !== 'undefined' && /[?&]camdebug/.test(location.search)
-// 임시 시험: 주소에 ?mms가 있으면 사파리도 자체 재생기 대신 video.js(VHS)가 ManagedMediaSource로 직접 재생한다(아이폰 시작 지연 비교용).
-const mmsOn = typeof location !== 'undefined' && /[?&]mms/.test(location.search)
+// 아이폰(ManagedMediaSource만 있는 기기)은 사파리 자체 재생기 대신 video.js(VHS)로 재생한다. 자세한 건 hlsConfig.ts.
+const mmsMode = managedMediaSourceMode()
+// 사파리(맥·아이폰)는 가끔 첫 조각이 버퍼에 제대로 남지 않아 재생이 약 10초 멈췄다 시작한다(2026-12-17 웰리힐리 실측, 원인 미확정).
+// 소스를 다시 붙이면 대개 1~2초에 시작하므로, 3초 안에 재생이 안 시작되면 최대 2번 다시 붙인다.
+const startWatchOn = mmsMode || isSafariUa()
+const START_WATCH_MS = 3000
+const MAX_START_REATTACH = 2
 const debugLog = shallowRef<string[]>([])
 const debugStart = performance.now()
 function logDebug(name: string, el: HTMLVideoElement) {
@@ -93,6 +98,8 @@ let player: Player | undefined
 let timer: ReturnType<typeof setInterval> | undefined // 시청 제한 카운트다운
 let loadTimer: ReturnType<typeof setTimeout> | undefined // 첫 화면(ready)까지 기다리는 한도
 let retryTimer: ReturnType<typeof setTimeout> | undefined // error 뒤 소스를 다시 붙이기 전 기다림
+let startWatch: ReturnType<typeof setTimeout> | undefined // 재생이 3초 안에 안 시작되면 소스를 다시 붙이는 감시
+let startReattaches = 0
 let retries = 0
 // 정리(화면 꺼짐·언마운트) 뒤에 늦게 도착하는 이벤트는 무시한다.
 let stopped = false
@@ -105,9 +112,11 @@ function clearTimer() {
   clearInterval(timer)
   clearTimeout(loadTimer)
   clearTimeout(retryTimer)
+  clearTimeout(startWatch)
   timer = undefined
   loadTimer = undefined
   retryTimer = undefined
+  startWatch = undefined
 }
 
 // loadeddata: 첫 프레임이 왔다. 사파리·아이폰의 자체 재생기는 이때 readyState가 2(첫 프레임뿐)이고 실제 재생은 몇 초 뒤에야 시작한다(하이원 5~8초).
@@ -124,8 +133,10 @@ function markReady() {
   // 첫 화면이 왔으니 더 이상 첫 화면 한도(error)로 보지 않는다.
   clearTimeout(loadTimer)
   clearTimeout(retryTimer)
+  clearTimeout(startWatch)
   loadTimer = undefined
   retryTimer = undefined
+  startWatch = undefined
   retries = 0
   emit('ready')
 }
@@ -159,6 +170,20 @@ function attachSource() {
   } catch {
     fail()
   }
+}
+
+// 사파리에서 재생이 3초 안에 시작되지 않으면 같은 소스를 다시 붙인다(최대 MAX_START_REATTACH번). 첫 화면이 뜨면(ready) 멈춘다.
+function armStartWatch() {
+  if (!startWatchOn) return
+  clearTimeout(startWatch)
+  startWatch = setTimeout(() => {
+    startWatch = undefined
+    if (stopped || failed || ready.value || startReattaches >= MAX_START_REATTACH) return
+    startReattaches += 1
+    if (debugOn) debugLog.value = [...debugLog.value.slice(-14), `+${Math.round(performance.now() - debugStart)}ms REATTACH ${startReattaches}`]
+    attachSource()
+    armStartWatch()
+  }, START_WATCH_MS)
 }
 
 // 최종 실패: 더 기다리지 않고 정리한 뒤 한 번만 알린다.
@@ -517,7 +542,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', stopWhenHidden)
   if (debugOn) {
     const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
-    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsOn} ${props.label}`]
+    debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsMode} watch=${startWatchOn} ${props.label}`]
     for (const name of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'stalled', 'emptied', 'abort', 'error']) {
       el.addEventListener(name, () => logDebug(name, el))
     }
@@ -550,7 +575,7 @@ onMounted(() => {
       textTrackSettings: false,
       resizeManager: false,
       html5: {
-        vhs: mmsOn ? { ...previewVhsConfig(props.continuous), overrideNative: true, experimentalUseMMS: true } : previewVhsConfig(props.continuous),
+        vhs: previewVhsConfig(props.continuous, undefined, mmsMode),
         nativeVideoTracks: false,
         nativeAudioTracks: false,
       },
@@ -560,6 +585,7 @@ onMounted(() => {
     // (우리 CSS가 이 상자를 부모 영상 판에 꽉 차게 만든다).
     player.el?.()?.classList.add('video-js')
     attachSource()
+    armStartWatch()
     if (debugOn) debugHookMediaSource()
   } catch {
     fail()
