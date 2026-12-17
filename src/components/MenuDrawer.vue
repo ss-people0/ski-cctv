@@ -76,7 +76,9 @@ watch([open, user, theme], async ([isOpen, current]) => {
   await nextTick()
   if (!googleSlot.value) return
   googleSlot.value.replaceChildren()
-  googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential, theme.value === 'dark'))
+  // 버튼 폭을 탭 안쪽 폭에 맞춰 그린다(구글 버튼은 가로 200~400px만 받는다) → 탭의 가운데에 꽉 차게 놓인다.
+  const width = googleSlot.value.clientWidth
+  googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential, theme.value === 'dark', width))
 })
 onUnmounted(() => {
   document.removeEventListener('keydown', closeOnEscape)
@@ -156,28 +158,34 @@ onUnmounted(() => {
 <style>
 .menu-button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.28); }
-.menu-panel { position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 6px 16px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
-.menu-section + .menu-section { border-top: 1px solid var(--line); }
-.menu-title { margin: 14px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: -0.01em; color: var(--muted); }
+/* 탭 색 = 그 모드의 상징색(--point: 주간 청록 · 야간 주황). 그 위 글자는 대비가 나오게 주간 흰색 · 야간 검정. */
+.menu-panel { --menu-fg: #fff; --menu-muted: rgba(255, 255, 255, 0.78); --menu-hover: rgba(255, 255, 255, 0.16); position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 4px 16px 12px; border: 0; border-radius: 18px; background: var(--point); color: var(--menu-fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
+:root[data-theme='dark'] .menu-panel { --menu-fg: #121212; --menu-muted: rgba(0, 0, 0, 0.68); --menu-hover: rgba(0, 0, 0, 0.12); }
+.menu-panel :focus-visible { outline-color: var(--menu-fg); }
+.menu-panel { scrollbar-width: thin; scrollbar-color: var(--menu-muted) transparent; } /* 길어져 스크롤될 때 하얀 기본 스크롤바가 튀지 않게 */
+/* 구분선 대신 간격으로 나눈다 */
+.menu-section { padding-bottom: 6px; }
+.menu-title { margin: 16px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: -0.01em; color: var(--menu-muted); }
 .menu-user { display: flex; align-items: center; gap: 10px; }
 .menu-avatar { border-radius: 50%; object-fit: cover; }
 .menu-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 /* 구글 버튼은 밝은 화면 전용 iframe이라, 야간 모드(color-scheme: dark)와 어긋나면 브라우저가 버튼 뒤에 불투명한 흰 판을 깐다 → 이 칸만 밝은 화면으로 둔다. */
-.menu-google { min-height: 44px; color-scheme: light; }
+/* 높이를 고정한다: 구글 버튼이 뜰 때 자리가 4px 줄어 탭이 한 번 튕기던 것을 막는다. 가운데 정렬. */
+.menu-google { display: flex; align-items: center; justify-content: center; height: 44px; color-scheme: light; }
 .menu-row:disabled { cursor: default; }
-.menu-row:disabled > span:first-child { color: var(--muted); }
-.menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
-.menu-error { color: var(--alert); }
-.menu-link { padding: 6px 0; border: 0; background: none; color: var(--point); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.menu-row:disabled > span:first-child { color: var(--menu-muted); }
+.menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--menu-muted); }
+.menu-error { color: var(--menu-fg); font-weight: 700; }
+.menu-link { padding: 6px 0; border: 0; background: none; color: var(--menu-fg); font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .menu-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-.menu-row-state { font-size: 0.8rem; color: var(--muted); }
+.menu-row-state { font-size: 0.8rem; color: var(--menu-muted); }
 .order-list { margin: 0 0 4px; padding: 0; list-style: none; }
 .order-item { display: flex; align-items: center; gap: 6px; padding: 2px 0 2px 8px; border-radius: 12px; }
-.order-item.dragging { background: var(--ice-light); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); }
+.order-item.dragging { background: var(--menu-hover); }
 .order-name { flex: 1; min-width: 0; overflow: hidden; font-size: 0.92rem; text-overflow: ellipsis; white-space: nowrap; }
 /* 손잡이: 터치 영역 44px, touch-action: none이라 끌 때 화면이 같이 스크롤되지 않는다 */
-.order-handle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.order-item.dragging .order-handle { color: var(--text); cursor: grabbing; }
+.order-handle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--menu-muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.order-item.dragging .order-handle { color: var(--menu-fg); cursor: grabbing; }
 :root[data-theme='dark'] .menu-panel { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); }
 :root[data-theme='dark'] .menu-backdrop { background: rgba(0, 0, 0, 0.55); }
 </style>

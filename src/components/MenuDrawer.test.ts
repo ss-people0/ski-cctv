@@ -59,7 +59,7 @@ describe('MenuDrawer', () => {
     await nextTick()
     const slot = document.body.querySelector('.menu-google')
     expect(slot).not.toBeNull()
-    expect(renderGoogleButton).toHaveBeenCalledWith(slot, GOOGLE_CLIENT_ID, expect.any(Function), false)
+    expect(renderGoogleButton).toHaveBeenCalledWith(slot, GOOGLE_CLIENT_ID, expect.any(Function), false, expect.any(Number))
     expect(GOOGLE_CLIENT_ID).toMatch(/\.apps\.googleusercontent\.com$/)
     expect(panel()?.textContent).not.toContain('준비 중')
   })
@@ -68,12 +68,12 @@ describe('MenuDrawer', () => {
     setTheme('dark')
     await openMenu()
     await nextTick()
-    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), true)
+    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), true, expect.any(Number))
 
     setTheme('light')
     await nextTick()
     await nextTick()
-    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), false)
+    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), false, expect.any(Number))
   })
 
   it('로그인 전에는 순서 편집이 잠겨 있고 안내가 보인다', async () => {
