@@ -387,7 +387,8 @@ test('yongpyong: 12/6~10은 야간이 미운영으로 보이고 공지·일정 �
   expect(night.classes()).toContain('off')
   expect(night.text()).not.toContain('12월 4일부터') // 시작일 안내가 아니라 오늘의 이유가 보여야 한다
   expect(info.get('.plan-line').text()).toContain('오늘은 주간만 운영해요')
-  expect(info.get('.promo').text()).toContain('12월 6일(일)~10일(목) 기상 악화로 야간 미운영')
+  // 12/4~10 야간 미운영 공지의 promo 줄은 지났고, 12/17 하루짜리 케이블카 안내는 아직 뜨지 않는다.
+  expect(info.find('.promo').exists()).toBe(false)
 })
 
 test('yongpyong: 12/11에는 야간이 다시 켜지고 공지·일정 줄이 사라진다', async () => {

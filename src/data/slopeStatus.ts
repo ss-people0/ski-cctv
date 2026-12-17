@@ -358,6 +358,7 @@ export interface PromoNotice {
   text: string
   untilSlope?: string // 이 슬로프가 개방으로 잡히면 안내를 뺀다
   untilDate?: string // 이 날(YYYY-MM-DD, KST)까지 보여 주고 다음 날 0시부터 뺀다(개장일 하루 특가 등)
+  fromDate?: string // 이 날(YYYY-MM-DD, KST)부터 보여 준다. 하루짜리 안내가 그 전 날짜 화면에 미리 뜨지 않게 한다
 }
 
 // 오늘(today, KST) 기준으로 보여 줄 안내 문구. 보여 줄 게 없으면 null.
@@ -369,6 +370,7 @@ export function formatPromo(
   today: string = todayKst(),
 ): string | null {
   if (!promo) return null
+  if (promo.fromDate && today < promo.fromDate) return null
   if (promo.untilDate && today > promo.untilDate) return null
   const open = new Set(
     (board?.groups ?? []).flatMap((g) => g.chips).filter((c) => c.status === 'open').map((c) => c.name),

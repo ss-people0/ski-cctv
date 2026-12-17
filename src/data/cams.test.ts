@@ -152,20 +152,20 @@ test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문�
   expect(formatPromo(muju.promo, null, '2026-12-20')).toBe(muju.promo?.text) // 별도 공지 시까지 유지
 })
 
-// 2026-12-12: 공지 227699(등록일 표기는 2026.12.01 그대로)의 본문 이미지가 12월 15일(화) 재개장 안내로 교체됐다.
-// 2026-12-13 15:07 같은 이미지가 다시 고쳐져 운영 시간이 09:00~17:30(야간 없음), 스노위랜드는 '추후 공지'가 됐다.
-// 12/8(화)부터 휴장은 그대로이고, 12/15(화)부터 발라드(1면) 09:00~17:30 재개장 예정.
-test('비발디 12/15 재개장 예정 안내는 재개일 전날까지 보이고 그날부터 빠진다', () => {
+// 2026-12-17 14:50 공홈 새 공지 228600 「비발디파크 스키장 슬로프 보강 제설 안내」: 설질 개선·슬로프 확대를 위해
+// 발라드 슬로프 운영 시간 중 제설, 제설 기간 26년 12월 18일(금)부터. 끝나는 날이 없어 untilDate 없이 두고 사람이 지운다.
+test('비발디 보강 제설 안내는 12/18부터 보이고 날짜로 끝나지 않는다', () => {
   const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
-  expect(vivaldi.promo?.untilDate).toBe('2026-12-14') // 재개일 전날이 마지막
+  expect(vivaldi.promo?.untilDate).toBeUndefined()
   expect(vivaldi.promo?.untilSlope).toBeUndefined()
-  for (const part of ['12월 8일', '임시 휴장', '12월 15일(화)', '발라드(1면)', '09:00~17:30', '스노위랜드·스키학교 일정은 추후 공지']) {
+  expect(vivaldi.promo?.fromDate).toBe('2026-12-18') // 제설 첫날부터
+  for (const part of ['12월 18일(금)', '발라드', '보강 제설', '추가 슬로프·스노위랜드']) {
     expect(vivaldi.promo?.text).toContain(part)
   }
-  expect(formatPromo(vivaldi.promo, null, '2026-12-12')).toBe(vivaldi.promo?.text)
-  expect(formatPromo(vivaldi.promo, null, '2026-12-14')).toBe(vivaldi.promo?.text) // 재개 전날까지
-  expect(formatPromo(vivaldi.promo, null, '2026-12-15')).toBeNull() // 재개일 0시부터 빠진다
-  // 시간표는 시즌 공식값(주간 09:00~17:30 · 정설 17:30~19:00 · 야간 19:00~23:00) 그대로 두고, 재개 첫날 야간은 현황이 '미운영'으로 보여 준다.
+  expect(formatPromo(vivaldi.promo, null, '2026-12-17')).toBeNull() // 시작 전에는 뜨지 않는다
+  expect(formatPromo(vivaldi.promo, null, '2026-12-18')).toBe(vivaldi.promo?.text)
+  expect(formatPromo(vivaldi.promo, null, '2026-12-24')).toBe(vivaldi.promo?.text) // 끝나는 날이 없어 유지
+  // 시간표는 시즌 공식값(주간 09:00~17:30 · 정설 17:30~19:00 · 야간 19:00~23:00) 그대로다.
   expect(vivaldi.hours!.find((h) => h.label === '주간')!.value).toBe('09:00~17:30')
   expect(vivaldi.hours!.find((h) => h.label === '정설')!.value).toBe('17:30~19:00')
   expect(vivaldi.hours!.find((h) => h.label === '야간')!.value).toBe('19:00~23:00')
@@ -363,18 +363,18 @@ test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   expect(dayPlan(schedule, '2026-12-25')).toEqual({ day: true, night: false, dawn: false })
 })
 
-// 2026-12-04 12:48 모나용평 공식 인스타그램(@yongpyongresort_official, https://www.instagram.com/p/DggxiiahzmI/) 공지:
-// 기온 상승·우천·강풍으로 작업 시간을 확보해야 해서 12/6(일)~10(목)은 야간 미운영, 12/4~5는 정상 운영, 12/11(금)~ 야간 상시 운영.
-test('모나용평 야간 미운영 공지는 12/10까지 보이고 12/11 0시부터 사라진다', () => {
+// 2026-12-17 15:14 모나용평 공식 인스타그램 스토리·공식 슬로프 현황: 강풍(평균 20~23m/s·순간 최대 26m/s)으로
+// 발왕산 관광케이블카 금일 영업 조기 종료. 하루짜리 안내라 12/17에만 보이고 12/18 0시부터 빠진다.
+// (12/4~10 야간 미운영 공지는 기간이 지나 2026-12-17에 지웠다 — 그 기간은 monthSchedule이 그대로 들고 있다.)
+test('모나용평 케이블카 강풍 조기 종료 안내는 12/17 하루만 보인다', () => {
   const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
   const text = yongpyong.promo?.text ?? ''
-  expect(text).toContain('12월 6일(일)~10일(목) 기상 악화로 야간 미운영')
-  expect(text).toContain('12월 4~5일 정상 운영')
-  expect(text).toContain('12월 11일(금)~ 야간 상시 운영')
-  expect(yongpyong.promo?.untilDate).toBe('2026-12-10')
-  expect(formatPromo(yongpyong.promo, null, '2026-12-04')).toBe(text)
-  expect(formatPromo(yongpyong.promo, null, '2026-12-10')).toBe(text) // 미운영 마지막 날까지
-  expect(formatPromo(yongpyong.promo, null, '2026-12-11')).toBeNull() // 야간 재개일 0시부터 빠진다
+  expect(text).toContain('발왕산 관광케이블카 오늘 영업 조기 종료')
+  expect(yongpyong.promo?.fromDate).toBe('2026-12-17')
+  expect(yongpyong.promo?.untilDate).toBe('2026-12-17')
+  expect(formatPromo(yongpyong.promo, null, '2026-12-16')).toBeNull() // 하루짜리 안내가 전날 화면에 미리 뜨지 않는다
+  expect(formatPromo(yongpyong.promo, null, '2026-12-17')).toBe(text)
+  expect(formatPromo(yongpyong.promo, null, '2026-12-18')).toBeNull() // 다음 날 0시부터 빠진다
 })
 
 // 공지가 말한 12/4~10만 달력에 넣는다 — 달력에 없는 날(12/11~)은 '모르는 날'이라 기존 표시(공식 현황)를 그대로 둔다.
