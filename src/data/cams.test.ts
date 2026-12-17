@@ -241,13 +241,32 @@ test('휘닉스는 챔피온이 개방돼 오픈 예정에서 빠지고 지난 �
   for (const gone of ['12월 11일', '12월 12일', '재개', '챔피언', '곤돌라', '콘돌']) expect(text).not.toContain(gone)
 })
 
-// 2026-12-11 사용자가 보낸 @misoffpiste 정리표(12/10 기준)는 공식 공지 14515(2026-11-26) 표와 날짜가 모두 같다(변경 없음).
-// 하이원처럼 "지금꺼 이후 하나씩만" 올리는 방침대로 다음 차례인 펭귄 12/18만 예정으로 담는다.
-test('휘닉스 다음 개방 예정은 펭귄 12월 18일 하나만 담는다', () => {
+// 2026-12-17 사용자가 보낸 @misoffpiste 캡처(12/16 게시, '휘닉스파크 슬로프 오픈 일정 업데이트')로 앞 일정이 밀렸다:
+// 펭귄 12/18·환타지 12/22 → 12/24로 연기되고, 그날 파노라마까지 세 면이 함께 오픈 예정이다
+// (펭귄·환타지는 운영 여건 충족 시 조기 오픈).
+// 하이원처럼 "지금꺼 이후 하나씩만" 올리는 방침대로 이번 차례(12/24) 세 면만 담고, 12/31 이후는 그때 넣는다(사용자: "아 일단 처음꺼만").
+test('휘닉스 다음 개방 예정은 12월 24일 펭귄·환타지·파노라마 세 면이다', () => {
   const phoenix = resorts.find((r) => r.id === 'phoenix')!
-  expect(phoenix.upcoming).toEqual([{ name: '펭귄', date: '2026-12-18' }])
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-11')).toEqual(['펭귄 12월 18일 오픈 예정'])
-  expect(formatUpcoming(phoenix.upcoming, '2026-12-18')).toEqual([]) // 오픈 당일부터 빠진다
+  expect(phoenix.upcoming).toEqual([
+    { name: '펭귄', date: '2026-12-24' },
+    { name: '환타지', date: '2026-12-24' },
+    { name: '파노라마', date: '2026-12-24' },
+  ])
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-17')).toEqual([
+    '펭귄 12월 24일 오픈 예정',
+    '환타지 12월 24일 오픈 예정',
+    '파노라마 12월 24일 오픈 예정',
+  ])
+  expect(formatUpcoming(phoenix.upcoming, '2026-12-24')).toEqual([]) // 오픈 당일부터 빠진다
+  // 연기 전 날짜(12/18 펭귄·12/22 환타지)는 남지 않는다.
+  const old = formatUpcoming(phoenix.upcoming, '2026-12-11').join(' ')
+  for (const gone of ['12월 18일', '12월 22일']) expect(old).not.toContain(gone)
+  // 캡처의 뒤 일정은 이번에 넣지 않는다.
+  const names = (phoenix.upcoming ?? []).map((u) => u.name)
+  for (const later of ['디지', '파라다이스', '호크2', '익스트림 파크', '키위', '듀크', '모글(MO)', '밸리', '하프파이프(HP)']) {
+    expect(names).not.toContain(later)
+  }
+  expect((phoenix.upcoming ?? []).every((u) => u.date === '2026-12-24')).toBe(true)
 })
 
 // 2026-12-03: 공식 인스타 @phoenixpark_ex(익스트림파크팀) — 어젯밤부터 이어진 비와 다음 주 화요일까지의 비 예보로
