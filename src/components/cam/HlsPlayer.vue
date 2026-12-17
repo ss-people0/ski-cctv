@@ -23,20 +23,20 @@ const video = shallowRef<HTMLVideoElement>()
 // 임시 진단: 재생이 시작된 뒤 첫 조각 하나를 직접 받아 걸린 시간·속도를 로그에 남긴다(네트워크가 느린지, 재생기가 느린지 가르기 위함).
 // 임시 진단: 재생기가 직접 요청한 목록·조각(.m3u8/.ts)의 시작 시각(@)과 걸린 시간(d)을 남긴다. 한 줄도 없으면 사파리 자체 재생기가 받는 중이다.
 function debugResourceTimes() {
-  const rows = performance.getEntriesByType('resource').filter((e) => /\.(ts|m3u8)/.test(e.name)).slice(-4)
-  const lines = rows.map((e) => `R ${e.name.split('/').pop()!.slice(-16)} @${Math.round(e.startTime - debugStart)}ms d=${Math.round(e.duration)}ms`)
-  debugLog.value = [...debugLog.value.slice(-(11 - lines.length)), ...(lines.length ? lines : ['R (재생기 요청 없음: 사파리 자체 재생기)'])]
+  const rows = performance.getEntriesByType('resource').filter((e) => /\.(ts|m3u8)/.test(e.name) && !e.name.includes('dbg=1'))
+  const text = rows.map((e) => `${e.name.includes('.m3u8') ? 'p' : 't'}${Math.round(e.startTime - debugStart)}+${Math.round(e.duration)}`).join(' ')
+  debugLog.value = [...debugLog.value.slice(-14), `R ${text || '(재생기 요청 없음: 사파리 자체 재생기)'}`]
 }
 async function debugFetchTest() {
-  const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-11), t] }
+  const push = (t: string) => { debugLog.value = [...debugLog.value.slice(-14), t] }
   try {
     const rel = (base: string, path: string) => new URL(path, base).toString()
     const firstUri = (txt: string) => txt.split('\n').find((l) => l && !l.startsWith('#'))!.trim()
-    const master = rel(location.href, props.url)
+    const master = rel(location.href, props.url) + '?dbg=1'
     const chunk = rel(master, firstUri(await (await fetch(master, { cache: 'no-store' })).text()))
-    const seg = rel(chunk, firstUri(await (await fetch(chunk, { cache: 'no-store' })).text()))
+    const seg = rel(chunk, firstUri(await (await fetch(chunk + (chunk.includes('?') ? '&' : '?') + 'dbg=1', { cache: 'no-store' })).text()))
     const t0 = performance.now()
-    const res = await fetch(seg, { cache: 'no-store' })
+    const res = await fetch(seg + (seg.includes('?') ? '&' : '?') + 'dbg=1', { cache: 'no-store' })
     const ttfb = Math.round(performance.now() - t0)
     const bytes = (await res.arrayBuffer()).byteLength
     const total = Math.round(performance.now() - t0)
@@ -53,8 +53,9 @@ const debugLog = shallowRef<string[]>([])
 const debugStart = performance.now()
 function logDebug(name: string, el: HTMLVideoElement) {
   const ms = Math.round(performance.now() - debugStart)
-  const line = `+${ms}ms ${name} rs=${el.readyState} ns=${el.networkState} err=${el.error?.code ?? '-'} t=${el.currentTime.toFixed(1)}`
-  debugLog.value = [...debugLog.value.slice(-11), line]
+  const buf = Array.from({ length: el.buffered.length }, (_, i) => `${el.buffered.start(i).toFixed(1)}-${el.buffered.end(i).toFixed(1)}`).join(',')
+  const line = `+${ms}ms ${name} rs=${el.readyState} err=${el.error?.code ?? '-'} t=${el.currentTime.toFixed(1)} b=[${buf}]`
+  debugLog.value = [...debugLog.value.slice(-14), line]
 }
 const remaining = shallowRef(props.playLimitSec)
 const started = shallowRef(false)
@@ -489,7 +490,7 @@ onMounted(() => {
   if (debugOn) {
     const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown }
     debugLog.value = [`MSE=${!!w.MediaSource} MMS=${!!w.ManagedMediaSource} mms-mode=${mmsOn} ${props.label}`]
-    for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort', 'error']) {
+    for (const name of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'stalled', 'emptied', 'abort', 'error']) {
       el.addEventListener(name, () => logDebug(name, el))
     }
     el.addEventListener('playing', () => void debugFetchTest(), { once: true })
