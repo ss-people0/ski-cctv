@@ -1,26 +1,4 @@
 {
-  "updatedAt": "2026-12-17T21:40:13Z",
-  "alerts": [
-    {
-      "resortId": "yongpyong",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-17T12:00",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "alpensia",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-17T12:00",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "high1",
-      "kind": "wind",
-      "level": "watch",
-      "issuedAt": "2026-12-17T12:00",
-      "zone": "정선군산지"
-    }
-  ]
+  "updatedAt": "2026-12-17T22:35:12Z",
+  "alerts": []
 }
