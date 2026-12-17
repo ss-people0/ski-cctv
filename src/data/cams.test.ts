@@ -171,17 +171,20 @@ test('비발디 보강 제설 안내는 12/18부터 보이고 날짜로 끝나�
   expect(vivaldi.hours!.find((h) => h.label === '야간')!.value).toBe('19:00~23:00')
 })
 
-// 공식 공지 「금일(12일) 스키장 운영 안내」(seq 938, 2026-12-12 10:58): 기상으로 추가 슬로프 오픈이 늦어져
-// 오늘만 주간 운영을 09:00~16:30 → 09:00~18:00로 1시간 30분 연장. 하루짜리라 12/13 0시부터 저절로 뺀다.
-test('웰리힐리 12월 12일 연장 운영 안내는 그날까지만 보인다', () => {
+// 공식 공지 「스키장 운영일정 및 요금 안내」(seq 942, 2026-12-17 15:29): 12/19(토)부터 주간 09:00~16:30·야간 18:30~22:00,
+// 오픈슬로프 B2(13시 오픈)·D1(브라보(13시 오픈), 델타). 12/9 공지의 '별도 공지 시까지 야간 미운영'이 이 공지로 풀렸다.
+// 공지가 올라온 12/17부터 보이고, B2가 실제 개방으로 잡히면 저절로 빠진다.
+test('웰리힐리 12월 19일 B2·야간 재개 안내는 공지일부터 B2 개방 전까지 보인다', () => {
   const wellihilli = resorts.find((r) => r.id === 'wellihilli')!
-  expect(wellihilli.promo?.untilDate).toBe('2026-12-12')
-  expect(formatPromo(wellihilli.promo, null, '2026-12-12')).toBe(wellihilli.promo?.text)
-  expect(formatPromo(wellihilli.promo, null, '2026-12-13')).toBeNull()
+  expect(wellihilli.promo?.fromDate).toBe('2026-12-17')
+  expect(wellihilli.promo?.untilSlope).toBe('B2')
+  expect(formatPromo(wellihilli.promo, null, '2026-12-16')).toBeNull()
+  expect(formatPromo(wellihilli.promo, null, '2026-12-17')).toBe(wellihilli.promo?.text)
   const text = wellihilli.promo?.text ?? ''
-  for (const part of ['12월 12일', '09:00~18:00', '1시간 30분']) expect(text).toContain(part)
-  // 시간표(상시 일정)는 그대로 두고, 오늘의 예외만 이 줄로 알린다.
+  for (const part of ['12월 19일', 'B2', '18:30~22:00']) expect(text).toContain(part)
+  // 시간표(상시 일정)는 그대로 두고, 야간 줄은 12/19부터 켜진다.
   expect(wellihilli.hours!.find((h) => h.label === '주간')!.value).toBe('09:00~16:30')
+  expect(wellihilli.hours!.find((h) => h.label === '야간')!.from).toBe('2026-12-19')
 })
 
 // 공식 공지 idx 840(2026-12-01)로 에덴밸리 운영시간이 10:00~22:00(정설 16:30~18:00)으로 바뀌었다.
@@ -346,12 +349,12 @@ test('웰리힐리 정상광장은 공홈과 같은 cam05 주소로 바로 재�
 })
 
 // 공홈 '월별 운영일정' 달력(2026년 12월, 사용자 캡처)을 그대로 옮겼는지 확인한다.
-// 2026-12-09 공지 「스노우파크 운영 안내」로 12/11 이후 야간도 꺼졌다(별도 공지 시까지 미운영).
+// 2026-12-09 공지 「스노우파크 운영 안내」로 12/11 이후 야간이 꺼졌다가, 2026-12-17 공지(seq 942)로 12/19부터 다시 켜졌다.
 test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   const schedule = resorts.find((r) => r.id === 'wellihilli')!.monthSchedule!
   expect(schedule.month).toBe('2026-12')
   expect(schedule.summary).toContain('12월 운영일정')
-  // 12/4~31은 주간이 모두 있고, 야간은 12/4~5에만 있다(12/6부터는 공지로 미운영).
+  // 12/4~31은 주간이 모두 있고, 야간은 12/4~5와 12/19~31에 있다.
   for (const day of ['04', '05', '06', '10', '11', '24', '25', '26', '27', '31']) {
     expect(dayPlan(schedule, `2026-12-${day}`), day).not.toBeNull()
   }
@@ -359,8 +362,10 @@ test('웰리힐리 12월 운영일정은 공홈 달력과 같다', () => {
   const range = (from: string) => schedule.ranges.find((r) => r.from === from)!
   expect(range('2026-12-04')).toMatchObject({ to: '2026-12-05', day: true, night: true })
   expect(range('2026-12-06')).toMatchObject({ to: '2026-12-10', day: true, night: false })
-  expect(range('2026-12-11')).toMatchObject({ to: '2026-12-31', day: true, night: false })
-  expect(dayPlan(schedule, '2026-12-25')).toEqual({ day: true, night: false, dawn: false })
+  expect(range('2026-12-11')).toMatchObject({ to: '2026-12-18', day: true, night: false })
+  expect(range('2026-12-19')).toMatchObject({ to: '2026-12-31', day: true, night: true })
+  expect(dayPlan(schedule, '2026-12-18')).toEqual({ day: true, night: false, dawn: false })
+  expect(dayPlan(schedule, '2026-12-25')).toEqual({ day: true, night: true, dawn: false })
 })
 
 // 2026-12-17 15:14 모나용평 공식 인스타그램 스토리·공식 슬로프 현황: 강풍(평균 20~23m/s·순간 최대 26m/s)으로
