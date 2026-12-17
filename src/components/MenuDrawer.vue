@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { GOOGLE_CLIENT_ID, signInWithCredential, signOut, user } from '../data/account'
 import { renderGoogleButton } from '../data/googleSignIn'
 import { moveTo } from '../data/resortOrder'
@@ -11,7 +11,8 @@ const emit = defineEmits<{ reorder: [ids: string[]]; reorderEnd: []; resetOrder:
 
 const open = ref(false)
 const editing = ref(false)
-const googleSlot = ref<HTMLElement | null>(null)
+const googleLight = ref<HTMLElement | null>(null) // 주간용(흰색) 구글 버튼 자리
+const googleDark = ref<HTMLElement | null>(null) // 야간용(검정) 구글 버튼 자리 — 둘 다 미리 그려 두고 현재 모드 것만 보인다
 const loginFailed = ref(false)
 const googleUnavailable = ref(false)
 
@@ -81,15 +82,32 @@ watch([open, user], ([isOpen, current]) => {
   if (!current) editing.value = false // 로그아웃하면 편집 화면도 닫는다
 })
 
-// 메뉴가 열려 있고 로그인 전이면 구글 버튼을 그린다(스크립트는 이때 처음 불러온다). 주야간을 바꾸면 버튼 색도 다시 그린다.
-watch([open, user, theme], async ([isOpen, current]) => {
-  if (!isOpen || current || !GOOGLE_CLIENT_ID) return
+// 구글 버튼은 메뉴를 열기 *전에* 미리 그려 둔다. 열 때 그리면 판이 먼저 뜨고 버튼이 0.3초쯤 뒤에 갑자기 나타나 '튕기는' 것처럼 보인다.
+// 주간용·야간용을 둘 다 그려 두고 겹쳐 놓아서, 메뉴 안에서 주야간을 바꿔도 다시 그리지 않고 바로 바뀐다.
+// 버튼 폭은 판 안쪽 폭(최대 288px)에 맞춘다(구글 버튼은 가로 200~400px만 받는다) → 판의 가운데에 꽉 차게 놓인다.
+const googleButtonWidth = () => Math.max(200, Math.min(288, window.innerWidth - 64))
+
+async function drawGoogleButtons() {
+  if (!GOOGLE_CLIENT_ID || user.value) return
   await nextTick()
-  if (!googleSlot.value) return
-  googleSlot.value.replaceChildren()
-  // 버튼 폭을 탭 안쪽 폭에 맞춰 그린다(구글 버튼은 가로 200~400px만 받는다) → 탭의 가운데에 꽉 차게 놓인다.
-  const width = googleSlot.value.clientWidth
-  googleUnavailable.value = !(await renderGoogleButton(googleSlot.value, GOOGLE_CLIENT_ID, onCredential, theme.value === 'dark', width))
+  const jobs: [HTMLElement | null, boolean][] = [[googleLight.value, false], [googleDark.value, true]]
+  const results = await Promise.all(
+    jobs.map(async ([slot, dark]) => {
+      if (!slot) return true
+      slot.replaceChildren()
+      return renderGoogleButton(slot, GOOGLE_CLIENT_ID, onCredential, dark, googleButtonWidth())
+    }),
+  )
+  googleUnavailable.value = results.includes(false)
+}
+
+// 구글 스크립트(수십 KB)는 화면이 다 뜬 뒤 한가할 때 받는다. 로그아웃하면(자리가 새로 만들어지므로) 다시 그린다.
+onMounted(() => {
+  const whenIdle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500))
+  whenIdle(() => void drawGoogleButtons())
+})
+watch(user, (current) => {
+  if (!current) void drawGoogleButtons()
 })
 onUnmounted(() => {
   document.removeEventListener('keydown', closeOnEscape)
@@ -107,7 +125,9 @@ onUnmounted(() => {
     <Teleport to="body">
       <template v-if="open">
         <div class="menu-backdrop" @click="open = false" @touchmove.prevent></div>
-        <div id="app-menu" class="menu-panel" role="dialog" aria-label="메뉴">
+      </template>
+      <!-- 판은 닫혀 있어도 계속 만들어 둔다(보이지 않게만): 구글 버튼을 미리 그려 두려면 자리가 있어야 한다. -->
+      <div id="app-menu" class="menu-panel" :class="{ 'menu-panel--closed': !open }" role="dialog" aria-label="메뉴" :aria-hidden="!open">
           <section class="menu-section">
             <h2 class="menu-title">로그인</h2>
             <div v-if="user" class="menu-user">
@@ -117,7 +137,10 @@ onUnmounted(() => {
             </div>
             <template v-else>
               <p v-if="!GOOGLE_CLIENT_ID" class="menu-hint">구글 로그인은 준비 중이에요.</p>
-              <div v-else ref="googleSlot" class="menu-google"></div>
+              <div v-else class="menu-google-stack">
+                <div ref="googleLight" class="menu-google menu-google-light"></div>
+                <div ref="googleDark" class="menu-google menu-google-dark"></div>
+              </div>
               <p v-if="googleUnavailable" class="menu-error">구글 로그인 버튼을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
               <p v-if="loginFailed" class="menu-error">로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
             </template>
@@ -162,7 +185,6 @@ onUnmounted(() => {
             </button>
           </section>
         </div>
-      </template>
     </Teleport>
   </div>
 </template>
@@ -186,8 +208,14 @@ html.menu-open { padding-right: var(--menu-scrollbar, 0px); }
 .menu-avatar { border-radius: 50%; object-fit: cover; }
 .menu-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 /* 구글 버튼은 밝은 화면 전용 iframe이라, 야간 모드(color-scheme: dark)와 어긋나면 브라우저가 버튼 뒤에 불투명한 흰 판을 깐다 → 이 칸만 밝은 화면으로 둔다. */
-/* 높이를 고정한다: 구글 버튼이 뜰 때 자리가 4px 줄어 탭이 한 번 튕기던 것을 막는다. 가운데 정렬. */
-.menu-google { display: flex; align-items: center; justify-content: center; height: 44px; color-scheme: light; }
+/* 닫혀 있을 때: 보이지 않고 눌리지도 않는다(구글 버튼은 이 안에서 미리 그려진다). */
+.menu-panel--closed { visibility: hidden; opacity: 0; pointer-events: none; }
+/* 주간용·야간용 구글 버튼을 같은 칸에 겹쳐 두고 현재 모드의 것만 보인다(display:none은 구글 버튼이 크기를 못 재서 안 쓴다). */
+.menu-google-stack { display: grid; height: 44px; }
+.menu-google { position: relative; grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; height: 44px; color-scheme: light; }
+:root:not([data-theme='dark']) .menu-google-dark, :root[data-theme='dark'] .menu-google-light { visibility: hidden; pointer-events: none; }
+/* 버튼이 아직 안 떴을 때 빈 구멍 대신 같은 크기의 알약을 깔아 둔다. 버튼이 뜨면 그 아래로 가려진다. */
+.menu-google::before { content: ''; position: absolute; top: 2px; right: 0; bottom: 2px; left: 0; border-radius: 999px; background: var(--ice-light); }
 .menu-row:disabled { cursor: default; }
 .menu-row:disabled > span:first-child { color: var(--menu-muted); }
 .menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--menu-muted); }

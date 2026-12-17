@@ -17,9 +17,15 @@ const resorts = [
 
 let wrapper: VueWrapper
 const panel = () => document.body.querySelector('#app-menu')
+// 판은 닫혀 있어도 계속 만들어져 있고(구글 버튼을 미리 그리려고), 보이지 않게만 처리된다.
+const isClosed = () => panel()?.classList.contains('menu-panel--closed') === true
+
+function mountMenu() {
+  wrapper = mount(MenuDrawer, { props: { resorts }, attachTo: document.body })
+}
 
 async function openMenu() {
-  wrapper = mount(MenuDrawer, { props: { resorts }, attachTo: document.body })
+  mountMenu()
   await wrapper.find('.menu-button').trigger('click')
   await nextTick()
 }
@@ -28,30 +34,39 @@ describe('MenuDrawer', () => {
   beforeEach(() => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
+    // 구글 버튼은 앱이 한가할 때 미리 그린다 → 시험에서는 바로 실행되게 한다.
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => run())
   })
   afterEach(() => {
     wrapper?.unmount()
     user.value = null
     vi.mocked(renderGoogleButton).mockClear()
+    vi.unstubAllGlobals()
   })
 
   it('햄버거 버튼을 누르면 로그인 · 스키장 순서 · 화면 모드 순서로 열린다', async () => {
-    await openMenu()
+    mountMenu()
+    expect(isClosed()).toBe(true) // 누르기 전에는 닫혀 있다
+    await wrapper.find('.menu-button').trigger('click')
+    await nextTick()
     const titles = [...document.body.querySelectorAll('.menu-title')].map((el) => el.textContent)
     expect(titles).toEqual(['로그인', '스키장 순서', '화면 모드'])
     expect(wrapper.find('.menu-button').attributes('aria-expanded')).toBe('true')
+    expect(isClosed()).toBe(false)
   })
 
   it('바깥 배경을 누르거나 Esc를 누르면 닫힌다', async () => {
     await openMenu()
     ;(document.body.querySelector('.menu-backdrop') as HTMLElement).click()
     await nextTick()
-    expect(panel()).toBeNull()
+    expect(isClosed()).toBe(true)
+    expect(document.body.querySelector('.menu-backdrop')).toBeNull()
 
     await wrapper.find('.menu-button').trigger('click')
+    expect(isClosed()).toBe(false)
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await nextTick()
-    expect(panel()).toBeNull()
+    expect(isClosed()).toBe(true)
   })
 
   it('메뉴가 열려 있는 동안은 뒤쪽 페이지 스크롤을 잠그고, 닫으면 푼다', async () => {
@@ -69,26 +84,48 @@ describe('MenuDrawer', () => {
     expect(root.classList.contains('menu-open')).toBe(false)
   })
 
-  it('로그인 전에는 구글 로그인 버튼을 우리 클라이언트 ID로 그린다', async () => {
-    await openMenu()
+  it('구글 버튼은 메뉴를 열기 전에 주간용(흰색)·야간용(검정) 두 개를 미리 그려 둔다', async () => {
+    mountMenu() // 아직 열지 않았다
     await nextTick()
-    const slot = document.body.querySelector('.menu-google')
-    expect(slot).not.toBeNull()
-    expect(renderGoogleButton).toHaveBeenCalledWith(slot, GOOGLE_CLIENT_ID, expect.any(Function), false, expect.any(Number))
+    await nextTick()
+    const light = document.body.querySelector('.menu-google-light')
+    const dark = document.body.querySelector('.menu-google-dark')
+    expect(light).not.toBeNull()
+    expect(dark).not.toBeNull()
+    expect(isClosed()).toBe(true)
+    expect(renderGoogleButton).toHaveBeenCalledTimes(2)
+    expect(renderGoogleButton).toHaveBeenCalledWith(light, GOOGLE_CLIENT_ID, expect.any(Function), false, expect.any(Number))
+    expect(renderGoogleButton).toHaveBeenCalledWith(dark, GOOGLE_CLIENT_ID, expect.any(Function), true, expect.any(Number))
     expect(GOOGLE_CLIENT_ID).toMatch(/\.apps\.googleusercontent\.com$/)
-    expect(panel()?.textContent).not.toContain('준비 중')
   })
 
-  it('야간 모드에서는 검은 구글 버튼으로 그리고, 주야간을 바꾸면 다시 그린다', async () => {
-    setTheme('dark')
-    await openMenu()
+  it('메뉴를 열거나 주야간을 바꿔도 구글 버튼을 다시 그리지 않는다(열 때 버튼이 늦게 뜨며 튕기던 것)', async () => {
+    mountMenu()
     await nextTick()
-    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), true, expect.any(Number))
+    await nextTick()
+    expect(renderGoogleButton).toHaveBeenCalledTimes(2)
 
+    await wrapper.find('.menu-button').trigger('click') // 열기
+    setTheme('dark')
+    await nextTick()
     setTheme('light')
     await nextTick()
     await nextTick()
-    expect(renderGoogleButton).toHaveBeenLastCalledWith(expect.anything(), GOOGLE_CLIENT_ID, expect.any(Function), false, expect.any(Number))
+    expect(renderGoogleButton).toHaveBeenCalledTimes(2)
+  })
+
+  it('로그아웃하면 구글 버튼을 다시 그린다', async () => {
+    user.value = { token: 't', name: '홍길동', picture: '' }
+    mountMenu()
+    await nextTick()
+    await nextTick()
+    expect(renderGoogleButton).not.toHaveBeenCalled() // 로그인 상태에서는 버튼이 필요 없다
+
+    user.value = null
+    await nextTick()
+    await nextTick()
+    await nextTick()
+    expect(renderGoogleButton).toHaveBeenCalledTimes(2)
   })
 
   it('로그인 전에는 순서 편집이 잠겨 있고 안내가 보인다', async () => {
