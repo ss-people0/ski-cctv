@@ -168,16 +168,16 @@ onUnmounted(() => {
 </template>
 
 <style>
-.menu-button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+/* 햄버거 버튼은 그 모드의 상징색(--point: 주간 청록 · 야간 주황). 그 위 줄무늬는 대비가 나오게 주간 흰색 · 야간 검정. */
+.menu-button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: var(--point); color: #fff; cursor: pointer; }
+:root[data-theme='dark'] .menu-button { color: #121212; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.28); touch-action: none; }
 /* 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤되지 않는다. padding-right는 사라진 스크롤바 폭을 채워 화면이 옆으로 밀리지 않게 한다(lockPageScroll이 값을 넣는다). */
 html.menu-open, html.menu-open body { overflow: hidden; overscroll-behavior: none; }
 html.menu-open { padding-right: var(--menu-scrollbar, 0px); }
 .menu-panel { overscroll-behavior: contain; } /* 탭 안에서 끝까지 스크롤해도 뒤쪽 페이지로 넘어가지 않는다 */
-/* 탭 색 = 그 모드의 상징색(--point: 주간 청록 · 야간 주황). 그 위 글자는 대비가 나오게 주간 흰색 · 야간 검정. */
-.menu-panel { --menu-fg: #fff; --menu-muted: rgba(255, 255, 255, 0.78); --menu-hover: rgba(255, 255, 255, 0.16); position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 4px 16px 12px; border: 0; border-radius: 18px; background: var(--point); color: var(--menu-fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
-:root[data-theme='dark'] .menu-panel { --menu-fg: #121212; --menu-muted: rgba(0, 0, 0, 0.68); --menu-hover: rgba(0, 0, 0, 0.12); }
-.menu-panel :focus-visible { outline-color: var(--menu-fg); }
+/* 열린 판은 사이트 기본 면 색(주간 흰색 · 야간 어두운 회색)을 그대로 쓴다. */
+.menu-panel { --menu-fg: var(--text); --menu-muted: var(--muted); --menu-hover: var(--ice-light); position: fixed; z-index: 3001; top: 84px; right: max(16px, calc((100vw - 880px) / 2 + 16px)); box-sizing: border-box; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 4px 16px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--menu-fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
 .menu-panel { scrollbar-width: thin; scrollbar-color: var(--menu-muted) transparent; } /* 길어져 스크롤될 때 하얀 기본 스크롤바가 튀지 않게 */
 /* 구분선 대신 간격으로 나눈다 */
 .menu-section { padding-bottom: 6px; }
@@ -191,8 +191,8 @@ html.menu-open { padding-right: var(--menu-scrollbar, 0px); }
 .menu-row:disabled { cursor: default; }
 .menu-row:disabled > span:first-child { color: var(--menu-muted); }
 .menu-hint, .menu-error { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--menu-muted); }
-.menu-error { color: var(--menu-fg); font-weight: 700; }
-.menu-link { padding: 6px 0; border: 0; background: none; color: var(--menu-fg); font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.menu-error { color: var(--alert); }
+.menu-link { padding: 6px 0; border: 0; background: none; color: var(--point); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .menu-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .menu-row-state { font-size: 0.8rem; color: var(--menu-muted); }
 .order-list { margin: 0 0 4px; padding: 0; list-style: none; }
