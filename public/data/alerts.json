@@ -1,34 +1,6 @@
 {
-  "updatedAt": "2026-12-16T23:56:36Z",
+  "updatedAt": "2026-12-17T01:05:17Z",
   "alerts": [
-    {
-      "resortId": "vivaldi",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-17T06:00",
-      "zone": "홍천군평지"
-    },
-    {
-      "resortId": "yongpyong",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-16T18:30",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "alpensia",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-16T18:30",
-      "zone": "평창군산지"
-    },
-    {
-      "resortId": "high1",
-      "kind": "snow",
-      "level": "watch",
-      "issuedAt": "2026-12-16T18:30",
-      "zone": "정선군산지"
-    },
     {
       "resortId": "yongpyong",
       "kind": "wind",
