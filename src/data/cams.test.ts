@@ -176,23 +176,60 @@ test('무주 12/6 임시휴장 안내는 날짜로 끝나지 않고 공지 문�
   expect(formatPromo(muju.promo, null, '2026-12-20')).toBe(muju.promo?.text) // 별도 공지 시까지 유지
 })
 
-// 2026-12-17 14:50 공홈 새 공지 228600 「비발디파크 스키장 슬로프 보강 제설 안내」: 설질 개선·슬로프 확대를 위해
-// 발라드 슬로프 운영 시간 중 제설, 제설 기간 26년 12월 18일(금)부터. 끝나는 날이 없어 untilDate 없이 두고 사람이 지운다.
-test('비발디 보강 제설 안내는 12/18부터 보이고 날짜로 끝나지 않는다', () => {
+// 2026-12-18 17:39 공홈 새 공지 228699 「스키장 & 스노위랜드 운영 안내」(본문 이미지: work/check-2026-12-18/raw-pm20/vivaldi-228699-body.webp):
+//   스키장 — 12/19(토) 스키학교 오픈 / 12/21(월)~ 야간스키(09:00~23:00) / 12/22(화)~ 테크노 슬로프 오픈(회원 55%·일반 40%) /
+//   12/23(수)~ 블루스 슬로프 오픈·심야스키(정상가, 09:00~익일 03:00) / 12/24(목)~ 재즈 슬로프 오픈.
+//   스노위랜드 — 12/22(화)~ 재오픈 / 12/24(목)~ 야간 운영(09:00~20:00, 매주 금·토·공휴일 전날).
+// 12/17 공지 228600(보강 제설)을 대신한다 → 슬로프 칩은 upcoming, 야간·심야 시작일은 hours, 전체 일정은 promo(12/18~12/24)로 담는다.
+test('비발디 12/18 공지의 오픈 예정과 야간·심야 시작일을 반영한다', () => {
   const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
-  expect(vivaldi.promo?.untilDate).toBeUndefined()
-  expect(vivaldi.promo?.untilSlope).toBeUndefined()
-  expect(vivaldi.promo?.fromDate).toBe('2026-12-18') // 제설 첫날부터
-  for (const part of ['12월 18일(금)', '발라드', '보강 제설', '추가 슬로프·스노위랜드']) {
+  expect(vivaldi.upcoming).toEqual([
+    { name: '테크노Ⅰ', date: '2026-12-22' },
+    { name: '테크노Ⅱ', date: '2026-12-22' },
+    { name: '블루스', date: '2026-12-23' },
+    { name: '재즈', date: '2026-12-24' },
+  ])
+  expect(formatUpcoming(vivaldi.upcoming, '2026-12-18')).toEqual([
+    '테크노Ⅰ 12월 22일 오픈 예정',
+    '테크노Ⅱ 12월 22일 오픈 예정',
+    '블루스 12월 23일 오픈 예정',
+    '재즈 12월 24일 오픈 예정',
+  ])
+  // 당일이 되면 그 날짜 문구는 빠진다(칩은 그날까지 '개방 예정').
+  expect(formatUpcoming(vivaldi.upcoming, '2026-12-22')).toEqual([
+    '블루스 12월 23일 오픈 예정',
+    '재즈 12월 24일 오픈 예정',
+  ])
+  expect(formatUpcoming(vivaldi.upcoming, '2026-12-23')).toEqual(['재즈 12월 24일 오픈 예정'])
+  expect(formatUpcoming(vivaldi.upcoming, '2026-12-24')).toEqual([])
+  // 시간표: 주간 09:00~17:30 · 정설 17:30~19:00은 그대로, 야간은 12/21부터, 심야는 12/23부터(월요일 제외).
+  const hour = (label: string) => vivaldi.hours!.find((h) => h.label === label)!
+  expect(hour('주간').value).toBe('09:00~17:30')
+  expect(hour('정설').value).toBe('17:30~19:00')
+  expect(hour('야간')).toMatchObject({ value: '19:00~23:00', from: '2026-12-21', offNote: '12월 21일부터' })
+  expect(hour('심야')).toMatchObject({ value: '23:00~03:00', from: '2026-12-23', offNote: '12월 23일부터', note: '월요일 제외' })
+  // 재즈는 임시중단이 아니라 개방 예정(upcoming)으로 옮긴다.
+  expect(vivaldi.suspendedSlopes).toBeUndefined()
+  // 요약 줄은 공지일(12/18)부터 재즈 오픈일(12/24)까지 보인다.
+  expect(vivaldi.promo?.fromDate).toBe('2026-12-18')
+  expect(vivaldi.promo?.untilDate).toBe('2026-12-24')
+  for (const part of ['12월 19일(토)', '스키학교', '12월 21일(월)', '야간스키', '12월 22일(화)', '테크노', '스노위랜드', '12월 23일(수)', '블루스', '심야스키', '12월 24일(목)', '재즈']) {
     expect(vivaldi.promo?.text).toContain(part)
   }
   expect(formatPromo(vivaldi.promo, null, '2026-12-17')).toBeNull() // 시작 전에는 뜨지 않는다
   expect(formatPromo(vivaldi.promo, null, '2026-12-18')).toBe(vivaldi.promo?.text)
-  expect(formatPromo(vivaldi.promo, null, '2026-12-24')).toBe(vivaldi.promo?.text) // 끝나는 날이 없어 유지
-  // 시간표는 시즌 공식값(주간 09:00~17:30 · 정설 17:30~19:00 · 야간 19:00~23:00) 그대로다.
-  expect(vivaldi.hours!.find((h) => h.label === '주간')!.value).toBe('09:00~17:30')
-  expect(vivaldi.hours!.find((h) => h.label === '정설')!.value).toBe('17:30~19:00')
-  expect(vivaldi.hours!.find((h) => h.label === '야간')!.value).toBe('19:00~23:00')
+  expect(formatPromo(vivaldi.promo, null, '2026-12-24')).toBe(vivaldi.promo?.text)
+  expect(formatPromo(vivaldi.promo, null, '2026-12-25')).toBeNull()
+})
+
+test('비발디파크 오픈 예정 이름은 공식 슬로프 현황 표기와 같다', () => {
+  const file = JSON.parse(readFileSync('public/data/slopes.json', 'utf8')) as {
+    resorts: { id: string; slopes: { name: string }[] }[]
+  }
+  const vivaldi = resorts.find((r) => r.id === 'vivaldi')!
+  const entry = file.resorts.find((r) => r.id === 'vivaldi')!
+  const names = new Set(entry.slopes.map((s) => s.name))
+  for (const u of vivaldi.upcoming ?? []) expect(names.has(u.name), u.name).toBe(true)
 })
 
 // 공식 공지 「스키장 운영일정 및 요금 안내」(seq 942, 2026-12-17 15:29): 12/19(토)부터 주간 09:00~16:30·야간 18:30~22:00,
@@ -459,12 +496,12 @@ test('공식 페이지 링크는 웹캠·CCTV 페이지가 아니라 스키장 �
 // 2026-12-05: 같은 표시를 상시 중단(비발디 재즈·휘닉스 익스트림파크)에 더해, 그날 비로 닫힌 슬로프에도 쓴다
 // (모나용평 뉴옐로우 · 웰리힐리 B2·D+). 공식 현황이 다시 OPEN이 되면 저절로 풀리므로 목록에 남아 있어도 된다.
 // 하이원은 수집기(SUSPENDED_SLOPES)가 행에 표시하므로 여기엔 없다(2026-12-09).
-test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 비발디·휘닉스·모나용평·웰리힐리 네 곳이다', () => {
+test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고, 지금은 휘닉스·모나용평·웰리힐리 세 곳이다', () => {
   const file = JSON.parse(readFileSync('public/data/slopes.json', 'utf8')) as {
     resorts: { id: string; slopes: { name: string }[] }[]
   }
   const suspended = resorts.filter((r) => r.suspendedSlopes?.length)
-  expect(suspended.map((r) => r.id).sort()).toEqual(['phoenix', 'vivaldi', 'wellihilli', 'yongpyong'])
+  expect(suspended.map((r) => r.id).sort()).toEqual(['phoenix', 'wellihilli', 'yongpyong'])
   const suspendedNames = (r: { suspendedSlopes?: (string | { name: string })[] }) =>
     (r.suspendedSlopes ?? []).map((s) => (typeof s === 'string' ? s : s.name))
   for (const resort of suspended) {
@@ -473,7 +510,8 @@ test('임시중단 슬로프 이름은 공식 슬로프 현황 표기와 같고,
     const names = new Set(entry!.slopes.map((s) => s.name))
     for (const name of suspendedNames(resort)) expect(names.has(name), `${resort.id}: '${name}'`).toBe(true)
   }
-  expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toEqual(['재즈'])
+  // 비발디 재즈는 2026-12-18 공지 228699로 12/24 오픈 예정(upcoming)이 되어 임시중단 목록에서 빠졌다.
+  expect(resorts.find((r) => r.id === 'vivaldi')!.suspendedSlopes).toBeUndefined()
   expect(resorts.find((r) => r.id === 'phoenix')!.suspendedSlopes).toEqual([
     '익스트림 파크(킥커 존)',
     '익스트림 파크(파크 존)',
