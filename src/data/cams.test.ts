@@ -33,11 +33,35 @@ test('엘리시안강촌은 지금 열린 슬로프만 문구로 알린다(제�
   expect(gangchon.noticeOpen?.slopes).toEqual(['팬더', '래빗', '제브라'])
 })
 
-// 2026-12-02: 용평 레드가 08:30에 열렸다(공식 슬로프 현황 OPEN) → 화면에서만 빠지는 게 아니라 데이터에서도 지운다.
-test('용평 레드는 12/2 개방으로 오픈 예정에서 빠졌다', () => {
+// 2026-12-18 공식 인스타그램(@yongpyongresort_official, https://www.instagram.com/p/DhE4urvyXq_/):
+//   본문 "[❄SLOPE OPEN❄] 2026.12.21.Mon. 08:30AM RED PARADISE, OPEN" → 레드파라다이스 12/21 08:30 확정.
+//   공식 고정 댓글: 다음은 메가그린이고 "최대한 12/24까지는 오픈하는걸 목표" — 확정 날짜가 아니며 확정되면 따로 공지한다.
+// → 레드파라다이스는 날짜+시각, 메가그린은 사용자 방침대로 주차 표기('12월 4주차', date는 목표일 12/24)로 담는다.
+test('모나용평 오픈 예정은 레드파라다이스 12/21 08:30·메가그린 12월 4주차(목표)다', () => {
   const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
-  expect(yongpyong.upcoming ?? []).toEqual([])
-  expect(formatUpcoming(yongpyong.upcoming, '2026-12-02')).toEqual([])
+  expect(yongpyong.upcoming).toEqual([
+    { name: '레드파라다이스', date: '2026-12-21', time: '08:30' },
+    { name: '메가그린', date: '2026-12-24', label: '12월 4주차' },
+  ])
+  expect(formatUpcoming(yongpyong.upcoming, '2026-12-18')).toEqual([
+    '레드파라다이스 12월 21일 08:30 오픈 예정',
+    '메가그린 12월 4주차 오픈 예정',
+  ])
+  // 레드파라다이스는 오픈 당일(12/21) 문구가 빠지고, 메가그린은 목표일(12/24)부터 빠진다.
+  expect(formatUpcoming(yongpyong.upcoming, '2026-12-21')).toEqual(['메가그린 12월 4주차 오픈 예정'])
+  expect(formatUpcoming(yongpyong.upcoming, '2026-12-24')).toEqual([])
+})
+
+// 오픈 예정 이름도 공식 슬로프 현황(slopes.json) 표기와 글자까지 같아야 칩에 '◷ 개방 예정'이 붙는다(모나용평 2026-12-18).
+test('모나용평 오픈 예정 이름은 공식 슬로프 현황 표기와 같다', () => {
+  const file = JSON.parse(readFileSync('public/data/slopes.json', 'utf8')) as {
+    resorts: { id: string; slopes: { name: string }[] }[]
+  }
+  const yongpyong = resorts.find((r) => r.id === 'yongpyong')!
+  const entry = file.resorts.find((r) => r.id === 'yongpyong')!
+  const names = new Set(entry.slopes.map((s) => s.name))
+  expect(yongpyong.upcoming?.map((u) => u.name)).toEqual(['레드파라다이스', '메가그린'])
+  for (const u of yongpyong.upcoming ?? []) expect(names.has(u.name), u.name).toBe(true)
 })
 
 // 2026-12-02 기준으로 이미 지난 오픈 예정 공지를 데이터에 남기지 않는다(날짜가 지나도 이 검사는 그대로 유효).
