@@ -1,4 +1,37 @@
 {
-  "updatedAt": "2026-12-17T22:35:12Z",
-  "alerts": []
+  "updatedAt": "2026-12-19T07:02:52Z",
+  "alerts": [
+    {
+      "resortId": "o2",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-19T16:00",
+      "zone": "태백시",
+      "startsAt": "12월 20일 아침(6~9시)"
+    },
+    {
+      "resortId": "yongpyong",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-19T16:00",
+      "zone": "평창군산지",
+      "startsAt": "12월 20일 아침(6~9시)"
+    },
+    {
+      "resortId": "alpensia",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-19T16:00",
+      "zone": "평창군산지",
+      "startsAt": "12월 20일 아침(6~9시)"
+    },
+    {
+      "resortId": "high1",
+      "kind": "snow",
+      "level": "preliminary",
+      "issuedAt": "2026-12-19T16:00",
+      "zone": "정선군산지",
+      "startsAt": "12월 20일 아침(6~9시)"
+    }
+  ]
 }
