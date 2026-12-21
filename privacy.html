@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>개인정보 처리방침 · Watch Your Ride 스키장 CCTV</title>
+    <style>
+      :root { --bg: #fff; --fg: #1a1a1a; --muted: #5f6368; --line: #e3e3e3; --link: #075056; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #000; --fg: #ececec; --muted: #a0a0a0; --line: #2a2a2a; --link: #f07a26; }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 16px/1.7 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+      }
+      main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+      h1 { font-size: 1.5rem; line-height: 1.35; margin: 0 0 4px; }
+      h2 { font-size: 1.1rem; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+      p, li { margin: 6px 0; }
+      ul { padding-left: 1.2em; }
+      a { color: var(--link); }
+      .muted { color: var(--muted); font-size: 0.9rem; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 8px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>개인정보 처리방침</h1>
+      <p class="muted">Watch Your Ride · 스키장 CCTV (개인 운영 서비스) · 시행일 2026-12-09</p>
+
+      <p>
+        이 서비스는 국내 스키장의 웹캠 영상과 슬로프 운영 현황, 날씨를 한 화면에 모아 보여 주는 무료 서비스입니다.
+        <strong>회원가입·로그인이 없고, 이름·연락처·위치 같은 개인정보를 직접 받거나 저장하지 않습니다.</strong>
+        아래는 서비스가 실제로 하는 일을 있는 그대로 적은 것입니다.
+      </p>
+
+      <h2>1. 이 앱이 하지 않는 것</h2>
+      <ul>
+        <li>회원가입, 로그인, 결제가 없습니다.</li>
+        <li>기기의 위치(GPS), 연락처, 사진, 카메라, 마이크에 접근하지 않습니다.</li>
+        <li>광고를 넣지 않고, 쿠키를 쓰지 않으며, 개인정보를 판매하거나 광고 목적으로 제3자에게 제공하지 않습니다.</li>
+      </ul>
+
+      <h2>2. 기기(브라우저)에 저장하는 값</h2>
+      <p>아래 값은 사용자의 기기 안에만 저장되며 우리 서버로 보내지 않습니다. 앱 데이터 삭제나 브라우저 저장공간 삭제로 지울 수 있습니다.</p>
+      <table>
+        <tr><th>값</th><th>목적</th></tr>
+        <tr><td>화면 모드(주간/야간) 선택</td><td>다음에도 같은 모드로 보여 주기 위해</td></tr>
+        <tr><td>스키장별 날씨 예보 임시 저장(최대 30분)</td><td>같은 날씨를 반복해서 받아 오지 않기 위해</td></tr>
+        <tr><td>시작 화면을 이미 봤다는 표시(탭을 닫으면 사라짐)</td><td>새로고침 때 시작 화면을 다시 띄우지 않기 위해</td></tr>
+      </table>
+
+      <h2>3. 서비스 운영 중 외부로 전달되는 정보</h2>
+      <p>화면을 보여 주려면 아래 외부 서비스에 접속해야 하고, 그때 사용자의 기기 정보(IP 주소, 브라우저 종류 등 접속에 기본으로 따라가는 정보)가 해당 서비스에 전달될 수 있습니다.</p>
+      <table>
+        <tr><th>대상</th><th>용도</th></tr>
+        <tr>
+          <td>GoatCounter (<a href="https://www.goatcounter.com/" rel="noopener">goatcounter.com</a>)</td>
+          <td>쿠키 없는 방문 통계. 방문 횟수, 접속 경로, 브라우저·화면 크기, 대략적인 국가 같은 집계만 사용하며 개별 사용자를 식별하지 않습니다.</td>
+        </tr>
+        <tr>
+          <td>Open-Meteo (<a href="https://open-meteo.com/" rel="noopener">open-meteo.com</a>)</td>
+          <td>날씨. <strong>스키장의 좌표</strong>로 조회하며 사용자의 위치는 보내지 않습니다.</td>
+        </tr>
+        <tr>
+          <td>각 스키장의 영상 서버, 우리 중계 서버</td>
+          <td>웹캠 영상 재생. 일부 영상은 우리가 운영하는 중계 서버(클라우드, 일본 도쿄 지역)를 거치며, 서버에는 장애·남용 대응을 위해 접속 기록(IP 주소, 요청 시각)이 일시적으로 남을 수 있습니다. 영상 자체를 저장하지 않습니다.</td>
+        </tr>
+        <tr>
+          <td>YouTube</td>
+          <td>일부 스키장이 유튜브로 내보내는 영상을 재생할 때 사용합니다. 이때는 YouTube의 개인정보 처리방침이 적용됩니다.</td>
+        </tr>
+        <tr>
+          <td>GitHub Pages</td>
+          <td>사이트를 호스팅합니다. 접속 기록은 GitHub의 정책에 따라 처리됩니다.</td>
+        </tr>
+      </table>
+      <p>스키장 공식 홈페이지 링크를 누르면 해당 사이트로 이동하며, 그 사이트의 방침이 적용됩니다.</p>
+
+      <h2>4. 보관과 삭제</h2>
+      <p>우리는 사용자를 식별할 수 있는 정보를 따로 모아 두지 않으므로 보관하거나 삭제할 개인정보가 없습니다. 기기에 저장된 값(2번)은 앱 데이터를 지우면 모두 사라집니다.</p>
+
+      <h2>5. 어린이</h2>
+      <p>이 서비스는 만 13세 미만 어린이를 대상으로 하지 않으며, 어떤 연령의 사용자에게서도 개인정보를 수집하지 않습니다.</p>
+
+      <h2>6. 방침이 바뀔 때</h2>
+      <p>내용이 바뀌면 이 페이지를 고치고 위의 시행일을 바꿉니다.</p>
+
+      <h2>7. 문의</h2>
+      <p>
+        문의나 요청은 이메일로 보내 주세요:
+        <a href="mailto:seongmin3126@gmail.com">seongmin3126@gmail.com</a>
+      </p>
+
+      <h2>English summary</h2>
+      <p>
+        Watch Your Ride (스키장 CCTV) is a free viewer for ski-resort webcams, slope status and weather in Korea. There are no accounts,
+        no ads, no cookies, and no access to location, camera, microphone or contacts. Only display preferences and a short weather cache
+        are stored on your device. Page-view statistics use GoatCounter (cookie-free, aggregate only); weather comes from Open-Meteo using
+        the resort's coordinates, not yours; some video passes through our relay server, which may keep temporary connection logs (IP address,
+        request time). Contact: <a href="mailto:seongmin3126@gmail.com">seongmin3126@gmail.com</a>.
+      </p>
+    </main>
+  </body>
+</html>
